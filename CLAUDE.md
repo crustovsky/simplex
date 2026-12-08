@@ -1,0 +1,130 @@
+# CLAUDE.md
+
+**Simplex** is a desktop music player for **Duplex** (crustovsky/duplex), a self-hosted, audio-only, Plex-compatible server that merges a local music library with Tidal. Simplex replaces Plexamp for this setup: same snappiness and look, a fraction of the memory, only the features that matter. Binary and repo name: `simplex`.
+
+**Why it exists:** Plex as a company is moving towards video streaming services and neglects its desktop and music apps. Duplex removes the dependency on Plex's server; Simplex removes the dependency on Plexamp, which is still maintained today but may not stay that way. The aim is a music setup that keeps working whatever Plex does.
+
+## Principles
+
+- **Less is more.** Smallest solution that works. No speculative abstractions, no feature flags, no plugin systems.
+- **Right tool for the job.** If something is easier and cleaner on the server, change Duplex instead of working around it here.
+- **Snappy beats clever.** The UI thread never waits on the network or disk. Every view paints immediately from what is already known, then fills in.
+- **Lean.** Memory is a feature. See the budget below.
+- The user is an album listener. Albums are the primary unit, not tracks, not discovery.
+
+## Stack
+
+| Part | Choice |
+|---|---|
+| Language | C++20 |
+| UI | Qt 6 Quick (QML), Qt Quick Controls with the Basic style, customised |
+| Audio | libmpv (audio only), behind a small `Player` interface |
+| Network | QtNetwork (`QNetworkAccessManager`), JSON responses |
+| Image cache | `QNetworkDiskCache` plus QML `Image` with `sourceSize` |
+| Linux integration | MPRIS2 via QtDBus |
+| macOS integration | `MPNowPlayingInfoCenter` / `MPRemoteCommandCenter` in one Objective-C++ file |
+| Persistence | JSON files under the Qt app data location (queue, settings). No database in phase 1 |
+| Build | CMake, libmpv via pkg-config |
+
+**Not allowed:** QtWebEngine, QtMultimedia, Electron, Tauri, any embedded browser, Boost, large third-party UI kits. Ask before adding any dependency.
+
+Platforms: Linux (Arch, Wayland/Hyprland) is primary and must always work. macOS is second. Windows: keep it buildable, do not invest in it.
+
+Arch build deps: `qt6-base qt6-declarative qt6-svg mpv cmake ninja`.
+
+## Layout
+
+```
+CMakeLists.txt
+src/
+  main.cpp
+  api/        DuplexClient: auth header, requests, JSON parsing into plain structs
+  models/     QAbstractListModel subclasses: Artists, Albums, Tracks, Search, Queue, Playlists
+  player/     Player (interface), MpvPlayer
+  platform/   Mpris (Linux), NowPlayingMac.mm (macOS)
+  util/       ArtColors (dominant colours from cover art), small helpers
+qml/
+  Main.qml
+  views/      Library, Artist, Album, Search, Playlists, NowPlaying, Queue
+  components/ reusable controls
+tests/        Qt Test: API parsing, queue logic, player state machine (fake backend)
+tests/fixtures/  recorded JSON responses from Duplex
+```
+
+Keep C++ for logic and data; QML for layout and animation only. No business logic in QML JavaScript. Never load the whole library into JS arrays.
+
+## Server (Duplex)
+
+- Talks to Duplex over its Plex-compatible HTTP API with `X-Plex-Token` and `Accept: application/json`.
+- Config: server URL and token in settings, entered once on a simple first-run screen. No plex.tv sign-in flow.
+- **Before using an endpoint, check what Duplex actually implements** in crustovsky/duplex. Do not guess Plex behaviour. If the client needs something Duplex lacks, add it to Duplex in a separate, small change.
+- Tidal-backed items come through Duplex like any other item. The client treats them the same. A small source badge is optional: Duplex does not send the source yet, so it needs a `source` field added to its album and track responses. Do it only if that stays a small change.
+- **Plex compatibility is a default, not a requirement.** Prefer standard Plex endpoints and fields, so Simplex also works against a stock Plex Media Server and Duplex stays usable from Plexamp. The moment that goes against "less is more" or "right tool for the job", the principles win: add what is needed to Duplex and note in the commit message that it breaks compatibility.
+- Request cover art at display size via the server's image transcode endpoint. Never fetch full-resolution art for lists.
+- QML `Image` cannot set request headers. Install a `QQmlNetworkAccessManagerFactory` whose manager adds the token header and uses the disk cache, so no token ends up in image URLs. MPRIS gets a local cached file as its art URL, never a server URL with a token.
+
+## Audio (libmpv)
+
+- Audio only: `vid=no`, no video output, no OSC, no config files (`config=no`).
+- Gapless: `gapless-audio=weak` (mpv's default: gapless when the format matches, reopen the device when it changes; `yes` would resample everything to the first file's format), `prefetch-playlist=yes`. The play queue is mirrored into mpv's playlist so the next track is always preloaded.
+- Pre-caching: `cache=yes` with `cache-on-disk=yes` and `demuxer-cache-dir` under the app cache location, so whole tracks can be buffered against a flaky connection without counting towards RSS. mpv's default `demuxer-max-bytes` is 150 MiB of RAM, the whole memory budget, so never leave the cache in memory at defaults.
+- The first play of an uncached Tidal track blocks for a few seconds while Duplex downloads it. Use generous request timeouts and show a buffering state; this is not an error.
+- Quality: Original only. Stream the file part directly. Duplex does not transcode; no quality setting until it does.
+- Output device selection via `audio-device`; list devices from `audio-device-list`.
+- Report playback progress to the server (timeline) so recently played works.
+- Everything mpv-specific stays in `MpvPlayer`. The rest of the app only sees `Player`. A future engine (e.g. FFmpeg decode + miniaudio output for Sweet Fades) must be a drop-in replacement.
+
+## Look and feel
+
+- **UltraBlur, cheaply:** render the cover with `sourceSize: 16x16`, `smooth: true`, scaled to fill the window, with a dark or light scrim on top. No blur shaders, no `MultiEffect` unless this approach proves insufficient.
+- **Art-tinted controls:** `ArtColors` takes the same 16x16 image, picks a dominant and an accent colour, and exposes them to QML. Seek bar and buttons use them. Animate colour changes (around 300 ms).
+- Dark and light themes; both follow the art tint.
+- Now Playing view: large art, minimal controls, nothing else competing for attention.
+- **Compact window:** a small fixed-ish single window is the default desktop mode, like Plexamp. A larger library layout is optional, not required in phase 1.
+- Animations short (150 to 250 ms), never blocking input. No animation that waits for data.
+- Grid and list views with sort (date added, year, artist, title) and a simple text filter.
+
+## Snappiness rules
+
+1. All network and disk I/O is async. Nothing on the UI thread can take longer than a frame.
+2. `Image { asynchronous: true; sourceSize: ... }` everywhere. Show a tinted placeholder instantly.
+3. Lists use `ListView`/`GridView` with C++ models. Artists and albums are loaded whole into the model in one request (the full album list is about 61 kB gzipped), so sort and the text filter run locally and instantly. Only the all-tracks list fetches pages as the user scrolls (`canFetchMore`/`fetchMore`).
+4. Keep the last responses for visited views in memory (small LRU) so going back is instant; refresh in the background.
+5. Search is debounced (around 150 ms) and cancels the previous request.
+6. Startup shows the last view and the restored queue before the first network reply arrives.
+
+## Memory budget
+
+- Target: **under 150 MB RSS** while playing, after browsing a large library for a while. Tighten once real numbers exist.
+- Baseline to beat: Plexamp 4.50 (Tauri, Flatpak) measured on 2026-12-08, 27 minutes after start, playing an album: about 840 MB PSS summed over its processes (web process 546 MB, main process 224 MB, network process 46 MB), 1.07 GB summed RSS.
+- Measure from `/proc/<pid>/status` (VmRSS) on Linux. Add a script `scripts/memcheck.sh` that launches the app, runs a scripted browse (or waits for manual use) and prints peak RSS.
+- Every phase ends with a memory check. A regression over budget is a bug.
+- Levers: cap `QQuickImageProvider`/pixmap cache, small `sourceSize`, page lists, keep mpv cache moderate, no duplicate copies of model data in QML.
+
+## Phase 1 scope (desktop)
+
+Must have, nothing else:
+
+- Playback: gapless, pre-caching, original quality, output device choice, resume queue and position after restart.
+- Library: artist page (albums by year, no release-type grouping yet), album page (big art, tracklist, year, label, disc grouping), grid/list with sort and filter, search across artists/albums/tracks, recently added and recently played.
+- Queue and playlists: play next, add to queue, reorder, remove, shuffle, repeat one/all, playlists create/edit/reorder.
+- Look and feel: UltraBlur, art-tinted controls, dark/light themes, Now Playing view, compact window.
+- Integration: MPRIS on Linux (metadata, art, play/pause/next/prev/seek), media keys. macOS Now Playing once Linux is solid.
+- Tray icon (nice to have, after the rest of phase 1 works): click shows or hides the window, closing the window hides to tray while playback continues, menu with play/pause, next, previous and quit, tooltip with the current track. On Linux this is a StatusNotifierItem over D-Bus; try `SystemTrayIcon` from `Qt.labs.platform` first and verify it under Hyprland with waybar's tray. Do not pull in QtWidgets just for this. Without a tray host, closing the window quits as usual.
+
+## Later phases (do not build yet)
+
+- Phase 2, Shoulds: transcoded quality with a separate remote setting (once Duplex transcodes), artist page grouped by release type (once Duplex provides it), soft transitions, loudness leveling (ReplayGain tags computed on the server, e.g. rsgain), sample rate matching, collections, ratings, smart playlists, multiple libraries, font/grid size, keyboard shortcuts and global hotkey, Sweet Fades (needs the engine swap).
+- Phase 3, mobile: separate SwiftUI iOS app with offline mode, downloads, keep played music, CarPlay. Not part of this repo unless decided otherwise.
+- Phase 4, remote control: control a headless player (initially Plexamp headless on a Raspberry Pi via the Plex Companion protocol) from this app.
+
+## Out of scope (Won't)
+
+Popular tracks, artist bios/photos/reviews, genre/style/mood browsing, mixes and mix builders, Guest DJ, sonic analysis features (similar, Sonic Adventure), LLM playlists (Duplex CLI already does this), autoplay, lyrics, NFC, scrobbling. Do not add them, do not leave hooks for them.
+
+## Working style
+
+- Small, reviewable commits. Build and tests pass on every commit.
+- Test logic, not pixels: API parsing against fixtures, queue operations, player state transitions with a fake `Player`.
+- Verify against a real Duplex instance before calling a feature done.
+- When a choice is unclear, pick the smaller option and note it in the commit message. Ask only when the decision is hard to undo.
