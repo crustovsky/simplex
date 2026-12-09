@@ -102,6 +102,7 @@ signals:
 
 private:
     void connectionChanged();
+    QUrl artAt(const QString &thumb, int size) const;
     void setAllAlbums(const QByteArray &json);
     void search();
     void loadPlaylists();

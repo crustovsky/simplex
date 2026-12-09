@@ -19,10 +19,11 @@ Item {
             TabBar {
                 id: tabs
                 Layout.fillWidth: true
+                font.pixelSize: 12
                 TabButton { text: qsTr("Home") }
                 TabButton { text: qsTr("Albums") }
                 TabButton { text: qsTr("Artists") }
-                TabButton { text: qsTr("Playlists") }
+                TabButton { text: qsTr("Lists") }
                 TabButton { text: qsTr("Search") }
             }
             ToolButton {
@@ -43,6 +44,20 @@ Item {
                                 checkable: true
                                 checked: modelData.name === Playback.device
                                 onTriggered: Playback.device = modelData.name
+                            }
+                        }
+                    }
+                    Menu {
+                        title: qsTr("Theme")
+                        Repeater {
+                            model: [qsTr("Follow system"), qsTr("Dark"), qsTr("Light")]
+                            MenuItem {
+                                required property string modelData
+                                required property int index
+                                text: modelData
+                                checkable: true
+                                checked: Theme.mode === index
+                                onTriggered: Theme.mode = index
                             }
                         }
                     }
@@ -139,7 +154,7 @@ Item {
                         Label {
                             anchors { left: artistCover.right; leftMargin: 12; right: parent.right; verticalCenter: parent.verticalCenter }
                             text: artistRow.title
-                            color: "white"
+                            color: Theme.text
                             elide: Text.ElideRight
                         }
                         TapHandler { onTapped: root.artistPicked(artistRow.artistId, artistRow.title) }
@@ -195,12 +210,12 @@ Item {
                             Label {
                                 width: parent.width
                                 text: playlistRow.title
-                                color: "white"
+                                color: Theme.text
                                 elide: Text.ElideRight
                             }
                             Label {
                                 text: qsTr("%n track(s)", "", playlistRow.count)
-                                color: "#808080"
+                                color: Theme.faint
                                 font.pixelSize: 11
                             }
                         }
@@ -229,7 +244,7 @@ Item {
                     section.delegate: Label {
                         required property string section
                         text: section
-                        color: "#a0a0a0"
+                        color: Theme.subtext
                         topPadding: 10
                         bottomPadding: 4
                     }
@@ -257,14 +272,14 @@ Item {
                             Label {
                                 width: parent.width
                                 text: hit.title
-                                color: "white"
+                                color: Theme.text
                                 elide: Text.ElideRight
                             }
                             Label {
                                 width: parent.width
                                 visible: text.length > 0
                                 text: hit.subtitle
-                                color: "#808080"
+                                color: Theme.faint
                                 font.pixelSize: 11
                                 elide: Text.ElideRight
                             }

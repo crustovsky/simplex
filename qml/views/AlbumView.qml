@@ -38,7 +38,7 @@ Item {
             Label {
                 Layout.fillWidth: true
                 text: root.title
-                color: "white"
+                color: Theme.text
                 font.pixelSize: 20
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignHCenter
@@ -46,7 +46,7 @@ Item {
             Label {
                 Layout.fillWidth: true
                 text: root.year > 0 ? root.artist + " · " + root.year : root.artist
-                color: "#a0a0a0"
+                color: Theme.subtext
                 horizontalAlignment: Text.AlignHCenter
             }
             Flow {
@@ -73,7 +73,7 @@ Item {
             visible: Library.discCount > 1
             height: visible ? implicitHeight : 0
             text: qsTr("Disc %1").arg(section)
-            color: "#a0a0a0"
+            color: Theme.subtext
             topPadding: 10
             bottomPadding: 4
         }
@@ -94,18 +94,18 @@ Item {
                 Label {
                     Layout.preferredWidth: 22
                     text: row.number
-                    color: "#808080"
+                    color: Theme.faint
                     horizontalAlignment: Text.AlignRight
                 }
                 Label {
                     Layout.fillWidth: true
                     text: row.title
-                    color: row.trackId === Playback.trackId ? "#8ab4f8" : "white"
+                    color: row.trackId === Playback.trackId ? Theme.accent : Theme.text
                     elide: Text.ElideRight
                 }
                 Label {
                     text: row.duration
-                    color: "#808080"
+                    color: Theme.faint
                 }
             }
             TapHandler { onTapped: Library.playTrack(row.index) }

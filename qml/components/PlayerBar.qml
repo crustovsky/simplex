@@ -7,18 +7,12 @@ import Simplex
 Rectangle {
     id: root
     implicitHeight: 76
-    color: "#1e1e1e"
+    color: Theme.surface
     signal expandRequested()
 
-    Slider {
+    SeekBar {
         id: seek
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 16
-        from: 0
-        to: Math.max(1, Playback.duration)
-        // Follow playback, except while the user drags.
-        value: pressed ? value : Playback.position
-        onPressedChanged: if (!pressed) Playback.seek(value)
     }
 
     RowLayout {
@@ -40,13 +34,13 @@ Rectangle {
                 Layout.fillWidth: true
                 text: Playback.failed ? qsTr("Could not play. Press play to try again.")
                                      : Playback.buffering ? qsTr("Buffering…") : Playback.title
-                color: "white"
+                color: Theme.text
                 elide: Text.ElideRight
             }
             Label {
                 Layout.fillWidth: true
                 text: Playback.artist
-                color: "#a0a0a0"
+                color: Theme.subtext
                 elide: Text.ElideRight
                 font.pixelSize: 11
             }

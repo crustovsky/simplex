@@ -1,4 +1,5 @@
 #include "AlbumsModel.h"
+#include "ArtColors.h"
 #include "DuplexParse.h"
 #include "PlexParse.h"
 #include "QueueModel.h"
@@ -166,6 +167,77 @@ private slots:
             ids.append(track.id);
         QCOMPARE(ids, QList<int>({4, 3, 1}));
         QCOMPARE(model.tracks()[0].itemId, 40);
+    }
+
+    void coverColors()
+    {
+        // Mostly dark blue with a patch of orange.
+        QImage cover(16, 16, QImage::Format_RGB32);
+        cover.fill(QColor(20, 30, 90));
+        for (int y = 0; y < 5; ++y)
+            for (int x = 0; x < 5; ++x)
+                cover.setPixelColor(x, y, QColor(240, 130, 20));
+        const ArtPalette p = pickColors(cover);
+        QVERIFY(p.dominant.blue() > p.dominant.red());
+        QVERIFY(p.accent.isValid());
+        const int hue = p.accent.hslHue();
+        QVERIFY2((hue > 200 && hue < 260) || (hue > 15 && hue < 45), qPrintable(QString::number(hue)));
+
+        QImage grey(16, 16, QImage::Format_RGB32);
+        grey.fill(QColor(90, 90, 90));
+        QVERIFY(!pickColors(grey).accent.isValid()); // nothing vivid to take
+        QVERIFY(!pickColors(QImage()).dominant.isValid());
+    }
+
+    void backdropIsSmooth()
+    {
+        // A hard edge: left half black, right half white.
+        QImage cover(64, 64, QImage::Format_RGB32);
+        cover.fill(Qt::black);
+        for (int y = 0; y < 64; ++y)
+            for (int x = 32; x < 64; ++x)
+                cover.setPixelColor(x, y, Qt::white);
+        const QImage blurred = blurredBackdrop(cover, Qt::black, 0);
+        QCOMPARE(blurred.size(), QSize(512, 512));
+        int steepest = 0;
+        for (int x = 1; x < 512; ++x)
+            steepest = qMax(steepest, qAbs(qRed(blurred.pixel(x, 256)) - qRed(blurred.pixel(x - 1, 256))));
+        QVERIFY2(steepest <= 6, qPrintable(QString::number(steepest))); // the edge became a slope
+        QVERIFY(qRed(blurred.pixel(8, 256)) < 60 && qRed(blurred.pixel(503, 256)) > 195);
+        QVERIFY(blurredBackdrop(QImage(), Qt::black, 0).isNull());
+    }
+
+    void backdropIsDithered()
+    {
+        // Grey 100 under a black scrim of 0.725 is 27.5: between two 8-bit levels. Plain
+        // rounding would give one flat level (and, over a gradient, a band); dithering
+        // mixes the two so that the average is right.
+        QImage cover(64, 64, QImage::Format_RGB32);
+        cover.fill(QColor(100, 100, 100));
+        const QImage backdrop = blurredBackdrop(cover, Qt::black, 0.725);
+        double sum = 0;
+        QSet<int> levels;
+        for (int y = 0; y < 512; ++y) {
+            for (int x = 0; x < 512; ++x) {
+                sum += qRed(backdrop.pixel(x, y));
+                levels.insert(qRed(backdrop.pixel(x, y)));
+            }
+        }
+        QVERIFY(levels.contains(27) && levels.contains(28));
+        QVERIFY(levels.size() <= 4);
+        QVERIFY2(qAbs(sum / (512 * 512) - 27.5) < 0.05, qPrintable(QString::number(sum / (512 * 512))));
+    }
+
+    void themeColorsStayReadable()
+    {
+        const QColor neon(255, 255, 0), nearBlack(5, 0, 10);
+        for (const QColor &c : {neon, nearBlack, QColor(200, 30, 30)}) {
+            QVERIFY(themeBackground(c, true).lightnessF() < 0.15);
+            QVERIFY(themeBackground(c, false).lightnessF() > 0.88);
+            QVERIFY(themeAccent(c, true).lightnessF() >= 0.6);  // bright on dark
+            QVERIFY(themeAccent(c, false).lightnessF() <= 0.45); // dark on light
+        }
+        QVERIFY(themeAccent({}, true).isValid()); // a neutral accent without a cover
     }
 
     void durations()

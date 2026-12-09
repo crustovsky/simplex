@@ -7,12 +7,14 @@
 #include "Playback.h"
 #include "PlexSession.h"
 #include "Settings.h"
+#include "Theme.h"
 
 #include <QDesktopServices>
 #include <QFile>
 #include <QSaveFile>
 #include <QDir>
 #include <QThreadPool>
+#include <QTimer>
 #include <QQuickWindow>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -75,8 +77,15 @@ int main(int argc, char *argv[])
         saveQueue(playback.saved());
     });
 
+    // The interface takes its tint from the cover that is playing.
+    Theme theme(settings, [&library](const QString &path) { return library.get(path); });
+    const auto tint = [&] { theme.setArt(playback.thumb()); };
+    QObject::connect(&playback, &Playback::trackChanged, &theme, tint);
+    tint();
+
     QQmlApplicationEngine engine;
     engine.setNetworkAccessManagerFactory(&artNetwork);
+    engine.addImageProvider("backdrop", theme.imageProvider());
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("Simplex", "Main");
@@ -92,5 +101,19 @@ int main(int argc, char *argv[])
     });
 #endif
     session.start();
+
+    // Developer aid: SIMPLEX_SCREENSHOT=<folder> saves the library and Now Playing
+    // screens as images after a few seconds and quits. Used to review the look.
+    if (const QString shots = qEnvironmentVariable("SIMPLEX_SCREENSHOT"); !shots.isEmpty()) {
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
+        QTimer::singleShot(5000, &app, [=] {
+            window->grabWindow().save(shots + "/library.png");
+            window->setProperty("queueOpen", true);
+            QTimer::singleShot(1500, window, [=] {
+                window->grabWindow().save(shots + "/nowplaying.png");
+                QCoreApplication::quit();
+            });
+        });
+    }
     return app.exec();
 }

@@ -223,6 +223,13 @@ QUrl Library::art(const QString &thumb, int pixels) const
     int size = 160;
     while (size < pixels && size < 1280)
         size *= 2;
+    return artAt(thumb, size);
+}
+
+QUrl Library::artAt(const QString &thumb, int size) const
+{
+    if (thumb.isEmpty() || !m_session.serverUrl().isValid())
+        return {};
     QUrlQuery q;
     q.addQueryItem("width", QString::number(size));
     q.addQueryItem("height", QString::number(size));
