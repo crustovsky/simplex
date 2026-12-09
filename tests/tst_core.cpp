@@ -101,6 +101,42 @@ private slots:
         QCOMPARE(tracks[0].partKey, "/library/parts/4738/1643622417/file.flac");
     }
 
+    void artists()
+    {
+        const auto artists = parseArtists(fixture("artists.json"));
+        QCOMPARE(artists.size(), 3);
+        QCOMPARE(artists[0].id, 4727);
+        QCOMPARE(artists[0].title, "1349");
+        QVERIFY(!artists[0].thumb.isEmpty());
+    }
+
+    void search()
+    {
+        const auto hits = parseSearch(fixture("search.json"));
+        QCOMPARE(hits.size(), 4); // one artist, one album, two tracks
+        QCOMPARE(hits[0].kind, SearchHit::ArtistHit);
+        QCOMPARE(hits[0].artist.title, "Alcest");
+        QCOMPARE(hits[1].kind, SearchHit::AlbumHit);
+        QCOMPARE(hits[1].album.title, "Black Arts & Alchemy");
+        QVERIFY(hits[1].album.id > 0);
+        QCOMPARE(hits[2].kind, SearchHit::TrackHit);
+        QCOMPARE(hits[2].track.title, "Alchemist");
+        QVERIFY(hits[2].track.partKey.startsWith("/library/parts/"));
+        QVERIFY(parseSearch("{}").isEmpty());
+    }
+
+    void albumLimitAndServerOrder()
+    {
+        AlbumsModel model;
+        model.setSort(AlbumsModel::AsGiven);
+        model.setAlbums({{3, "C", "x", 1, 0, 1, {}}, {1, "A", "x", 1, 0, 3, {}}, {2, "B", "x", 1, 0, 2, {}}});
+        QCOMPARE(model.at(0).id, 3); // as the server sent them
+        model.setSort(AlbumsModel::Added);
+        model.setLimit(2);
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(model.at(0).id, 1);
+    }
+
     void durations()
     {
         QCOMPARE(formatDuration(261986), "4:22");

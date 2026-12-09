@@ -1,0 +1,69 @@
+{
+ "MediaContainer": {
+  "size": 3,
+  "allowSync": true,
+  "identifier": "com.plexapp.plugins.library",
+  "librarySectionID": 1,
+  "librarySectionTitle": "Music",
+  "librarySectionUUID": "d0b1e000-0000-4000-8000-000000000001",
+  "mediaTagPrefix": "/system/bundle/media/flags/",
+  "mediaTagVersion": 1,
+  "totalSize": 342,
+  "offset": 0,
+  "title1": "Music",
+  "viewGroup": "artist",
+  "Metadata": [
+   {
+    "ratingKey": "4727",
+    "key": "/library/metadata/4727/children",
+    "guid": "duplex://artist/4727",
+    "type": "artist",
+    "title": "1349",
+    "titleSort": "1349",
+    "librarySectionTitle": "Music",
+    "librarySectionID": 1,
+    "librarySectionKey": "/library/sections/1",
+    "summary": "",
+    "index": 1,
+    "thumb": "/library/metadata/4727/thumb/1643622417",
+    "childCount": 1,
+    "addedAt": 1643622417,
+    "updatedAt": 1643622417
+   },
+   {
+    "ratingKey": "932",
+    "key": "/library/metadata/932/children",
+    "guid": "duplex://artist/932",
+    "type": "artist",
+    "title": "1914",
+    "titleSort": "1914",
+    "librarySectionTitle": "Music",
+    "librarySectionID": 1,
+    "librarySectionKey": "/library/sections/1",
+    "summary": "",
+    "index": 1,
+    "thumb": "/library/metadata/932/thumb/1643622402",
+    "childCount": 1,
+    "addedAt": 1643622402,
+    "updatedAt": 1643622402
+   },
+   {
+    "ratingKey": "9122",
+    "key": "/library/metadata/9122/children",
+    "guid": "duplex://artist/9122",
+    "type": "artist",
+    "title": "The 3rd Attempt",
+    "titleSort": "3rd attempt",
+    "librarySectionTitle": "Music",
+    "librarySectionID": 1,
+    "librarySectionKey": "/library/sections/1",
+    "summary": "",
+    "index": 1,
+    "thumb": "/library/metadata/9122/thumb/1643622411",
+    "childCount": 2,
+    "addedAt": 1643622411,
+    "updatedAt": 1643622411
+   }
+  ]
+ }
+}

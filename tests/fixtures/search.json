@@ -1,0 +1,211 @@
+{
+ "MediaContainer": {
+  "size": 3,
+  "Hub": [
+   {
+    "title": "Artists",
+    "type": "artist",
+    "hubIdentifier": "artist",
+    "context": "",
+    "size": 1,
+    "more": false,
+    "style": "shelf",
+    "Metadata": [
+     {
+      "ratingKey": "675",
+      "key": "/library/metadata/675/children",
+      "guid": "duplex://artist/675",
+      "type": "artist",
+      "title": "Alcest",
+      "titleSort": "alcest",
+      "librarySectionTitle": "Music",
+      "librarySectionID": 1,
+      "librarySectionKey": "/library/sections/1",
+      "summary": "",
+      "index": 1,
+      "thumb": "/library/metadata/675/thumb/1791472349",
+      "childCount": 9,
+      "addedAt": 1791472349,
+      "updatedAt": 1791472349
+     }
+    ]
+   },
+   {
+    "title": "Albums",
+    "type": "album",
+    "hubIdentifier": "album",
+    "context": "",
+    "size": 1,
+    "more": false,
+    "style": "shelf",
+    "Metadata": [
+     {
+      "ratingKey": "6304",
+      "key": "/library/metadata/6304/children",
+      "parentRatingKey": "6303",
+      "guid": "duplex://album/6304",
+      "parentGuid": "duplex://artist/6303",
+      "type": "album",
+      "title": "Black Arts & Alchemy",
+      "parentKey": "/library/metadata/6303",
+      "librarySectionTitle": "Music",
+      "librarySectionID": 1,
+      "librarySectionKey": "/library/sections/1",
+      "parentTitle": "Hellripper",
+      "summary": "",
+      "index": 1,
+      "year": 2019,
+      "thumb": "/library/metadata/6304/thumb/1643622403",
+      "parentThumb": "/library/metadata/6303/thumb/1643622403",
+      "leafCount": 4,
+      "viewedLeafCount": 0,
+      "addedAt": 1643622403,
+      "updatedAt": 1643622403
+     }
+    ]
+   },
+   {
+    "title": "Tracks",
+    "type": "track",
+    "hubIdentifier": "track",
+    "context": "",
+    "size": 8,
+    "more": false,
+    "style": "shelf",
+    "Metadata": [
+     {
+      "ratingKey": "5385",
+      "key": "/library/metadata/5385",
+      "parentRatingKey": "5378",
+      "grandparentRatingKey": "5366",
+      "guid": "duplex://track/5385",
+      "parentGuid": "duplex://album/5378",
+      "grandparentGuid": "duplex://artist/5366",
+      "type": "track",
+      "title": "Alchemist",
+      "grandparentKey": "/library/metadata/5366",
+      "parentKey": "/library/metadata/5378",
+      "librarySectionTitle": "Music",
+      "librarySectionID": 1,
+      "librarySectionKey": "/library/sections/1",
+      "grandparentTitle": "Ihsahn",
+      "parentTitle": "angL",
+      "summary": "",
+      "index": 6,
+      "parentIndex": 1,
+      "parentYear": 2008,
+      "thumb": "/library/metadata/5378/thumb/1643622416",
+      "parentThumb": "/library/metadata/5378/thumb/1643622416",
+      "grandparentThumb": "/library/metadata/5366/thumb/1643622416",
+      "duration": 259600,
+      "addedAt": 1643622416,
+      "updatedAt": 1643622416,
+      "Media": [
+       {
+        "id": 5385,
+        "duration": 259600,
+        "bitrate": 1018,
+        "audioChannels": 2,
+        "audioCodec": "flac",
+        "container": "flac",
+        "Part": [
+         {
+          "id": 5385,
+          "key": "/library/parts/5385/1643622416/file.flac",
+          "duration": 259600,
+          "file": "/music/Ihsahn/angL/06. Alchemist.flac",
+          "size": 33055739,
+          "container": "flac",
+          "Stream": [
+           {
+            "id": 5385,
+            "streamType": 2,
+            "selected": true,
+            "codec": "flac",
+            "index": 0,
+            "channels": 2,
+            "bitrate": 1018,
+            "audioChannelLayout": "stereo",
+            "bitDepth": 16,
+            "samplingRate": 44100,
+            "displayTitle": "FLAC (Stereo)",
+            "extendedDisplayTitle": "FLAC (Stereo)"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "ratingKey": "13809",
+      "key": "/library/metadata/13809",
+      "parentRatingKey": "13805",
+      "grandparentRatingKey": "9219",
+      "guid": "duplex://track/13809",
+      "parentGuid": "duplex://album/13805",
+      "grandparentGuid": "duplex://artist/9219",
+      "type": "track",
+      "title": "Alcoholismus Chronicus",
+      "grandparentKey": "/library/metadata/9219",
+      "parentKey": "/library/metadata/13805",
+      "librarySectionTitle": "Music",
+      "librarySectionID": 1,
+      "librarySectionKey": "/library/sections/1",
+      "grandparentTitle": "HAM",
+      "parentTitle": "Svik, harmur og dauði",
+      "summary": "",
+      "index": 4,
+      "parentIndex": 1,
+      "parentYear": 2011,
+      "thumb": "/library/metadata/13805/thumb/1778328965",
+      "parentThumb": "/library/metadata/13805/thumb/1778328965",
+      "grandparentThumb": "/library/metadata/9219/thumb/1778328965",
+      "duration": 340000,
+      "addedAt": 1778328965,
+      "updatedAt": 1778328965,
+      "Media": [
+       {
+        "id": 13809,
+        "duration": 340000,
+        "bitrate": 1411,
+        "audioChannels": 2,
+        "audioCodec": "flac",
+        "container": "flac",
+        "Part": [
+         {
+          "id": 13809,
+          "key": "/library/parts/13809/1778328965/file.flac",
+          "duration": 340000,
+          "file": "/music/228539499",
+          "size": 59967500,
+          "container": "flac",
+          "Stream": [
+           {
+            "id": 13809,
+            "streamType": 2,
+            "selected": true,
+            "codec": "flac",
+            "index": 0,
+            "channels": 2,
+            "bitrate": 1411,
+            "audioChannelLayout": "stereo",
+            "bitDepth": 16,
+            "samplingRate": 44100,
+            "displayTitle": "FLAC (Stereo)",
+            "extendedDisplayTitle": "FLAC (Stereo)",
+            "gain": "-7.62",
+            "loudness": "-10.38",
+            "peak": "1.000000"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -22,10 +22,22 @@ Library::Library(PlexSession &session, const QString &cacheDir, QObject *parent)
     // Show the last known library at once, before any reply (and while still connecting).
     ArtNetworkFactory::setServer(session.serverUrl(), session.serverToken());
     QFile f(snapshotPath());
-    if (session.serverUrl().isValid() && f.open(QIODevice::ReadOnly)) {
-        m_albumsJson = f.readAll();
-        m_albums.setAlbums(parseAlbums(m_albumsJson));
-    }
+    if (session.serverUrl().isValid() && f.open(QIODevice::ReadOnly))
+        setAllAlbums(f.readAll());
+    m_artistAlbums.setSort(AlbumsModel::Year);
+    m_recentlyAdded.setLimit(20);
+    m_recentlyPlayed.setSort(AlbumsModel::AsGiven);
+    m_searchTimer.setSingleShot(true);
+    m_searchTimer.setInterval(150);
+    connect(&m_searchTimer, &QTimer::timeout, this, &Library::search);
+}
+
+void Library::setAllAlbums(const QByteArray &json)
+{
+    m_albumsJson = json;
+    const QList<Album> albums = parseAlbums(json);
+    m_albums.setAlbums(albums);
+    m_recentlyAdded.setAlbums(albums);
 }
 
 Library *Library::create(QQmlEngine *, QJSEngine *)
@@ -42,8 +54,11 @@ QString Library::snapshotPath() const
 void Library::connectionChanged()
 {
     if (m_session.state() == PlexSession::SignedOut) {
-        m_albumsJson.clear();
-        m_albums.setAlbums({});
+        setAllAlbums({});
+        m_artists.setArtists({});
+        m_artistAlbums.setAlbums({});
+        m_recentlyPlayed.setAlbums({});
+        m_results.setHits({});
         m_tracks.setTracks({});
         m_visited.clear();
         QFile::remove(snapshotPath());
@@ -60,8 +75,7 @@ void Library::connectionChanged()
         const QByteArray json = reply->readAll();
         if (reply->error() != QNetworkReply::NoError || json == m_albumsJson)
             return; // keep showing what we have
-        m_albumsJson = json;
-        m_albums.setAlbums(parseAlbums(json));
+        setAllAlbums(json);
         QThreadPool::globalInstance()->start([path = snapshotPath(), json] {
             QDir().mkpath(QFileInfo(path).absolutePath());
             QSaveFile f(path);
@@ -69,6 +83,73 @@ void Library::connectionChanged()
                 f.commit();
         });
     });
+
+    QNetworkReply *artists = get(QString("/library/sections/%1/all?type=8").arg(m_session.libraryKey()));
+    connect(artists, &QNetworkReply::finished, this, [this, artists] {
+        artists->deleteLater();
+        if (artists->error() == QNetworkReply::NoError)
+            m_artists.setArtists(parseArtists(artists->readAll()));
+    });
+    refreshRecentlyPlayed();
+}
+
+void Library::refreshRecentlyPlayed()
+{
+    if (m_session.state() != PlexSession::Connected)
+        return;
+    // ">=" is percent-encoded and kept out of arg(), which would read "%3" as a marker.
+    QNetworkReply *reply = get("/library/sections/" + m_session.libraryKey()
+                               + "/all?type=9&viewCount%3E=1&sort=lastViewedAt:desc"
+                                 "&X-Plex-Container-Start=0&X-Plex-Container-Size=20");
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::NoError)
+            m_recentlyPlayed.setAlbums(parseAlbums(reply->readAll()));
+    });
+}
+
+void Library::openArtist(int artistId)
+{
+    QList<Album> theirs;
+    for (const Album &a : m_albums.all()) {
+        if (a.artistId == artistId)
+            theirs.append(a);
+    }
+    m_artistAlbums.setAlbums(theirs);
+}
+
+void Library::setQuery(const QString &text)
+{
+    if (text == m_query)
+        return;
+    m_query = text;
+    emit queryChanged();
+    m_searchTimer.start();
+}
+
+void Library::search()
+{
+    if (m_searchReply)
+        m_searchReply->abort(); // only the latest text matters
+    const QString text = m_query.trimmed();
+    if (text.isEmpty()) {
+        m_results.setHits({});
+        return;
+    }
+    QNetworkReply *reply = get(QString("/hubs/search?query=%1&limit=10&sectionId=%2")
+                                   .arg(QString::fromLatin1(QUrl::toPercentEncoding(text)), m_session.libraryKey()));
+    m_searchReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::NoError)
+            m_results.setHits(parseSearch(reply->readAll()));
+    });
+}
+
+void Library::playResult(int row)
+{
+    if (row >= 0 && row < m_results.hits().size() && m_results.hits()[row].kind == SearchHit::TrackHit)
+        emit playRequested({m_results.hits()[row].track}, 0, false);
 }
 
 QNetworkReply *Library::get(const QString &pathAndQuery)
@@ -93,6 +174,7 @@ void Library::setFilter(const QString &text)
     if (text == m_albums.filter())
         return;
     m_albums.setFilter(text);
+    m_artists.setFilter(text);
     emit filterChanged();
 }
 

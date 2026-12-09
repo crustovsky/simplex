@@ -49,6 +49,12 @@ void AlbumsModel::setFilter(const QString &text)
     rebuild();
 }
 
+void AlbumsModel::setLimit(int rows)
+{
+    m_limit = rows;
+    rebuild();
+}
+
 void AlbumsModel::rebuild()
 {
     beginResetModel();
@@ -71,8 +77,11 @@ void AlbumsModel::rebuild()
             return c ? c < 0 : (a.year != b.year ? a.year < b.year : text(a.title, b.title) < 0);
         }
         case Title: return text(a.title, b.title) < 0;
+        case AsGiven: break;
         }
         return false;
     });
+    if (m_limit > 0 && m_rows.size() > m_limit)
+        m_rows.resize(m_limit);
     endResetModel();
 }

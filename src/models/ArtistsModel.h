@@ -1,0 +1,28 @@
+#pragma once
+
+#include "DuplexParse.h"
+
+#include <QAbstractListModel>
+
+// All artists, in the server's order (by sort name), with a text filter.
+class ArtistsModel : public QAbstractListModel
+{
+    Q_OBJECT
+public:
+    enum Role { IdRole = Qt::UserRole + 1, TitleRole, ThumbRole };
+
+    using QAbstractListModel::QAbstractListModel;
+
+    int rowCount(const QModelIndex &parent = {}) const override;
+    QVariant data(const QModelIndex &index, int role) const override;
+    QHash<int, QByteArray> roleNames() const override;
+
+    void setArtists(const QList<Artist> &artists);
+    void setFilter(const QString &text);
+
+private:
+    void rebuild();
+    QList<Artist> m_all;
+    QList<int> m_rows;
+    QString m_filter;
+};

@@ -15,21 +15,47 @@ static QJsonArray metadata(const QByteArray &json)
     return QJsonDocument::fromJson(json).object()["MediaContainer"].toObject()["Metadata"].toArray();
 }
 
+static Album album(const QJsonObject &o)
+{
+    Album a;
+    a.id = number(o["ratingKey"]);
+    a.title = o["title"].toString();
+    a.artist = o["parentTitle"].toString();
+    a.artistId = number(o["parentRatingKey"]);
+    a.year = o["year"].toInt();
+    a.addedAt = o["addedAt"].toInteger();
+    a.thumb = o["thumb"].toString();
+    return a;
+}
+
+static Track track(const QJsonObject &o)
+{
+    Track t;
+    t.id = number(o["ratingKey"]);
+    t.title = o["title"].toString();
+    t.artist = o["originalTitle"].toString(o["grandparentTitle"].toString());
+    t.album = o["parentTitle"].toString();
+    t.albumId = number(o["parentRatingKey"]);
+    t.disc = o["parentIndex"].toInt(1);
+    t.index = o["index"].toInt();
+    t.durationMs = o["duration"].toInt();
+    t.thumb = o["thumb"].toString();
+    t.partKey = o["Media"].toArray().first().toObject()["Part"].toArray().first().toObject()["key"].toString();
+    return t;
+}
+
+static Artist artist(const QJsonObject &o)
+{
+    return {number(o["ratingKey"]), o["title"].toString(), o["thumb"].toString()};
+}
+
 QList<Album> parseAlbums(const QByteArray &json)
 {
     QList<Album> albums;
     const QJsonArray items = metadata(json);
     albums.reserve(items.size());
     for (const QJsonValue &v : items) {
-        const QJsonObject o = v.toObject();
-        Album a;
-        a.id = number(o["ratingKey"]);
-        a.title = o["title"].toString();
-        a.artist = o["parentTitle"].toString();
-        a.artistId = number(o["parentRatingKey"]);
-        a.year = o["year"].toInt();
-        a.addedAt = o["addedAt"].toInteger();
-        a.thumb = o["thumb"].toString();
+        const Album a = album(v.toObject());
         if (a.id)
             albums.append(a);
     }
@@ -40,22 +66,48 @@ QList<Track> parseTracks(const QByteArray &json)
 {
     QList<Track> tracks;
     for (const QJsonValue &v : metadata(json)) {
-        const QJsonObject o = v.toObject();
-        Track t;
-        t.id = number(o["ratingKey"]);
-        t.title = o["title"].toString();
-        t.artist = o["originalTitle"].toString(o["grandparentTitle"].toString());
-        t.album = o["parentTitle"].toString();
-        t.albumId = number(o["parentRatingKey"]);
-        t.disc = o["parentIndex"].toInt(1);
-        t.index = o["index"].toInt();
-        t.durationMs = o["duration"].toInt();
-        t.thumb = o["thumb"].toString();
-        t.partKey = o["Media"].toArray().first().toObject()["Part"].toArray().first().toObject()["key"].toString();
+        const Track t = track(v.toObject());
         if (t.id)
             tracks.append(t);
     }
     return tracks;
+}
+
+QList<Artist> parseArtists(const QByteArray &json)
+{
+    QList<Artist> artists;
+    for (const QJsonValue &v : metadata(json)) {
+        const Artist a = artist(v.toObject());
+        if (a.id)
+            artists.append(a);
+    }
+    return artists;
+}
+
+QList<SearchHit> parseSearch(const QByteArray &json)
+{
+    QList<SearchHit> artists, albums, tracks;
+    const QJsonArray hubs = QJsonDocument::fromJson(json).object()["MediaContainer"].toObject()["Hub"].toArray();
+    for (const QJsonValue &h : hubs) {
+        const QString type = h.toObject()["type"].toString();
+        for (const QJsonValue &v : h.toObject()["Metadata"].toArray()) {
+            SearchHit hit;
+            if (type == "artist") {
+                hit.kind = SearchHit::ArtistHit;
+                hit.artist = artist(v.toObject());
+                artists.append(hit);
+            } else if (type == "album") {
+                hit.kind = SearchHit::AlbumHit;
+                hit.album = album(v.toObject());
+                albums.append(hit);
+            } else if (type == "track") {
+                hit.kind = SearchHit::TrackHit;
+                hit.track = track(v.toObject());
+                tracks.append(hit);
+            }
+        }
+    }
+    return artists + albums + tracks;
 }
 
 QByteArray tracksToJson(const QList<Track> &tracks, int index, double position)
