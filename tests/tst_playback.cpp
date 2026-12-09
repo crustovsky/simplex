@@ -32,6 +32,8 @@ public:
     void seek(double s) override { calls.append("seek " + QByteArray::number(s)); emit positionChanged(s); }
     void jump(int index) override { calls.append("jump " + QByteArray::number(index)); emit indexChanged(index); }
     void stop() override { calls.append("stop"); }
+    QList<AudioDevice> devices() const override { return {{"auto", "Autoselect device"}, {"pipewire/dac", "USB DAC"}}; }
+    void setDevice(const QString &name) override { calls.append("device " + name.toUtf8()); }
 };
 
 static QList<Track> album()
@@ -261,6 +263,33 @@ private slots:
         for (const auto &args : duration)
             sawC |= qAbs(args[0].toDouble() - 0.7) < 0.05;
         QVERIFY(sawC);
+    }
+
+    void outputDevice()
+    {
+        QCOMPARE(playback->device(), "auto");
+        const QVariantList devices = playback->devices();
+        QCOMPARE(devices.size(), 2);
+        QCOMPARE(devices[1].toMap()["description"].toString(), "USB DAC");
+        QSignalSpy changed(playback, &Playback::deviceChanged);
+        playback->setDevice("pipewire/dac");
+        QCOMPARE(player.calls.last(), "device pipewire/dac");
+        playback->setDevice("pipewire/dac"); // no change, no call
+        QCOMPARE(changed.size(), 1);
+        playback->setDevice("");
+        QCOMPARE(playback->device(), "auto");
+    }
+
+    void mpvListsDevices()
+    {
+        setlocale(LC_NUMERIC, "C");
+        QTemporaryDir dir;
+        MpvPlayer mpv(dir.path() + "/cache", {{"ao", "null"}});
+        const auto devices = mpv.devices();
+        QVERIFY(!devices.isEmpty());
+        QCOMPARE(devices.first().name, "auto");
+        QVERIFY(!devices.first().description.isEmpty());
+        mpv.setDevice("auto");
     }
 
     void queueSurvivesARestart()

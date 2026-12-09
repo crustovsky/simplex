@@ -20,6 +20,8 @@ public:
     void seek(double s) override { emit positionChanged(s); }
     void jump(int index) override { emit indexChanged(index); }
     void stop() override {}
+    QList<AudioDevice> devices() const override { return {}; }
+    void setDevice(const QString &) override {}
 };
 
 // Talks to the service over the real session bus, under a name of its own.

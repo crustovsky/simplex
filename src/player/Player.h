@@ -6,6 +6,11 @@
 
 // The audio engine as the rest of the app sees it. Nothing outside MpvPlayer knows
 // about mpv, so another engine can replace it.
+struct AudioDevice {
+    QString name;        // what the engine calls it; "auto" picks the system default
+    QString description; // what the user reads
+};
+
 class Player : public QObject
 {
     Q_OBJECT
@@ -25,6 +30,8 @@ public:
     virtual void seek(double seconds) = 0;
     virtual void jump(int index) = 0;
     virtual void stop() = 0;
+    virtual QList<AudioDevice> devices() const = 0;
+    virtual void setDevice(const QString &name) = 0;
 
 signals:
     void indexChanged(int index);

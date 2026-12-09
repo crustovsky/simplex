@@ -123,6 +123,41 @@ void MpvPlayer::stop()
     command({"stop"});
 }
 
+QList<AudioDevice> MpvPlayer::devices() const
+{
+    QList<AudioDevice> devices;
+    mpv_node list;
+    if (mpv_get_property(m_mpv, "audio-device-list", MPV_FORMAT_NODE, &list) < 0)
+        return devices;
+    if (list.format == MPV_FORMAT_NODE_ARRAY) {
+        for (int i = 0; i < list.u.list->num; ++i) {
+            const mpv_node &entry = list.u.list->values[i];
+            if (entry.format != MPV_FORMAT_NODE_MAP)
+                continue;
+            AudioDevice d;
+            for (int k = 0; k < entry.u.list->num; ++k) {
+                const QByteArray key(entry.u.list->keys[k]);
+                const mpv_node &value = entry.u.list->values[k];
+                if (value.format != MPV_FORMAT_STRING)
+                    continue;
+                if (key == "name")
+                    d.name = QString::fromUtf8(value.u.string);
+                else if (key == "description")
+                    d.description = QString::fromUtf8(value.u.string);
+            }
+            if (!d.name.isEmpty())
+                devices.append(d);
+        }
+    }
+    mpv_free_node_contents(&list);
+    return devices;
+}
+
+void MpvPlayer::setDevice(const QString &name)
+{
+    mpv_set_property_string(m_mpv, "audio-device", name.isEmpty() ? "auto" : name.toUtf8().constData());
+}
+
 void MpvPlayer::drain()
 {
     while (true) {
