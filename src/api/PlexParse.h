@@ -29,6 +29,8 @@ QList<PlexServer> parseServers(const QByteArray &json);
 
 // Title of the first music library in a /library/sections reply, empty if none.
 QString musicLibraryTitle(const QByteArray &json);
+// Its section key ("1" on Duplex), empty if none.
+QString musicLibraryKey(const QByteArray &json);
 
 // The page the user signs in on for a given PIN.
 QUrl authUrl(const QString &clientId, const QString &code, const QString &product);

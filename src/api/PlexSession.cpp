@@ -45,6 +45,7 @@ QStringList PlexSession::serverNames() const
 QString PlexSession::serverName() const { return m_settings.get("serverName"); }
 QUrl PlexSession::serverUrl() const { return QUrl(m_settings.get("serverUrl")); }
 QString PlexSession::serverToken() const { return m_settings.get("serverToken"); }
+QString PlexSession::libraryKey() const { return m_settings.get("libraryKey"); }
 
 QNetworkRequest PlexSession::request(const QUrl &url, const QString &token) const
 {
@@ -262,7 +263,8 @@ void PlexSession::probeFinished(QNetworkReply *reply, const PlexServer &server)
     reply->deleteLater();
     const QUrl base = reply->property("base").toUrl();
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    const QString library = reply->error() == QNetworkReply::NoError ? musicLibraryTitle(reply->readAll()) : QString();
+    const QByteArray body = reply->readAll();
+    const QString library = reply->error() == QNetworkReply::NoError ? musicLibraryTitle(body) : QString();
 
     if (!library.isEmpty()) {
         abortAll(); // first good connection wins
@@ -272,6 +274,7 @@ void PlexSession::probeFinished(QNetworkReply *reply, const PlexServer &server)
         m_settings.set("serverToken", server.accessToken);
         m_settings.set("serverName", server.name);
         m_settings.set("serverId", server.id);
+        m_settings.set("libraryKey", musicLibraryKey(body));
         m_settings.save();
         setState(Connected);
         return;
@@ -302,7 +305,7 @@ void PlexSession::probeFinished(QNetworkReply *reply, const PlexServer &server)
 void PlexSession::signOut()
 {
     abortAll();
-    for (const char *key : {"accountToken", "serverToken", "serverUrl", "serverName", "serverId"})
+    for (const char *key : {"accountToken", "serverToken", "serverUrl", "serverName", "serverId", "libraryKey"})
         m_settings.set(key, {});
     m_settings.save();
     m_servers.clear();

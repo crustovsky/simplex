@@ -7,22 +7,40 @@ set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 Test)
 qt_standard_project_setup(REQUIRES 6.8)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
 
 # Logic without QML, so tests can link it.
 add_library(simplexcore STATIC
+    src/api/DuplexParse.cpp src/api/DuplexParse.h
     src/api/PlexParse.cpp src/api/PlexParse.h
+    src/models/AlbumsModel.cpp src/models/AlbumsModel.h
+    src/models/TracksModel.cpp src/models/TracksModel.h
     src/util/Settings.cpp src/util/Settings.h)
-target_include_directories(simplexcore PUBLIC src/api src/util)
+target_include_directories(simplexcore PUBLIC src/api src/models src/util)
 target_link_libraries(simplexcore PUBLIC Qt6::Core)
 
 qt_add_executable(simplex src/main.cpp)
 qt_add_qml_module(simplex
     URI Simplex
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/views/SignIn.qml
-    SOURCES src/api/PlexSession.cpp src/api/PlexSession.h)
+    QML_FILES
+        qml/Main.qml
+        qml/components/Cover.qml
+        qml/components/PlayerBar.qml
+        qml/views/AlbumView.qml
+        qml/views/LibraryView.qml
+        qml/views/SignIn.qml
+    SOURCES
+        src/api/ArtNetwork.cpp src/api/ArtNetwork.h
+        src/api/Library.cpp src/api/Library.h
+        src/api/PlexSession.cpp src/api/PlexSession.h
+        src/player/MpvPlayer.cpp src/player/MpvPlayer.h
+        src/player/Playback.cpp src/player/Playback.h
+        src/player/Player.h)
 target_compile_definitions(simplex PRIVATE SIMPLEX_VERSION="${PROJECT_VERSION}")
-target_link_libraries(simplex PRIVATE simplexcore
+target_include_directories(simplex PRIVATE src/player)
+target_link_libraries(simplex PRIVATE simplexcore PkgConfig::MPV
     Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2)
 
 enable_testing()
@@ -40,3 +58,11 @@ add_test(NAME tst_session COMMAND tst_session)
 include(GNUInstallDirs)
 install(TARGETS simplex RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES data/simplex.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+
+# The queue against a fake player, and mpv itself against generated files.
+qt_add_executable(tst_playback tests/tst_playback.cpp
+    src/player/MpvPlayer.cpp src/player/MpvPlayer.h
+    src/player/Playback.cpp src/player/Playback.h src/player/Player.h)
+target_include_directories(tst_playback PRIVATE src/player)
+target_link_libraries(tst_playback PRIVATE simplexcore PkgConfig::MPV Qt6::Qml Qt6::Test)
+add_test(NAME tst_playback COMMAND tst_playback)
