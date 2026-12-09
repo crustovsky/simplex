@@ -49,20 +49,25 @@ Item {
                 color: Theme.subtext
                 horizontalAlignment: Text.AlignHCenter
             }
-            Flow {
-                Layout.fillWidth: true
+            // Two buttons for what an album is for, and the rest behind "more".
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: 4
                 Layout.bottomMargin: 10
-                spacing: 6
-                Button { text: qsTr("Play"); highlighted: true; onClicked: Library.playAlbum(false) }
-                Button { text: qsTr("Shuffle"); onClicked: Library.playAlbum(true) }
-                Button { text: qsTr("Play next"); onClicked: Library.queueAlbum(true) }
-                Button { text: qsTr("Add to queue"); onClicked: Library.queueAlbum(false) }
+                spacing: 8
                 Button {
-                    text: qsTr("Add to playlist")
-                    onClicked: {
-                        playlistMenu.row = -1 // the whole album
-                        playlistMenu.popup()
-                    }
+                    text: "▶  " + qsTr("Play")
+                    highlighted: true
+                    onClicked: Library.playAlbum(false)
+                }
+                Button {
+                    text: "⇄  " + qsTr("Shuffle")
+                    onClicked: Library.playAlbum(true)
+                }
+                ToolButton {
+                    text: "⋯"
+                    font.pixelSize: 18
+                    onClicked: albumMenu.popup()
                 }
             }
         }
@@ -129,6 +134,18 @@ Item {
             text: qsTr("Add to playlist…")
             onTriggered: {
                 playlistMenu.row = trackMenu.row
+                playlistMenu.popup()
+            }
+        }
+    }
+    Menu {
+        id: albumMenu
+        MenuItem { text: qsTr("Play next"); onTriggered: Library.queueAlbum(true) }
+        MenuItem { text: qsTr("Add to queue"); onTriggered: Library.queueAlbum(false) }
+        MenuItem {
+            text: qsTr("Add to playlist…")
+            onTriggered: {
+                playlistMenu.row = -1 // the whole album
                 playlistMenu.popup()
             }
         }
