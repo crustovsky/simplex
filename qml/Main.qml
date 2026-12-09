@@ -5,15 +5,13 @@ import Simplex
 
 ApplicationWindow {
     id: window
-    width: Theme.compactWidth
-    height: Theme.compactHeight
-    // Compact: one fixed size (compactWidth and compactHeight in settings.json), like a
-    // small player. A window that cannot be resized is
-    // floated by tiling window managers. Otherwise it is an ordinary resizable window.
-    minimumWidth: Theme.compact ? Theme.compactWidth : 320
-    minimumHeight: Theme.compact ? Theme.compactHeight : 480
-    maximumWidth: Theme.compact ? Theme.compactWidth : 16777215
-    maximumHeight: Theme.compact ? Theme.compactHeight : 16777215
+    // Small by default, like a mini player, and resizable. The starting size is
+    // windowWidth and windowHeight in settings.json. A tiling window manager needs a
+    // rule of its own to float it (window class "simplex").
+    width: Theme.windowWidth
+    height: Theme.windowHeight
+    minimumWidth: 300
+    minimumHeight: 460
     visible: true
     title: "Simplex"
     color: Theme.window

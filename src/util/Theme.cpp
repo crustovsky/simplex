@@ -22,8 +22,7 @@ Theme::Theme(Settings &settings, std::function<QNetworkReply *(const QString &)>
 {
     s_instance = this;
     m_mode = qBound(0, m_settings.get("theme").toInt(), 2);
-    m_compact = m_settings.get("compact") != "0";
-    // The compact size lives in the settings file so it can be changed there. The
+    // The starting size lives in the settings file so it can be changed there. The
     // defaults are written out the first time, to be found.
     const auto size = [this](const QString &key, int &value) {
         const int stored = m_settings.get(key).toInt();
@@ -32,8 +31,8 @@ Theme::Theme(Settings &settings, std::function<QNetworkReply *(const QString &)>
         else
             m_settings.set(key, QString::number(value));
     };
-    size("compactWidth", m_compactWidth);
-    size("compactHeight", m_compactHeight);
+    size("windowWidth", m_windowWidth);
+    size("windowHeight", m_windowHeight);
     m_settings.save();
     m_window = m_toWindow = themeBackground({}, dark());
     m_accent = m_toAccent = themeAccent({}, dark());
@@ -70,16 +69,6 @@ void Theme::setMode(int mode)
     m_settings.save();
     emit modeChanged();
     retarget();
-}
-
-void Theme::setCompact(bool compact)
-{
-    if (compact == m_compact)
-        return;
-    m_compact = compact;
-    m_settings.set("compact", compact ? "1" : "0");
-    m_settings.save();
-    emit compactChanged();
 }
 
 QColor Theme::shade(double towardsText) const

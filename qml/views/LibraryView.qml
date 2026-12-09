@@ -63,12 +63,6 @@ Item {
                             }
                         }
                     }
-                    MenuItem {
-                        text: qsTr("Compact window")
-                        checkable: true
-                        checked: Theme.compact
-                        onTriggered: Theme.compact = checked
-                    }
                     MenuSeparator {}
                     MenuItem { text: qsTr("Sign out"); onTriggered: Session.signOut() }
                 }
