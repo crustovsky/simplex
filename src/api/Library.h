@@ -47,7 +47,11 @@ public:
 
     Q_INVOKABLE void openAlbum(int albumId);
     // Play the open album from this row of its tracklist.
-    Q_INVOKABLE void playTrack(int row) { emit playRequested(m_tracks.tracks(), row); }
+    Q_INVOKABLE void playTrack(int row) { emit playRequested(m_tracks.tracks(), row, false); }
+    Q_INVOKABLE void playAlbum(bool shuffle) { emit playRequested(m_tracks.tracks(), 0, shuffle); }
+    // Put the open album, or one of its tracks, after the current track or at the end.
+    Q_INVOKABLE void queueAlbum(bool next) { emit queueRequested(m_tracks.tracks(), next); }
+    Q_INVOKABLE void queueTrack(int row, bool next) { emit queueRequested(m_tracks.tracks().mid(row, 1), next); }
     // Cover art at a display size, in device pixels. Empty when there is no artwork.
     Q_INVOKABLE QUrl art(const QString &thumb, int pixels) const;
 
@@ -55,7 +59,8 @@ signals:
     void sortChanged();
     void filterChanged();
     void tracksChanged();
-    void playRequested(const QList<Track> &tracks, int index);
+    void playRequested(const QList<Track> &tracks, int index, bool shuffle);
+    void queueRequested(const QList<Track> &tracks, bool next);
 
 private:
     void connectionChanged();

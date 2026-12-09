@@ -52,13 +52,13 @@ MpvPlayer::~MpvPlayer()
     mpv_terminate_destroy(m_mpv);
 }
 
-void MpvPlayer::command(std::initializer_list<QByteArray> args)
+void MpvPlayer::command(std::initializer_list<QByteArray> args, quint64 reply)
 {
     QList<const char *> argv;
     for (const QByteArray &a : args)
         argv.append(a.constData());
     argv.append(nullptr);
-    mpv_command_async(m_mpv, 0, argv.data());
+    mpv_command_async(m_mpv, reply, argv.data());
 }
 
 void MpvPlayer::setAuthHeader(const QByteArray &name, const QByteArray &value)
@@ -76,9 +76,30 @@ void MpvPlayer::load(const QList<QUrl> &urls, int index, double position, bool p
     m_resetStart = position > 0; // "start" must only apply to the first file
     mpv_set_property_string(m_mpv, "pause", paused ? "yes" : "no");
     m_stopped = false;
+    m_updates = 0;
     m_loaded = false; // true once the first file has started
     m_lastPosition = -1;
     command({"loadlist", list, "replace"});
+}
+
+void MpvPlayer::update(const QList<QUrl> &urls, int index)
+{
+    // Drop everything but the playing entry, then put the new neighbours around it.
+    // The playlist position jumps about while this runs; those values are skipped
+    // until mpv confirms the last command.
+    ++m_updates;
+    command({"playlist-clear"});
+    for (int i = 0; i < index; ++i)
+        command({"loadfile", urls[i].toEncoded(), "insert-at", QByteArray::number(i)});
+    for (int i = index + 1; i < urls.size(); ++i)
+        command({"loadfile", urls[i].toEncoded(), "append"});
+    command({"ignore"}, 1);
+}
+
+void MpvPlayer::setRepeat(Repeat repeat)
+{
+    mpv_set_property_string(m_mpv, "loop-playlist", repeat == RepeatAll ? "inf" : "no");
+    mpv_set_property_string(m_mpv, "loop-file", repeat == RepeatOne ? "inf" : "no");
 }
 
 void MpvPlayer::setPaused(bool paused)
@@ -108,6 +129,8 @@ void MpvPlayer::drain()
         const mpv_event *event = mpv_wait_event(m_mpv, 0);
         if (event->event_id == MPV_EVENT_NONE)
             return;
+        if (event->event_id == MPV_EVENT_COMMAND_REPLY && event->reply_userdata == 1 && m_updates > 0)
+            --m_updates;
         if (event->event_id == MPV_EVENT_START_FILE && !m_stopped)
             m_loaded = true;
         if (event->event_id == MPV_EVENT_END_FILE
@@ -137,7 +160,7 @@ void MpvPlayer::drain()
             continue; // mpv is winding down after a failure
         if (name == "playlist-pos") {
             const qint64 pos = *static_cast<int64_t *>(p->data);
-            if (pos >= 0) {
+            if (pos >= 0 && m_updates == 0) {
                 m_lastPosition = -1;
                 emit indexChanged(int(pos));
             }

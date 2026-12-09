@@ -3,6 +3,8 @@
 #include "Player.h"
 
 #include <QQmlEngine>
+#include <QRandomGenerator>
+#include <algorithm>
 
 static Playback *s_instance = nullptr;
 
@@ -11,14 +13,14 @@ Playback::Playback(Player &player, std::function<void(const QString &)> report, 
 {
     s_instance = this;
     connect(&player, &Player::indexChanged, this, [this](int index) {
-        if (index == m_index || index < 0 || index >= m_queue.size())
+        if (index == this->index() || index < 0 || index >= tracks().size())
             return;
         // A track that ran to its end counts as played, whenever the last update was.
         if (active() && m_position >= 0.9 * duration()) {
             m_position = duration();
             sendTimeline("stopped");
         }
-        m_index = index;
+        m_queue.setCurrent(index);
         m_position = 0;
         m_playerDuration = 0;
         emit trackChanged();
@@ -91,13 +93,13 @@ double Playback::duration() const
     if (!active())
         return 0;
     // The library's duration is known at once; the player's arrives with the stream.
-    return m_playerDuration > 0 ? m_playerDuration : m_queue[m_index].durationMs / 1000.0;
+    return m_playerDuration > 0 ? m_playerDuration : m_queue.currentTrack().durationMs / 1000.0;
 }
 
 void Playback::clear()
 {
-    m_index = -1;
-    m_queue.clear();
+    m_queue.reset({}, -1);
+    m_order.clear();
     m_position = 0;
     m_playerDuration = 0;
     emit trackChanged();
@@ -106,14 +108,19 @@ void Playback::clear()
     emit changed();
 }
 
-void Playback::load(double position, bool paused)
+QList<QUrl> Playback::urls() const
 {
     QList<QUrl> urls;
-    for (const Track &t : m_queue) {
+    for (const Track &t : tracks()) {
         QUrl url = m_base;
         url.setPath(t.partKey);
         urls.append(url);
     }
+    return urls;
+}
+
+void Playback::load(double position, bool paused)
+{
     m_position = position;
     m_playerDuration = 0;
     if (m_failed) {
@@ -124,28 +131,116 @@ void Playback::load(double position, bool paused)
         m_paused = paused;
         emit pausedChanged();
     }
-    m_player.load(urls, m_index, position, paused);
+    m_player.load(urls(), index(), position, paused);
     emit trackChanged();
     emit positionChanged();
     emit durationChanged();
 }
 
-void Playback::play(const QList<Track> &tracks, int index)
+void Playback::pushQueue()
+{
+    m_player.update(urls(), index());
+    emit trackChanged(); // the index and what comes next may have changed
+    emit changed();
+}
+
+void Playback::play(const QList<Track> &tracks, int index, bool shuffle)
 {
     if (index < 0 || index >= tracks.size())
         return;
     if (active())
         sendTimeline("stopped");
-    m_queue = tracks;
-    m_index = index;
+    m_order.clear();
+    for (int i = 0; i < tracks.size(); ++i)
+        m_order[tracks[i].id] = i;
+    m_queue.reset(tracks, index);
+    if (m_shuffled != shuffle) {
+        m_shuffled = shuffle;
+        emit shuffledChanged();
+    }
+    if (shuffle) {
+        // The picked track first, everything else after it in random order.
+        QList<Track> rest = tracks;
+        const Track first = rest.takeAt(index);
+        std::shuffle(rest.begin(), rest.end(), *QRandomGenerator::global());
+        rest.prepend(first);
+        m_queue.reset(rest, 0);
+    }
     load(0, false);
     sendTimeline("playing");
     emit changed();
 }
 
+void Playback::add(const QList<Track> &tracks, bool next)
+{
+    if (tracks.isEmpty())
+        return;
+    if (!active()) {
+        play(tracks, 0);
+        return;
+    }
+    int place = m_order.size();
+    for (const Track &t : tracks)
+        m_order.insert(t.id, place++);
+    m_queue.insert(next ? index() + 1 : this->tracks().size(), tracks);
+    pushQueue();
+}
+
+void Playback::playAt(int row)
+{
+    if (row >= 0 && row < tracks().size() && row != index())
+        m_player.jump(row);
+}
+
+void Playback::remove(int row)
+{
+    if (row < 0 || row >= tracks().size() || row == index())
+        return;
+    m_queue.remove(row);
+    pushQueue();
+}
+
+void Playback::move(int from, int to)
+{
+    if (from == to || from < 0 || to < 0 || from >= tracks().size() || to >= tracks().size())
+        return;
+    m_queue.move(from, to);
+    pushQueue();
+}
+
+void Playback::setShuffled(bool shuffled)
+{
+    if (shuffled == m_shuffled)
+        return;
+    m_shuffled = shuffled;
+    emit shuffledChanged();
+    if (!active())
+        return;
+    QList<Track> all = tracks();
+    const auto upcoming = all.begin() + index() + 1;
+    if (shuffled)
+        std::shuffle(upcoming, all.end(), *QRandomGenerator::global());
+    else
+        std::stable_sort(upcoming, all.end(), [this](const Track &a, const Track &b) {
+            return m_order.value(a.id) < m_order.value(b.id);
+        });
+    m_queue.reset(all, index());
+    pushQueue();
+}
+
+void Playback::setRepeat(int repeat)
+{
+    if (repeat == m_repeat || repeat < 0 || repeat > 2)
+        return;
+    m_repeat = repeat;
+    m_player.setRepeat(Player::Repeat(repeat));
+    emit repeatChanged();
+    emit trackChanged(); // whether there is a next track
+}
+
 QByteArray Playback::saved() const
 {
-    return tracksToJson(m_queue, m_index, m_position);
+    return tracksToJson(tracks(), index(), m_position);
 }
 
 void Playback::restore(const QByteArray &saved)
@@ -155,8 +250,10 @@ void Playback::restore(const QByteArray &saved)
     const QList<Track> tracks = tracksFromJson(saved, &index, &position);
     if (tracks.isEmpty() || !m_base.isValid())
         return;
-    m_queue = tracks;
-    m_index = index;
+    m_order.clear();
+    for (int i = 0; i < tracks.size(); ++i)
+        m_order[tracks[i].id] = i;
+    m_queue.reset(tracks, index);
     load(position, true);
 }
 
@@ -186,18 +283,18 @@ void Playback::toggle()
 
 void Playback::next()
 {
-    if (active() && m_index + 1 < m_queue.size())
-        m_player.jump(m_index + 1);
+    if (hasNext())
+        m_player.jump((index() + 1) % tracks().size());
 }
 
 void Playback::previous()
 {
     if (!active())
         return;
-    if (m_position > 3 || m_index == 0)
+    if (m_position > 3 || index() == 0)
         m_player.seek(0);
     else
-        m_player.jump(m_index - 1);
+        m_player.jump(index() - 1);
 }
 
 void Playback::seek(double seconds)
@@ -210,7 +307,7 @@ void Playback::seek(double seconds)
 
 void Playback::sendTimeline(const char *state)
 {
-    const Track &t = m_queue[m_index];
+    const Track &t = m_queue.currentTrack();
     const QString key = QString::fromLatin1(QUrl::toPercentEncoding(QString("/library/metadata/%1").arg(t.id)));
     // One arg() call: the encoded key holds "%2F", which a chained arg() would take for a marker.
     m_report(QString("/:/timeline?ratingKey=%1&key=%2&state=%3&time=%4&duration=%5")

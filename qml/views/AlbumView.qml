@@ -48,7 +48,15 @@ Item {
                 text: root.year > 0 ? root.artist + " · " + root.year : root.artist
                 color: "#a0a0a0"
                 horizontalAlignment: Text.AlignHCenter
-                bottomPadding: 10
+            }
+            Flow {
+                Layout.fillWidth: true
+                Layout.bottomMargin: 10
+                spacing: 6
+                Button { text: qsTr("Play"); onClicked: Library.playAlbum(false) }
+                Button { text: qsTr("Shuffle"); onClicked: Library.playAlbum(true) }
+                Button { text: qsTr("Play next"); onClicked: Library.queueAlbum(true) }
+                Button { text: qsTr("Add to queue"); onClicked: Library.queueAlbum(false) }
             }
         }
 
@@ -94,6 +102,15 @@ Item {
                 }
             }
             TapHandler { onTapped: Library.playTrack(row.index) }
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: trackMenu.popup()
+            }
+            Menu {
+                id: trackMenu
+                MenuItem { text: qsTr("Play next"); onTriggered: Library.queueTrack(row.index, true) }
+                MenuItem { text: qsTr("Add to queue"); onTriggered: Library.queueTrack(row.index, false) }
+            }
         }
     }
 }

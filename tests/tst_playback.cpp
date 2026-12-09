@@ -22,6 +22,12 @@ public:
         urls = u;
         calls.append("load " + QByteArray::number(index));
     }
+    void update(const QList<QUrl> &u, int index) override
+    {
+        urls = u;
+        calls.append("update " + QByteArray::number(index));
+    }
+    void setRepeat(Repeat repeat) override { calls.append("repeat " + QByteArray::number(repeat)); }
     void setPaused(bool paused) override { calls.append(paused ? "pause" : "resume"); emit pausedChanged(paused); }
     void seek(double s) override { calls.append("seek " + QByteArray::number(s)); emit positionChanged(s); }
     void jump(int index) override { calls.append("jump " + QByteArray::number(index)); emit indexChanged(index); }
@@ -139,6 +145,122 @@ private slots:
         QVERIFY(reports.last().contains("ratingKey=103") && reports.last().contains("state=stopped&time=200000"));
         playback->toggle(); // nothing to control now
         QCOMPARE(player.calls.size(), 1);
+    }
+
+    QList<int> ids() const
+    {
+        QList<int> out;
+        for (const Track &t : playback->tracks())
+            out.append(t.id);
+        return out;
+    }
+
+    void playNextAndAddToQueue()
+    {
+        playback->play(album(), 1); // 101 [102] 103
+        const Track extra{201, "Extra", "Other", "Else", 200, 1, 1, 1000, "/library/parts/201/1/file.flac", {}};
+        const Track last{202, "Last", "Other", "Else", 200, 1, 2, 1000, "/library/parts/202/1/file.flac", {}};
+        playback->add({extra}, true);
+        playback->add({last}, false);
+        QCOMPARE(ids(), QList<int>({101, 102, 201, 103, 202}));
+        QCOMPARE(playback->index(), 1);
+        QCOMPARE(player.calls.last(), "update 1"); // the player hears about it, playback goes on
+        QCOMPARE(player.urls.size(), 5);
+        QCOMPARE(player.urls[2].path(), "/library/parts/201/1/file.flac");
+    }
+
+    void addingToAnEmptyQueueStartsIt()
+    {
+        playback->add(album(), false);
+        QCOMPARE(player.calls, QList<QByteArray>({"load 0"}));
+        QCOMPARE(playback->title(), "Track 1");
+    }
+
+    void removeAndMoveKeepTheCurrentTrack()
+    {
+        playback->play(album(), 1); // 101 [102] 103
+        playback->remove(1);        // the playing track stays
+        QCOMPARE(ids(), QList<int>({101, 102, 103}));
+        playback->remove(0);
+        QCOMPARE(ids(), QList<int>({102, 103}));
+        QCOMPARE(playback->index(), 0);
+        QCOMPARE(player.calls.last(), "update 0");
+        playback->move(0, 1); // drag the playing track down
+        QCOMPARE(ids(), QList<int>({103, 102}));
+        QCOMPARE(playback->index(), 1);
+        QCOMPARE(playback->title(), "Track 2");
+        QCOMPARE(player.calls.last(), "update 1");
+    }
+
+    void playAtJumps()
+    {
+        playback->play(album(), 0);
+        playback->playAt(2);
+        QCOMPARE(player.calls.last(), "jump 2");
+        QCOMPARE(playback->title(), "Track 3");
+    }
+
+    void shuffleTouchesOnlyWhatIsToCome()
+    {
+        QList<Track> many;
+        for (int i = 0; i < 40; ++i)
+            many.append({300 + i, "T", "A", "B", 1, 1, i, 1000, "/p", {}});
+        playback->play(many, 5);
+        const QList<int> before = ids();
+        playback->setShuffled(true);
+        QCOMPARE(ids().mid(0, 6), before.mid(0, 6)); // played and playing: untouched
+        QVERIFY(ids() != before);
+        QCOMPARE(playback->index(), 5);
+        QCOMPARE(player.calls.last(), "update 5");
+        playback->setShuffled(false);
+        QCOMPARE(ids(), before); // back in album order
+    }
+
+    void shufflePlayStartsWithThePickedTrack()
+    {
+        playback->play(album(), 2, true);
+        QCOMPARE(playback->title(), "Track 3");
+        QCOMPARE(playback->index(), 0);
+        QVERIFY(playback->shuffled());
+        QCOMPARE(ids().size(), 3);
+    }
+
+    void repeatAllWrapsAround()
+    {
+        playback->play(album(), 2);
+        playback->setRepeat(1);
+        QCOMPARE(player.calls.last(), "repeat 1");
+        QVERIFY(playback->hasNext());
+        playback->next();
+        QCOMPARE(player.calls.last(), "jump 0");
+    }
+
+    // The real engine: the queue changes around the playing file without disturbing it.
+    void mpvQueueUpdate()
+    {
+        setlocale(LC_NUMERIC, "C");
+        QTemporaryDir dir;
+        MpvPlayer mpv(dir.path() + "/cache", {{"ao", "null"}});
+        const QUrl a = QUrl::fromLocalFile(wav(dir.path() + "/a.wav", 500));
+        const QUrl b = QUrl::fromLocalFile(wav(dir.path() + "/b.wav", 1500));
+        const QUrl c = QUrl::fromLocalFile(wav(dir.path() + "/c.wav", 700));
+        QSignalSpy index(&mpv, &Player::indexChanged), finished(&mpv, &Player::finished);
+        QSignalSpy duration(&mpv, &Player::durationChanged);
+        mpv.load({a, b}, 1, 0, false); // playing b, the last one
+        QTRY_VERIFY_WITH_TIMEOUT(!index.isEmpty(), 5000);
+        index.clear();
+        duration.clear();
+        mpv.update({c, a, b, c}, 2); // b is now third, c follows it
+        QTRY_VERIFY_WITH_TIMEOUT(finished.size() == 1, 8000);
+        QList<int> played;
+        for (const auto &args : index)
+            played.append(args[0].toInt());
+        played.removeAll(2); // where b now is; reporting it again is harmless
+        QCOMPARE(played, QList<int>({3}));
+        bool sawC = false;
+        for (const auto &args : duration)
+            sawC |= qAbs(args[0].toDouble() - 0.7) < 0.05;
+        QVERIFY(sawC);
     }
 
     void queueSurvivesARestart()

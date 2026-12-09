@@ -1,7 +1,9 @@
 #pragma once
 
 #include "DuplexParse.h"
+#include "QueueModel.h"
 
+#include <QHash>
 #include <QObject>
 #include <QTimer>
 #include <QUrl>
@@ -30,6 +32,10 @@ class Playback : public QObject
     Q_PROPERTY(bool paused READ paused NOTIFY pausedChanged)
     Q_PROPERTY(bool buffering READ buffering NOTIFY bufferingChanged)
     Q_PROPERTY(bool failed READ failed NOTIFY failedChanged)
+    Q_PROPERTY(QAbstractItemModel *queue READ queue CONSTANT)
+    Q_PROPERTY(int index READ index NOTIFY trackChanged)
+    Q_PROPERTY(bool shuffled READ shuffled WRITE setShuffled NOTIFY shuffledChanged)
+    Q_PROPERTY(int repeat READ repeat WRITE setRepeat NOTIFY repeatChanged) // 0 off, 1 all, 2 one
 
 public:
     // report gets the path and query of each timeline update for the server.
@@ -38,24 +44,36 @@ public:
 
     void setServer(const QUrl &base, const QString &token);
 
-    bool active() const { return m_index >= 0; }
-    int trackId() const { return active() ? m_queue[m_index].id : 0; }
-    QString title() const { return active() ? m_queue[m_index].title : QString(); }
-    QString artist() const { return active() ? m_queue[m_index].artist : QString(); }
-    QString album() const { return active() ? m_queue[m_index].album : QString(); }
-    QString thumb() const { return active() ? m_queue[m_index].thumb : QString(); }
+    bool active() const { return m_queue.current() >= 0; }
+    int index() const { return m_queue.current(); }
+    int trackId() const { return active() ? m_queue.currentTrack().id : 0; }
+    QString title() const { return active() ? m_queue.currentTrack().title : QString(); }
+    QString artist() const { return active() ? m_queue.currentTrack().artist : QString(); }
+    QString album() const { return active() ? m_queue.currentTrack().album : QString(); }
+    QString thumb() const { return active() ? m_queue.currentTrack().thumb : QString(); }
+    QAbstractItemModel *queue() { return &m_queue; }
+    const QList<Track> &tracks() const { return m_queue.tracks(); }
+    bool shuffled() const { return m_shuffled; }
+    void setShuffled(bool shuffled); // only what is still to come changes order
+    int repeat() const { return m_repeat; }
+    void setRepeat(int repeat);
     double position() const { return m_position; }
     double duration() const;
     bool paused() const { return m_paused; }
     bool buffering() const { return m_buffering; }
     bool failed() const { return m_failed; }
-    bool hasNext() const { return active() && m_index + 1 < m_queue.size(); }
+    bool hasNext() const { return active() && (index() + 1 < tracks().size() || m_repeat == 1); }
 
     // The queue as saved between runs. restore() loads it paused, where it was.
     QByteArray saved() const;
     void restore(const QByteArray &saved);
 
-    void play(const QList<Track> &tracks, int index);
+    void play(const QList<Track> &tracks, int index, bool shuffle = false);
+    // Add after the current track (next) or at the end. Starts playing if nothing is.
+    void add(const QList<Track> &tracks, bool next);
+    Q_INVOKABLE void playAt(int row);
+    Q_INVOKABLE void remove(int row);
+    Q_INVOKABLE void move(int from, int to);
     Q_INVOKABLE void toggle();
     Q_INVOKABLE void setPaused(bool paused);
     Q_INVOKABLE void stop(); // ends playback and empties the queue
@@ -72,17 +90,23 @@ signals:
     void failedChanged();
     void seeked(double seconds);
     void changed(); // something worth saving changed
+    void shuffledChanged();
+    void repeatChanged();
 
 private:
     void sendTimeline(const char *state);
     void load(double position, bool paused);
     void clear();
+    QList<QUrl> urls() const;
+    void pushQueue(); // tell the player the queue changed around the playing track
 
     Player &m_player;
     std::function<void(const QString &)> m_report;
     QUrl m_base;
-    QList<Track> m_queue;
-    int m_index = -1;
+    QueueModel m_queue;
+    QHash<int, int> m_order; // track id -> place in the unshuffled queue
+    bool m_shuffled = false;
+    int m_repeat = 0;
     double m_position = 0;
     double m_playerDuration = 0;
     bool m_paused = false;

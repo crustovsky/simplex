@@ -1,6 +1,7 @@
 #include "AlbumsModel.h"
 #include "DuplexParse.h"
 #include "PlexParse.h"
+#include "QueueModel.h"
 #include "TracksModel.h"
 #include "Settings.h"
 
@@ -131,6 +132,30 @@ private slots:
         QCOMPARE(ids(), QList<int>({4}));
         model.setFilter("");
         QCOMPARE(model.rowCount(), 4);
+    }
+
+    void queueModelKeepsTrackOfTheCurrentRow()
+    {
+        const auto t = [](int id) { return Track{id, "T", "A", "B", 1, 1, 1, 1000, "/p", {}}; };
+        QueueModel q;
+        q.reset({t(1), t(2), t(3), t(4)}, 2); // 1 2 [3] 4
+        q.insert(1, {t(8), t(9)});            // 1 8 9 2 [3] 4
+        QCOMPARE(q.current(), 4);
+        q.insert(6, {t(7)});
+        QCOMPARE(q.current(), 4);
+        q.remove(4); // the current row cannot go
+        QCOMPARE(q.rowCount(), 7);
+        q.remove(0); // 8 9 2 [3] 4 7
+        QCOMPARE(q.current(), 3);
+        q.move(5, 0); // 7 8 9 2 [3] 4
+        QCOMPARE(q.current(), 4);
+        q.move(0, 5); // 8 9 2 [3] 4 7
+        QCOMPARE(q.current(), 3);
+        q.move(3, 0); // [3] 8 9 2 4 7
+        QCOMPARE(q.current(), 0);
+        QCOMPARE(q.currentTrack().id, 3);
+        QCOMPARE(q.tracks().last().id, 7);
+        QCOMPARE(q.data(q.index(0), QueueModel::CurrentRole).toBool(), true);
     }
 
     void settingsRoundTrip()

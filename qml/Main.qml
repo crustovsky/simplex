@@ -29,8 +29,26 @@ ApplicationWindow {
         }
     }
 
+    // Tapping the bar opens the queue over the library; tapping again closes it.
+    property bool queueOpen: false
+    QueueView {
+        anchors { left: parent.left; right: parent.right }
+        height: stack.height
+        y: window.queueOpen && bar.visible ? 0 : stack.height
+        visible: y < stack.height
+        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        onCloseRequested: window.queueOpen = false
+    }
+    Shortcut {
+        sequence: "Escape"
+        enabled: window.queueOpen
+        onActivated: window.queueOpen = false
+    }
+
     PlayerBar {
         id: bar
+        z: 1
+        onExpandRequested: window.queueOpen = !window.queueOpen
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         visible: window.signedIn && Playback.active
         height: visible ? implicitHeight : 0
