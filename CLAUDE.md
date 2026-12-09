@@ -41,12 +41,13 @@ src/
   api/        PlexSession (plex.tv sign-in, discovery, connection probing), PlexParse and DuplexParse (JSON into plain structs), Library (what the library views show), ArtNetwork (cover requests with the token header)
   models/     QAbstractListModel subclasses: Artists, Albums, Tracks, Search, Queue, Playlists
   player/     Player (interface), MpvPlayer, Playback (queue, timeline reports, save and restore)
-  platform/   Mpris (Linux), NowPlayingMac.mm (macOS)
-  util/       Settings (JSON file, user-only), ArtColors (dominant colours from cover art), small helpers
+  platform/   Mpris (Linux), Tray (the platform theme's tray icon), NowPlayingMac.mm (macOS)
+  util/       Settings (JSON file, user-only), ArtColors (dominant colours and the blurred backdrop from cover art), Theme (colours, dark or light, compact window), small helpers
 qml/
   Main.qml
   views/      Library, Artist, Album, Search, Playlists, NowPlaying, Queue
   components/ reusable controls
+  style/      the Basic style, customised: our own Button, ToolButton, TextField and TabButton; everything else falls back to Basic
 tests/        Qt Test: API parsing, session flow against fake servers, queue logic, player state machine (fake backend)
 tests/fixtures/  recorded JSON responses from Duplex
 ```
@@ -98,7 +99,7 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 - **Art-tinted controls:** `ArtColors` takes the same small copy of the cover, picks a dominant and an accent colour, and `Theme` exposes them to QML. Seek bar and buttons use them. Colour changes are animated (around 300 ms).
 - Dark and light themes; both follow the art tint.
 - Now Playing view: large art, minimal controls, nothing else competing for attention.
-- **Compact window:** a small fixed-ish single window is the default desktop mode, like Plexamp. A larger library layout is optional, not required in phase 1.
+- **Compact window:** a small window of one fixed size (380x640) is the default desktop mode, like Plexamp. A window that cannot be resized is floated by tiling window managers such as Hyprland. "Compact window" in the menu turns it off for an ordinary resizable window (`Theme.compact`, saved in settings). A larger library layout is optional, not required in phase 1.
 - Animations short (150 to 250 ms), never blocking input. No animation that waits for data.
 - Grid and list views with sort (date added, year, artist, title) and a simple text filter.
 
@@ -115,7 +116,8 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 
 - Target: **under 150 MB PSS** while playing, after browsing a large library for a while. Tighten once real numbers exist. PSS, not RSS: RSS counts shared libraries in full, and Mesa with LLVM alone puts about 50 MB into the RSS of any Qt Quick window. The bare sign-in screen measured 49 MB PSS and 134 MB RSS on 2026-12-09.
 - Baseline to beat: Plexamp 4.50 (Tauri, Flatpak) measured on 2026-12-08, 27 minutes after start, playing an album: about 840 MB PSS summed over its processes (web process 546 MB, main process 224 MB, network process 46 MB), 1.07 GB summed RSS.
-- Where it goes, measured 2026-12-09 in a window tiled to 1261x1396 at 1.5 scale, 117 MB PSS in all: about 50 MB is the Qt Quick window itself, about 30 MB is libmpv idle, about 20 MB more once a stream is loaded (the cache is on disk; in memory it would be 40 MB more), and about 15 MB is the library and its covers. The renderer makes little difference (software rendering saves about 15 MB). The window size is the main lever left.
+- Where it goes, measured 2026-12-09 in a window tiled to 1261x1396 at 1.5 scale, 117 MB PSS in all: about 50 MB is the Qt Quick window itself, about 30 MB is libmpv idle, about 20 MB more once a stream is loaded (the cache is on disk; in memory it would be 40 MB more), and about 15 MB is the library and its covers. The renderer makes little difference (software rendering saves about 15 MB).
+- The window size turned out not to be a lever. The compact window (380x640, same scale, same day, with the art-tinted look) measured 101 MB PSS with nothing queued and about 125 MB paused with a track loaded, against about 133 MB tiled large. Software rendering (`QT_QUICK_BACKEND=software`) brought the compact window with nothing queued down to 76 MB, so the GPU driver is the largest single part that could still be cut.
 - Measure with `scripts/memcheck.sh`, which launches the app, samples `/proc/<pid>/smaps_rollup` while it is used (or for a given number of seconds) and prints peak PSS and peak RSS.
 - Every phase ends with a memory check. A regression over budget is a bug.
 - Levers: cap `QQuickImageProvider`/pixmap cache, small `sourceSize`, page lists, keep mpv cache moderate, no duplicate copies of model data in QML.
@@ -130,7 +132,7 @@ Must have, nothing else:
 - Queue and playlists: play next, add to queue, reorder, remove, shuffle, repeat one/all, playlists create/edit/reorder.
 - Look and feel: UltraBlur, art-tinted controls, dark/light themes, Now Playing view, compact window.
 - Integration: MPRIS on Linux (metadata, art, play/pause/next/prev/seek), media keys. macOS Now Playing once Linux is solid.
-- Tray icon (nice to have, after the rest of phase 1 works): click shows or hides the window, closing the window hides to tray while playback continues, menu with play/pause, next, previous and quit, tooltip with the current track. On Linux this is a StatusNotifierItem over D-Bus; try `SystemTrayIcon` from `Qt.labs.platform` first and verify it under Hyprland with waybar's tray. Do not pull in QtWidgets just for this. Without a tray host, closing the window quits as usual.
+- Tray icon: click shows or hides the window, closing the window hides to tray while playback continues, menu with play/pause, next, previous and quit, tooltip with the current track. Built on the tray of Qt's platform theme (`QPlatformSystemTrayIcon` through the QPA headers, `Qt6::GuiPrivate`), which is a StatusNotifierItem over D-Bus on Linux and needs no QtWidgets; `SystemTrayIcon` from `Qt.labs.platform` links QtWidgets and was not used. Without a tray host, closing the window quits as usual.
 
 ## Later phases (do not build yet)
 

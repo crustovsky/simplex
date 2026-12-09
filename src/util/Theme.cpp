@@ -22,6 +22,7 @@ Theme::Theme(Settings &settings, std::function<QNetworkReply *(const QString &)>
 {
     s_instance = this;
     m_mode = qBound(0, m_settings.get("theme").toInt(), 2);
+    m_compact = m_settings.get("compact") != "0";
     m_window = m_toWindow = themeBackground({}, dark());
     m_accent = m_toAccent = themeAccent({}, dark());
     m_animation.setDuration(300);
@@ -57,6 +58,16 @@ void Theme::setMode(int mode)
     m_settings.save();
     emit modeChanged();
     retarget();
+}
+
+void Theme::setCompact(bool compact)
+{
+    if (compact == m_compact)
+        return;
+    m_compact = compact;
+    m_settings.set("compact", compact ? "1" : "0");
+    m_settings.save();
+    emit compactChanged();
 }
 
 QColor Theme::shade(double towardsText) const

@@ -7,8 +7,12 @@ ApplicationWindow {
     id: window
     width: 380
     height: 640
-    minimumWidth: 320
-    minimumHeight: 480
+    // Compact: one fixed size, like a small player. A window that cannot be resized is
+    // floated by tiling window managers. Otherwise it is an ordinary resizable window.
+    minimumWidth: Theme.compact ? 380 : 320
+    minimumHeight: Theme.compact ? 640 : 480
+    maximumWidth: Theme.compact ? 380 : 16777215
+    maximumHeight: Theme.compact ? 640 : 16777215
     visible: true
     title: "Simplex"
     color: Theme.window

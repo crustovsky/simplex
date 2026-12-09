@@ -24,6 +24,7 @@
 #include <QNetworkReply>
 #include <QStandardPaths>
 #include <clocale>
+#include <cstdlib>
 
 int main(int argc, char *argv[])
 {
@@ -32,7 +33,8 @@ int main(int argc, char *argv[])
     app.setApplicationVersion(SIMPLEX_VERSION);
     app.setDesktopFileName("simplex");
     app.setWindowIcon(QIcon(":/simplex.svg"));
-    QQuickStyle::setStyle("Basic");
+    QQuickStyle::setStyle("SimplexStyle"); // qml/style: a few controls of our own
+    QQuickStyle::setFallbackStyle("Basic");
     setlocale(LC_NUMERIC, "C"); // libmpv insists; Qt set the user's locale above
 
     Settings settings(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/settings.json");
@@ -124,16 +126,29 @@ int main(int argc, char *argv[])
     }
     session.start();
 
-    // Developer aid: SIMPLEX_SCREENSHOT=<folder> saves the library and Now Playing
-    // screens as images after a few seconds and quits. Used to review the look.
+    // Developer aid: SIMPLEX_SCREENSHOT=<folder> saves the library, an album page and Now
+    // Playing as images after a few seconds and quits. Used to review the look.
     if (const QString shots = qEnvironmentVariable("SIMPLEX_SCREENSHOT"); !shots.isEmpty()) {
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
-        QTimer::singleShot(5000, &app, [=] {
+        QTimer::singleShot(5000, &app, [=, &library] {
             window->grabWindow().save(shots + "/library.png");
-            window->setProperty("queueOpen", true);
-            QTimer::singleShot(1500, window, [=] {
-                window->grabWindow().save(shots + "/nowplaying.png");
-                QCoreApplication::quit();
+            // The first album's page, then Now Playing.
+            QAbstractItemModel *albums = library.albums();
+            const QModelIndex first = albums->index(0, 0);
+            const QHash<int, QByteArray> roles = albums->roleNames();
+            const auto value = [&](const char *name) { return first.data(roles.key(name)); };
+            if (first.isValid()) {
+                QMetaObject::invokeMethod(window, "showAlbum", Q_ARG(QVariant, value("albumId")),
+                                          Q_ARG(QVariant, value("title")), Q_ARG(QVariant, value("artist")),
+                                          Q_ARG(QVariant, value("year")), Q_ARG(QVariant, value("thumb")));
+            }
+            QTimer::singleShot(2500, window, [=] {
+                window->grabWindow().save(shots + "/album.png");
+                window->setProperty("queueOpen", true);
+                QTimer::singleShot(1500, window, [=] {
+                    window->grabWindow().save(shots + "/nowplaying.png");
+                    std::_Exit(0); // not a real session: leave the saved queue alone
+                });
             });
         });
     }

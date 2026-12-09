@@ -54,6 +54,16 @@ qt_add_qml_module(simplex
         src/player/Player.h
         src/platform/Tray.cpp src/platform/Tray.h
         src/util/Theme.cpp src/util/Theme.h)
+# The Basic style, customised: a style module that replaces a few controls and falls
+# back to Basic for the rest. They take their colours from the window's palette.
+set(style_files qml/style/Button.qml qml/style/TabButton.qml qml/style/TextField.qml qml/style/ToolButton.qml)
+foreach(file ${style_files})
+    get_filename_component(name ${file} NAME)
+    set_source_files_properties(${file} PROPERTIES QT_RESOURCE_ALIAS ${name})
+endforeach()
+qt_add_qml_module(simplexstyle URI SimplexStyle VERSION 1.0 STATIC QML_FILES ${style_files})
+target_link_libraries(simplex PRIVATE simplexstyleplugin)
+
 qt_add_resources(simplex "icon" PREFIX "/" BASE data FILES data/simplex.svg)
 target_compile_definitions(simplex PRIVATE SIMPLEX_VERSION="${PROJECT_VERSION}")
 target_include_directories(simplex PRIVATE src/player src/platform)
