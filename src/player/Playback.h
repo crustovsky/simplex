@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QTimer>
 #include <QUrl>
+#include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 #include <functional>
 
@@ -35,6 +36,7 @@ class Playback : public QObject
     Q_PROPERTY(QAbstractItemModel *queue READ queue CONSTANT)
     Q_PROPERTY(int index READ index NOTIFY trackChanged)
     Q_PROPERTY(bool shuffled READ shuffled WRITE setShuffled NOTIFY shuffledChanged)
+    Q_PROPERTY(QString device READ device WRITE setDevice NOTIFY deviceChanged)
     Q_PROPERTY(int repeat READ repeat WRITE setRepeat NOTIFY repeatChanged) // 0 off, 1 all, 2 one
 
 public:
@@ -55,6 +57,10 @@ public:
     const QList<Track> &tracks() const { return m_queue.tracks(); }
     bool shuffled() const { return m_shuffled; }
     void setShuffled(bool shuffled); // only what is still to come changes order
+    QString device() const { return m_device; }
+    void setDevice(const QString &name);
+    // The output devices right now, as {name, description}; asked each time a menu opens.
+    Q_INVOKABLE QVariantList devices() const;
     int repeat() const { return m_repeat; }
     void setRepeat(int repeat);
     double position() const { return m_position; }
@@ -92,6 +98,7 @@ signals:
     void changed(); // something worth saving changed
     void shuffledChanged();
     void repeatChanged();
+    void deviceChanged();
 
 private:
     void sendTimeline(const char *state);
@@ -107,6 +114,7 @@ private:
     QHash<int, int> m_order; // track id -> place in the unshuffled queue
     bool m_shuffled = false;
     int m_repeat = 0;
+    QString m_device = "auto";
     double m_position = 0;
     double m_playerDuration = 0;
     bool m_paused = false;

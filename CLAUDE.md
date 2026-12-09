@@ -115,6 +115,7 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 
 - Target: **under 150 MB PSS** while playing, after browsing a large library for a while. Tighten once real numbers exist. PSS, not RSS: RSS counts shared libraries in full, and Mesa with LLVM alone puts about 50 MB into the RSS of any Qt Quick window. The bare sign-in screen measured 49 MB PSS and 134 MB RSS on 2026-12-09.
 - Baseline to beat: Plexamp 4.50 (Tauri, Flatpak) measured on 2026-12-08, 27 minutes after start, playing an album: about 840 MB PSS summed over its processes (web process 546 MB, main process 224 MB, network process 46 MB), 1.07 GB summed RSS.
+- Where it goes, measured 2026-12-09 in a window tiled to 1261x1396 at 1.5 scale, 117 MB PSS in all: about 50 MB is the Qt Quick window itself, about 30 MB is libmpv idle, about 20 MB more once a stream is loaded (the cache is on disk; in memory it would be 40 MB more), and about 15 MB is the library and its covers. The renderer makes little difference (software rendering saves about 15 MB). The window size is the main lever left.
 - Measure with `scripts/memcheck.sh`, which launches the app, samples `/proc/<pid>/smaps_rollup` while it is used (or for a given number of seconds) and prints peak PSS and peak RSS.
 - Every phase ends with a memory check. A regression over budget is a bug.
 - Levers: cap `QQuickImageProvider`/pixmap cache, small `sourceSize`, page lists, keep mpv cache moderate, no duplicate copies of model data in QML.

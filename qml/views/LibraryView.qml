@@ -13,13 +13,41 @@ Item {
         anchors.margins: 12
         spacing: 10
 
-        TabBar {
-            id: tabs
-            Layout.fillWidth: true
-            TabButton { text: qsTr("Home") }
-            TabButton { text: qsTr("Albums") }
-            TabButton { text: qsTr("Artists") }
-            TabButton { text: qsTr("Search") }
+        RowLayout {
+            spacing: 6
+            TabBar {
+                id: tabs
+                Layout.fillWidth: true
+                TabButton { text: qsTr("Home") }
+                TabButton { text: qsTr("Albums") }
+                TabButton { text: qsTr("Artists") }
+                TabButton { text: qsTr("Search") }
+            }
+            ToolButton {
+                text: "⋮"
+                onClicked: {
+                    deviceItems.model = Playback.devices() // as they are right now
+                    appMenu.popup()
+                }
+                Menu {
+                    id: appMenu
+                    Menu {
+                        title: qsTr("Output device")
+                        Repeater {
+                            id: deviceItems
+                            MenuItem {
+                                required property var modelData
+                                text: modelData.description
+                                checkable: true
+                                checked: modelData.name === Playback.device
+                                onTriggered: Playback.device = modelData.name
+                            }
+                        }
+                    }
+                    MenuSeparator {}
+                    MenuItem { text: qsTr("Sign out"); onTriggered: Session.signOut() }
+                }
+            }
         }
 
         StackLayout {

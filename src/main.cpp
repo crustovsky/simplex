@@ -43,6 +43,11 @@ int main(int argc, char *argv[])
         QNetworkReply *reply = library.get(path);
         QObject::connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
     });
+    playback.setDevice(settings.get("audioDevice"));
+    QObject::connect(&playback, &Playback::deviceChanged, &app, [&] {
+        settings.set("audioDevice", playback.device());
+        settings.save();
+    });
     const auto useServer = [&] { playback.setServer(session.serverUrl(), session.serverToken()); };
     QObject::connect(&session, &PlexSession::stateChanged, &playback, useServer);
     useServer();

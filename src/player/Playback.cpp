@@ -228,6 +228,24 @@ void Playback::setShuffled(bool shuffled)
     pushQueue();
 }
 
+void Playback::setDevice(const QString &name)
+{
+    const QString device = name.isEmpty() ? "auto" : name;
+    if (device == m_device)
+        return;
+    m_device = device;
+    m_player.setDevice(device);
+    emit deviceChanged();
+}
+
+QVariantList Playback::devices() const
+{
+    QVariantList out;
+    for (const AudioDevice &d : m_player.devices())
+        out.append(QVariantMap{{"name", d.name}, {"description", d.description}});
+    return out;
+}
+
 void Playback::setRepeat(int repeat)
 {
     if (repeat == m_repeat || repeat < 0 || repeat > 2)

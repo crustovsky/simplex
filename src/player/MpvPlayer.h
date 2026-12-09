@@ -23,6 +23,8 @@ public:
     void seek(double seconds) override;
     void jump(int index) override;
     void stop() override;
+    QList<AudioDevice> devices() const override;
+    void setDevice(const QString &name) override;
 
 private:
     Q_INVOKABLE void drain();

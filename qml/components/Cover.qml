@@ -12,7 +12,9 @@ Rectangle {
         anchors.fill: parent
         asynchronous: true
         fillMode: Image.PreserveAspectCrop
-        source: Library.art(root.thumb, Math.ceil(root.width * Screen.devicePixelRatio))
+        // Covers on a hidden tab or a page underneath are let go. Qt keeps the most recent
+        // ones around, and the rest come back from the disk cache.
+        source: root.visible ? Library.art(root.thumb, Math.ceil(root.width * Screen.devicePixelRatio)) : ""
         sourceSize.width: Math.ceil(root.width * Screen.devicePixelRatio)
         sourceSize.height: Math.ceil(root.height * Screen.devicePixelRatio)
         opacity: status === Image.Ready ? 1 : 0
