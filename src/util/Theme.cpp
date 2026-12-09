@@ -6,6 +6,7 @@
 #include <QNetworkReply>
 #include <QQmlEngine>
 #include <QStyleHints>
+#include <QThreadPool>
 #include <QUrl>
 
 static Theme *s_instance = nullptr;
@@ -58,13 +59,6 @@ void Theme::setMode(int mode)
     retarget();
 }
 
-QColor Theme::scrim() const
-{
-    QColor c = m_window;
-    c.setAlphaF(dark() ? 0.72 : 0.78);
-    return c;
-}
-
 QColor Theme::shade(double towardsText) const
 {
     return mix(m_window, text(), towardsText);
@@ -79,8 +73,7 @@ void Theme::setArt(const QString &thumb)
         m_reply->abort();
     if (thumb.isEmpty()) {
         m_palette = {};
-        m_backdrop.clear();
-        emit backdropChanged();
+        m_cover = {};
         retarget();
         return;
     }
@@ -92,14 +85,8 @@ void Theme::setArt(const QString &thumb)
         reply->deleteLater();
         if (reply->error() != QNetworkReply::NoError || thumb != m_thumb)
             return;
-        const QImage cover = QImage::fromData(reply->readAll());
-        m_palette = pickColors(cover);
-        {
-            QMutexLocker lock(&m_shared->mutex);
-            m_shared->image = blurredBackdrop(cover);
-        }
-        m_backdrop = QUrl(QString("image://backdrop/%1").arg(++m_backdropSerial));
-        emit backdropChanged();
+        m_cover = QImage::fromData(reply->readAll());
+        m_palette = pickColors(m_cover);
         retarget();
     });
 }
@@ -112,6 +99,36 @@ void Theme::retarget()
     m_toAccent = themeAccent(m_palette.accent, dark());
     m_animation.stop();
     m_animation.start();
+
+    // The backdrop has the scrim baked in, so it is made again when the colours change.
+    // It takes about 4 ms, a whole frame on a fast display, so it is made on another
+    // thread; the old one stays up until the new one is ready.
+    const int serial = ++m_backdropSerial;
+    if (m_cover.isNull()) {
+        m_backdrop.clear();
+        emit backdropChanged();
+        return;
+    }
+    QThreadPool::globalInstance()->start(
+        [shared = m_shared, cover = m_cover, scrim = m_toWindow, strength = dark() ? 0.72 : 0.78, serial,
+         self = QPointer<Theme>(this)] {
+            const QImage backdrop = blurredBackdrop(cover, scrim, strength);
+            {
+                QMutexLocker lock(&shared->mutex);
+                if (serial < shared->serial)
+                    return; // a newer one got there first
+                shared->image = backdrop;
+                shared->serial = serial;
+            }
+            if (QCoreApplication *app = QCoreApplication::instance()) {
+                QMetaObject::invokeMethod(app, [self, serial] {
+                    if (!self || serial != self->m_backdropSerial)
+                        return;
+                    self->m_backdrop = QUrl(QString("image://backdrop/%1").arg(serial));
+                    emit self->backdropChanged();
+                });
+            }
+        });
 }
 
 QQuickImageProvider *Theme::imageProvider()
@@ -121,12 +138,10 @@ QQuickImageProvider *Theme::imageProvider()
     public:
         explicit Provider(std::shared_ptr<Shared> shared)
             : QQuickImageProvider(QQuickImageProvider::Image), m_shared(std::move(shared)) {}
-        QImage requestImage(const QString &id, QSize *size, const QSize &) override
+        QImage requestImage(const QString &, QSize *size, const QSize &) override
         {
             QImage image;
-            if (id == "noise") {
-                image = noiseTile();
-            } else {
+            {
                 QMutexLocker lock(&m_shared->mutex);
                 image = m_shared->image;
             }

@@ -28,7 +28,6 @@ class Theme : public QObject
     Q_PROPERTY(int mode READ mode WRITE setMode NOTIFY modeChanged) // 0 system, 1 dark, 2 light
     Q_PROPERTY(bool dark READ dark NOTIFY colorsChanged)
     Q_PROPERTY(QColor window READ window NOTIFY colorsChanged)   // behind everything
-    Q_PROPERTY(QColor scrim READ scrim NOTIFY colorsChanged)     // over the blurred cover
     Q_PROPERTY(QColor surface READ surface NOTIFY colorsChanged) // bars and rows that stand out
     Q_PROPERTY(QColor field READ field NOTIFY colorsChanged)     // buttons and text fields
     Q_PROPERTY(QColor pressed READ pressed NOTIFY colorsChanged)
@@ -51,7 +50,6 @@ public:
     bool dark() const;
 
     QColor window() const { return m_window; }
-    QColor scrim() const;
     QColor surface() const { return shade(0.06); }
     QColor field() const { return shade(0.12); }
     QColor pressed() const { return shade(0.22); }
@@ -65,7 +63,7 @@ public:
     // The cover the tint is taken from; empty goes back to neutral colours.
     void setArt(const QString &thumb);
     QUrl backdrop() const { return m_backdrop; }
-    // Serves image://backdrop/<n> (the current blurred cover) and image://backdrop/noise.
+    // Serves image://backdrop/<n>, the current blurred cover.
     // The engine takes ownership of what this returns.
     QQuickImageProvider *imageProvider();
 
@@ -83,12 +81,13 @@ private:
     int m_mode = 0;
     QString m_thumb;
     QPointer<QNetworkReply> m_reply;
+    QImage m_cover; // the small copy the colours and the backdrop are made from
     ArtPalette m_palette;
     QColor m_window, m_accent;                       // as shown now
     QColor m_fromWindow, m_fromAccent, m_toWindow, m_toAccent;
     QVariantAnimation m_animation;
     QUrl m_backdrop;
     int m_backdropSerial = 0;
-    struct Shared { QMutex mutex; QImage image; }; // read from the engine's image thread
+    struct Shared { QMutex mutex; QImage image; int serial = 0; }; // read from the engine's image thread
     std::shared_ptr<Shared> m_shared = std::make_shared<Shared>();
 };

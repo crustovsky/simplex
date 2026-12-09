@@ -1,9 +1,10 @@
 import QtQuick
 import Simplex
 
-// The blurred cover behind everything. The blur is made once per cover in C++ (a
-// 128x128 image); here it is only stretched, cross-faded when the cover changes,
-// and covered with a scrim and a little grain against banding.
+// The blurred cover behind everything. The image is made once per cover in C++, with
+// the scrim and the dithering already in it; here it is only stretched, and
+// cross-faded when the cover changes. Nothing translucent goes over it: blending on
+// the GPU rounds to 8 bits again and brings the bands back.
 Item {
     id: root
 
@@ -44,16 +45,4 @@ Item {
         function onBackdropChanged() { root.show(Theme.backdrop) }
     }
     Component.onCompleted: first.source = Theme.backdrop
-
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.scrim
-    }
-    Image {
-        anchors.fill: parent
-        source: "image://backdrop/noise"
-        fillMode: Image.Tile
-        smooth: false
-        opacity: 0.035
-    }
 }

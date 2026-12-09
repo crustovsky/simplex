@@ -197,15 +197,35 @@ private slots:
         for (int y = 0; y < 64; ++y)
             for (int x = 32; x < 64; ++x)
                 cover.setPixelColor(x, y, Qt::white);
-        const QImage blurred = blurredBackdrop(cover);
-        QCOMPARE(blurred.size(), QSize(128, 128));
+        const QImage blurred = blurredBackdrop(cover, Qt::black, 0);
+        QCOMPARE(blurred.size(), QSize(512, 512));
         int steepest = 0;
-        for (int x = 1; x < 128; ++x)
-            steepest = qMax(steepest, qAbs(qRed(blurred.pixel(x, 64)) - qRed(blurred.pixel(x - 1, 64))));
-        QVERIFY2(steepest <= 8, qPrintable(QString::number(steepest))); // the edge became a slope
-        QVERIFY(qRed(blurred.pixel(2, 64)) < 60 && qRed(blurred.pixel(125, 64)) > 195);
-        QVERIFY(blurredBackdrop(QImage()).isNull());
-        QCOMPARE(noiseTile().size(), QSize(128, 128));
+        for (int x = 1; x < 512; ++x)
+            steepest = qMax(steepest, qAbs(qRed(blurred.pixel(x, 256)) - qRed(blurred.pixel(x - 1, 256))));
+        QVERIFY2(steepest <= 6, qPrintable(QString::number(steepest))); // the edge became a slope
+        QVERIFY(qRed(blurred.pixel(8, 256)) < 60 && qRed(blurred.pixel(503, 256)) > 195);
+        QVERIFY(blurredBackdrop(QImage(), Qt::black, 0).isNull());
+    }
+
+    void backdropIsDithered()
+    {
+        // Grey 100 under a black scrim of 0.725 is 27.5: between two 8-bit levels. Plain
+        // rounding would give one flat level (and, over a gradient, a band); dithering
+        // mixes the two so that the average is right.
+        QImage cover(64, 64, QImage::Format_RGB32);
+        cover.fill(QColor(100, 100, 100));
+        const QImage backdrop = blurredBackdrop(cover, Qt::black, 0.725);
+        double sum = 0;
+        QSet<int> levels;
+        for (int y = 0; y < 512; ++y) {
+            for (int x = 0; x < 512; ++x) {
+                sum += qRed(backdrop.pixel(x, y));
+                levels.insert(qRed(backdrop.pixel(x, y)));
+            }
+        }
+        QVERIFY(levels.contains(27) && levels.contains(28));
+        QVERIFY(levels.size() <= 4);
+        QVERIFY2(qAbs(sum / (512 * 512) - 27.5) < 0.05, qPrintable(QString::number(sum / (512 * 512))));
     }
 
     void themeColorsStayReadable()

@@ -16,10 +16,8 @@ ArtPalette pickColors(const QImage &image);
 QColor themeBackground(const QColor &dominant, bool dark);
 QColor themeAccent(const QColor &accent, bool dark);
 
-// The backdrop: the cover blurred until only its colours are left. Made once per cover
-// on the CPU from a small copy (128x128 out), then stretched over the window by the GPU.
-QImage blurredBackdrop(const QImage &smallCover);
-
-// Fine grain to lay over the backdrop, tiled. Soft gradients under a dark scrim show
-// bands in 8-bit colour; a little noise hides them.
-QImage noiseTile();
+// The backdrop: the cover blurred until only its colours are left, with the scrim (the
+// theme's colour at the given strength, 0 to 1) already laid over it. Made once per
+// cover on the CPU, 512x512, and stretched over the window by the GPU. Blur and scrim
+// are computed in floats and dithered when rounded to 8 bits, so it shows no bands.
+QImage blurredBackdrop(const QImage &smallCover, const QColor &scrim, double strength);

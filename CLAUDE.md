@@ -94,7 +94,7 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 
 ## Look and feel
 
-- **UltraBlur, cheaply:** the blur is computed once per cover on the CPU (`blurredBackdrop` in `ArtColors`: a 64x64 copy, box-blurred three times into a 128x128 image) and the GPU only stretches it over the window, under a dark or light scrim and a faint tiled grain that hides banding. No blur shaders, no `MultiEffect`. A plain 16x16 image stretched by the GPU was tried first and looked blocky and banded.
+- **UltraBlur, cheaply:** the backdrop is one 512x512 image made once per cover on the CPU, off the UI thread (`blurredBackdrop` in `ArtColors`): a 64x64 copy of the cover is blurred and the dark or light scrim laid over it in floating point, then dithered when rounded to 8 bits. The GPU only stretches it over the window. No blur shaders, no `MultiEffect`, and nothing translucent over the backdrop. Tried and dropped, both banded badly on a large window: a 16x16 image stretched by the GPU, and an 8-bit blur under a scrim and a grain layer blended on the GPU (each blend rounds to 8 bits again, and grain added after rounding only masks the steps).
 - **Art-tinted controls:** `ArtColors` takes the same small copy of the cover, picks a dominant and an accent colour, and `Theme` exposes them to QML. Seek bar and buttons use them. Colour changes are animated (around 300 ms).
 - Dark and light themes; both follow the art tint.
 - Now Playing view: large art, minimal controls, nothing else competing for attention.
