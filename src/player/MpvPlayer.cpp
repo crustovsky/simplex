@@ -1,0 +1,151 @@
+#include "MpvPlayer.h"
+
+#include <QDir>
+#include <QList>
+#include <cmath>
+#include <mpv/client.h>
+
+MpvPlayer::MpvPlayer(const QString &cacheDir, const QHash<QByteArray, QByteArray> &extraOptions, QObject *parent)
+    : Player(parent)
+{
+    m_mpv = mpv_create();
+    if (!m_mpv)
+        qFatal("mpv_create failed (is LC_NUMERIC \"C\"?)");
+    QDir().mkpath(cacheDir);
+
+    QHash<QByteArray, QByteArray> options{
+        // Audio only, nothing from the user's own mpv setup.
+        {"config", "no"}, {"vid", "no"}, {"audio-display", "no"}, {"terminal", "no"},
+        {"load-scripts", "no"}, {"ytdl", "no"}, {"input-default-bindings", "no"},
+        {"idle", "yes"}, {"audio-client-name", "Simplex"},
+        // Gapless when the format matches; the next track is opened ahead of time.
+        {"gapless-audio", "weak"}, {"prefetch-playlist", "yes"},
+        // Buffer whole tracks, on disk so it does not count towards memory.
+        {"cache", "yes"}, {"cache-on-disk", "yes"}, {"demuxer-cache-dir", cacheDir.toUtf8()},
+        {"demuxer-max-bytes", "512MiB"}, {"demuxer-max-back-bytes", "64MiB"},
+        // The first play of a Tidal track waits while the server downloads it.
+        {"network-timeout", "120"},
+    };
+    options.insert(extraOptions);
+    for (auto it = options.cbegin(); it != options.cend(); ++it) {
+        if (mpv_set_option_string(m_mpv, it.key(), it.value()) < 0)
+            qWarning("mpv: option %s=%s not accepted", it.key().constData(), it.value().constData());
+    }
+    if (mpv_initialize(m_mpv) < 0)
+        qFatal("mpv_initialize failed");
+
+    mpv_observe_property(m_mpv, 0, "playlist-pos", MPV_FORMAT_INT64);
+    mpv_observe_property(m_mpv, 0, "time-pos", MPV_FORMAT_DOUBLE);
+    mpv_observe_property(m_mpv, 0, "duration", MPV_FORMAT_DOUBLE);
+    mpv_observe_property(m_mpv, 0, "pause", MPV_FORMAT_FLAG);
+    mpv_observe_property(m_mpv, 0, "paused-for-cache", MPV_FORMAT_FLAG);
+    mpv_observe_property(m_mpv, 0, "idle-active", MPV_FORMAT_FLAG);
+    // mpv calls this from its own threads: hop to ours and read the events there.
+    mpv_set_wakeup_callback(m_mpv, [](void *self) {
+        QMetaObject::invokeMethod(static_cast<MpvPlayer *>(self), "drain", Qt::QueuedConnection);
+    }, this);
+}
+
+MpvPlayer::~MpvPlayer()
+{
+    mpv_set_wakeup_callback(m_mpv, nullptr, nullptr);
+    mpv_terminate_destroy(m_mpv);
+}
+
+void MpvPlayer::command(std::initializer_list<QByteArray> args)
+{
+    QList<const char *> argv;
+    for (const QByteArray &a : args)
+        argv.append(a.constData());
+    argv.append(nullptr);
+    mpv_command_async(m_mpv, 0, argv.data());
+}
+
+void MpvPlayer::setAuthHeader(const QByteArray &name, const QByteArray &value)
+{
+    mpv_set_property_string(m_mpv, "http-header-fields", name + ": " + value);
+}
+
+void MpvPlayer::load(const QList<QUrl> &urls, int index, double position, bool paused)
+{
+    QByteArray list = "memory://#EXTM3U\n";
+    for (const QUrl &url : urls)
+        list += url.toEncoded() + '\n';
+    mpv_set_property_string(m_mpv, "playlist-start", QByteArray::number(index));
+    mpv_set_property_string(m_mpv, "start", position > 0 ? QByteArray::number(position, 'f', 3) : QByteArray("none"));
+    m_resetStart = position > 0; // "start" must only apply to the first file
+    mpv_set_property_string(m_mpv, "pause", paused ? "yes" : "no");
+    m_loaded = false; // true once the first file has started
+    m_lastPosition = -1;
+    command({"loadlist", list, "replace"});
+}
+
+void MpvPlayer::setPaused(bool paused)
+{
+    mpv_set_property_string(m_mpv, "pause", paused ? "yes" : "no");
+}
+
+void MpvPlayer::seek(double seconds)
+{
+    command({"seek", QByteArray::number(seconds, 'f', 3), "absolute"});
+}
+
+void MpvPlayer::jump(int index)
+{
+    mpv_set_property_string(m_mpv, "playlist-pos", QByteArray::number(index));
+}
+
+void MpvPlayer::stop()
+{
+    m_loaded = false;
+    command({"stop"});
+}
+
+void MpvPlayer::drain()
+{
+    while (true) {
+        const mpv_event *event = mpv_wait_event(m_mpv, 0);
+        if (event->event_id == MPV_EVENT_NONE)
+            return;
+        if (event->event_id == MPV_EVENT_START_FILE)
+            m_loaded = true;
+        if (event->event_id == MPV_EVENT_FILE_LOADED && m_resetStart) {
+            m_resetStart = false;
+            mpv_set_property_string(m_mpv, "start", "none");
+        }
+        if (event->event_id != MPV_EVENT_PROPERTY_CHANGE)
+            continue;
+        const auto *p = static_cast<mpv_event_property *>(event->data);
+        const QByteArray name(p->name);
+        if (p->format == MPV_FORMAT_NONE) { // the property has no value right now
+            if (name == "duration")
+                emit durationChanged(0);
+            continue;
+        }
+        if (name == "playlist-pos") {
+            const qint64 pos = *static_cast<int64_t *>(p->data);
+            if (pos >= 0) {
+                m_lastPosition = -1;
+                emit indexChanged(int(pos));
+            }
+        } else if (name == "time-pos") {
+            // mpv reports this many times a second; a quarter of a second is plenty.
+            const double t = *static_cast<double *>(p->data);
+            if (std::abs(t - m_lastPosition) >= 0.25) {
+                m_lastPosition = t;
+                emit positionChanged(t);
+            }
+        } else if (name == "duration") {
+            emit durationChanged(*static_cast<double *>(p->data));
+        } else if (name == "pause") {
+            emit pausedChanged(*static_cast<int *>(p->data));
+        } else if (name == "paused-for-cache") {
+            emit bufferingChanged(*static_cast<int *>(p->data));
+        } else if (name == "idle-active") {
+            if (*static_cast<int *>(p->data) && m_loaded) {
+                m_loaded = false;
+                emit finished();
+            }
+        }
+    }
+}

@@ -46,6 +46,8 @@ public:
     QNetworkReply *get(const QString &pathAndQuery);
 
     Q_INVOKABLE void openAlbum(int albumId);
+    // Play the open album from this row of its tracklist.
+    Q_INVOKABLE void playTrack(int row) { emit playRequested(m_tracks.tracks(), row); }
     // Cover art at a display size, in device pixels. Empty when there is no artwork.
     Q_INVOKABLE QUrl art(const QString &thumb, int pixels) const;
 
@@ -53,6 +55,7 @@ signals:
     void sortChanged();
     void filterChanged();
     void tracksChanged();
+    void playRequested(const QList<Track> &tracks, int index);
 
 private:
     void connectionChanged();

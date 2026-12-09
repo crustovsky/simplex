@@ -19,7 +19,7 @@ ApplicationWindow {
 
     StackView {
         id: stack
-        anchors.fill: parent
+        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: bar.top }
         visible: window.signedIn
         initialItem: LibraryView {
             onAlbumPicked: (albumId, title, artist, year, thumb) => {
@@ -27,6 +27,13 @@ ApplicationWindow {
                 stack.push(albumView, {albumId: albumId, title: title, artist: artist, year: year, thumb: thumb})
             }
         }
+    }
+
+    PlayerBar {
+        id: bar
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        visible: window.signedIn && Playback.active
+        height: visible ? implicitHeight : 0
     }
 
     Component {

@@ -1,0 +1,31 @@
+#pragma once
+
+#include <QList>
+#include <QObject>
+#include <QUrl>
+
+// The audio engine as the rest of the app sees it. Nothing outside MpvPlayer knows
+// about mpv, so another engine can replace it.
+class Player : public QObject
+{
+    Q_OBJECT
+public:
+    using QObject::QObject;
+
+    // Sent with every stream request (the server token).
+    virtual void setAuthHeader(const QByteArray &name, const QByteArray &value) = 0;
+    // Replace the queue and start at urls[index], position seconds in.
+    virtual void load(const QList<QUrl> &urls, int index, double position, bool paused) = 0;
+    virtual void setPaused(bool paused) = 0;
+    virtual void seek(double seconds) = 0;
+    virtual void jump(int index) = 0;
+    virtual void stop() = 0;
+
+signals:
+    void indexChanged(int index);
+    void positionChanged(double seconds);
+    void durationChanged(double seconds);
+    void pausedChanged(bool paused);
+    void bufferingChanged(bool buffering);
+    void finished(); // the last track of the queue ended
+};

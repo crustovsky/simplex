@@ -11,7 +11,6 @@ Item {
     property int year
     property string thumb
     signal back()
-    signal trackPicked(int row)
 
     ListView {
         id: list
@@ -68,6 +67,7 @@ Item {
             id: row
             required property int index
             required property int number
+            required property int trackId
             required property string title
             required property string duration
             width: list.width
@@ -85,7 +85,7 @@ Item {
                 Label {
                     Layout.fillWidth: true
                     text: row.title
-                    color: "white"
+                    color: row.trackId === Playback.trackId ? "#8ab4f8" : "white"
                     elide: Text.ElideRight
                 }
                 Label {
@@ -93,7 +93,7 @@ Item {
                     color: "#808080"
                 }
             }
-            TapHandler { onTapped: root.trackPicked(row.index) }
+            TapHandler { onTapped: Library.playTrack(row.index) }
         }
     }
 }
