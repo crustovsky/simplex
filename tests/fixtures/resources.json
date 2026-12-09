@@ -1,0 +1,10 @@
+[
+  {"name":"Living room","product":"Plexamp","provides":"client,player","clientIdentifier":"player-1","accessToken":null,"connections":[]},
+  {"name":"Duplex","product":"Plex Media Server","provides":"server","clientIdentifier":"machine-1","accessToken":"server-token-example","owned":true,
+   "connections":[
+     {"protocol":"https","address":"172.18.0.2","port":32400,"uri":"https://172-18-0-2.abcdef0123456789.plex.direct:32400","local":true,"relay":false,"IPv6":false},
+     {"protocol":"https","address":"192.168.1.10","port":32500,"uri":"https://192-168-1-10.abcdef0123456789.plex.direct:32500","local":false,"relay":false,"IPv6":false},
+     {"protocol":"https","address":"relay.example","port":8443,"uri":"https://relay-example.abcdef0123456789.plex.direct:8443","local":false,"relay":true,"IPv6":false}
+   ]},
+  {"name":"Old box","product":"Plex Media Server","provides":"server,player","clientIdentifier":"machine-2","accessToken":"other-token","connections":[]}
+]

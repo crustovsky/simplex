@@ -1,0 +1,38 @@
+cmake_minimum_required(VERSION 3.21)
+project(simplex VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 Test)
+qt_standard_project_setup(REQUIRES 6.8)
+
+# Logic without QML, so tests can link it.
+add_library(simplexcore STATIC
+    src/api/PlexParse.cpp src/api/PlexParse.h
+    src/util/Settings.cpp src/util/Settings.h)
+target_include_directories(simplexcore PUBLIC src/api src/util)
+target_link_libraries(simplexcore PUBLIC Qt6::Core)
+
+qt_add_executable(simplex src/main.cpp)
+qt_add_qml_module(simplex
+    URI Simplex
+    VERSION 1.0
+    QML_FILES qml/Main.qml qml/views/SignIn.qml
+    SOURCES src/api/PlexSession.cpp src/api/PlexSession.h)
+target_compile_definitions(simplex PRIVATE SIMPLEX_VERSION="${PROJECT_VERSION}")
+target_link_libraries(simplex PRIVATE simplexcore
+    Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2)
+
+enable_testing()
+qt_add_executable(tst_core tests/tst_core.cpp)
+target_compile_definitions(tst_core PRIVATE FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures")
+target_link_libraries(tst_core PRIVATE simplexcore Qt6::Test)
+add_test(NAME tst_core COMMAND tst_core)
+
+# The session against fake plex.tv and servers on localhost.
+qt_add_executable(tst_session tests/tst_session.cpp src/api/PlexSession.cpp src/api/PlexSession.h)
+target_compile_definitions(tst_session PRIVATE FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures")
+target_link_libraries(tst_session PRIVATE simplexcore Qt6::Network Qt6::Qml Qt6::Test)
+add_test(NAME tst_session COMMAND tst_session)
