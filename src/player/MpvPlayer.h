@@ -28,6 +28,7 @@ private:
 
     mpv_handle *m_mpv = nullptr;
     bool m_loaded = false;   // a queue has started: going idle means it ended
+    bool m_stopped = false;  // stopped after a failure: ignore what mpv still reports
     bool m_resetStart = false;
     double m_lastPosition = -1;
 };

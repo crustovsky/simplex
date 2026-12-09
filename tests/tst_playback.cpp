@@ -141,6 +141,57 @@ private slots:
         QCOMPARE(player.calls.size(), 1);
     }
 
+    void queueSurvivesARestart()
+    {
+        playback->play(album(), 1);
+        emit player.positionChanged(77.5);
+        const QByteArray saved = playback->saved();
+
+        init(); // a new run
+        playback->restore(saved);
+        QCOMPARE(player.calls, QList<QByteArray>({"load 1"}));
+        QCOMPARE(playback->title(), "Track 2");
+        QCOMPARE(playback->position(), 77.5);
+        QVERIFY(playback->paused());
+        QVERIFY(reports.isEmpty()); // nothing is playing yet
+        playback->restore("garbage"); // changes nothing
+        QCOMPARE(playback->title(), "Track 2");
+    }
+
+    void aFailedStreamKeepsTheQueue()
+    {
+        playback->play(album(), 1);
+        emit player.positionChanged(30);
+        emit player.failed();
+        QVERIFY(playback->failed() && playback->paused() && playback->active());
+        playback->toggle(); // try again from the same place
+        QCOMPARE(player.calls.last(), "load 1");
+        QVERIFY(!playback->failed());
+        QCOMPARE(playback->position(), 30.0);
+    }
+
+    void stopEmptiesTheQueue()
+    {
+        playback->play(album(), 0);
+        playback->stop();
+        QVERIFY(!playback->active());
+        QCOMPARE(player.calls.last(), "stop");
+        QVERIFY(reports.last().contains("state=stopped"));
+    }
+
+    void mpvReportsAMissingFile()
+    {
+        setlocale(LC_NUMERIC, "C");
+        QTemporaryDir dir;
+        MpvPlayer mpv(dir.path() + "/cache", {{"ao", "null"}});
+        QSignalSpy failed(&mpv, &Player::failed), finished(&mpv, &Player::finished);
+        mpv.load({QUrl::fromLocalFile(dir.path() + "/missing.wav"),
+                  QUrl::fromLocalFile(wav(dir.path() + "/b.wav", 300))}, 0, 0, false);
+        QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 1, 5000);
+        QTest::qWait(600);
+        QCOMPARE(finished.size(), 0); // it did not move on to the next file
+    }
+
     // The real engine: two short files play one after the other, then the queue ends.
     void mpvPlaysAQueue()
     {

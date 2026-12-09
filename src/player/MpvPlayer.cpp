@@ -75,6 +75,7 @@ void MpvPlayer::load(const QList<QUrl> &urls, int index, double position, bool p
     mpv_set_property_string(m_mpv, "start", position > 0 ? QByteArray::number(position, 'f', 3) : QByteArray("none"));
     m_resetStart = position > 0; // "start" must only apply to the first file
     mpv_set_property_string(m_mpv, "pause", paused ? "yes" : "no");
+    m_stopped = false;
     m_loaded = false; // true once the first file has started
     m_lastPosition = -1;
     command({"loadlist", list, "replace"});
@@ -107,8 +108,18 @@ void MpvPlayer::drain()
         const mpv_event *event = mpv_wait_event(m_mpv, 0);
         if (event->event_id == MPV_EVENT_NONE)
             return;
-        if (event->event_id == MPV_EVENT_START_FILE)
+        if (event->event_id == MPV_EVENT_START_FILE && !m_stopped)
             m_loaded = true;
+        if (event->event_id == MPV_EVENT_END_FILE
+            && static_cast<mpv_event_end_file *>(event->data)->reason == MPV_END_FILE_REASON_ERROR) {
+            // Do not let mpv run through the rest of the queue failing each one.
+            if (m_stopped)
+                continue;
+            m_loaded = false;
+            m_stopped = true; // until the next load()
+            command({"stop"});
+            emit failed();
+        }
         if (event->event_id == MPV_EVENT_FILE_LOADED && m_resetStart) {
             m_resetStart = false;
             mpv_set_property_string(m_mpv, "start", "none");
@@ -122,6 +133,8 @@ void MpvPlayer::drain()
                 emit durationChanged(0);
             continue;
         }
+        if (m_stopped)
+            continue; // mpv is winding down after a failure
         if (name == "playlist-pos") {
             const qint64 pos = *static_cast<int64_t *>(p->data);
             if (pos >= 0) {
