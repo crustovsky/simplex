@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Simplex
+Comment=Music player for Duplex
+Exec=simplex
+Icon=simplex
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=simplex

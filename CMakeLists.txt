@@ -36,3 +36,7 @@ qt_add_executable(tst_session tests/tst_session.cpp src/api/PlexSession.cpp src/
 target_compile_definitions(tst_session PRIVATE FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures")
 target_link_libraries(tst_session PRIVATE simplexcore Qt6::Network Qt6::Qml Qt6::Test)
 add_test(NAME tst_session COMMAND tst_session)
+
+include(GNUInstallDirs)
+install(TARGETS simplex RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES data/simplex.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
