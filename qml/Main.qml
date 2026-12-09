@@ -5,23 +5,15 @@ import Simplex
 
 ApplicationWindow {
     id: window
-    width: 340
-    height: 580
-    // Compact: one fixed size, like a small player. A window that cannot be resized is
+    width: Theme.compactWidth
+    height: Theme.compactHeight
+    // Compact: one fixed size (compactWidth and compactHeight in settings.json), like a
+    // small player. A window that cannot be resized is
     // floated by tiling window managers. Otherwise it is an ordinary resizable window.
-    minimumWidth: Theme.compact ? 340 : 320
-    minimumHeight: Theme.compact ? 580 : 480
-    maximumWidth: Theme.compact ? 340 : 16777215
-    maximumHeight: Theme.compact ? 580 : 16777215
-    // Leaving compact gives a roomier window at once. A tiling window manager decides
-    // floating or tiled when a window opens, so there it tiles from the next start.
-    Connections {
-        target: Theme
-        function onCompactChanged() {
-            if (!Theme.compact)
-                Qt.callLater(() => { window.width = 960; window.height = 720 })
-        }
-    }
+    minimumWidth: Theme.compact ? Theme.compactWidth : 320
+    minimumHeight: Theme.compact ? Theme.compactHeight : 480
+    maximumWidth: Theme.compact ? Theme.compactWidth : 16777215
+    maximumHeight: Theme.compact ? Theme.compactHeight : 16777215
     visible: true
     title: "Simplex"
     color: Theme.window

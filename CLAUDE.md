@@ -100,7 +100,7 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 - **Art-tinted controls:** `ArtColors` takes the same small copy of the cover, picks a dominant and an accent colour, and `Theme` exposes them to QML. Seek bar and buttons use them. Colour changes are animated (around 300 ms).
 - Dark and light themes; both follow the art tint.
 - Now Playing view: large art, minimal controls, nothing else competing for attention. A title or artist line that is too long scrolls round (`Marquee`) instead of being cut off.
-- **Compact window:** a small window of one fixed size (340x580) is the default desktop mode, like Plexamp. A window that cannot be resized is floated by tiling window managers such as Hyprland. "Compact window" in the menu turns it off for an ordinary resizable window (`Theme.compact`, saved in settings). A larger library layout is optional, not required in phase 1.
+- **Compact window:** a small window of one fixed size (340x580 by default; `compactWidth` and `compactHeight` in `settings.json` change it) is the default desktop mode, like Plexamp. A window that cannot be resized is floated by tiling window managers such as Hyprland. "Compact window" in the menu turns it off for an ordinary resizable window (`Theme.compact`, saved in settings). A larger library layout is optional, not required in phase 1.
 - Animations short (150 to 250 ms), never blocking input. No animation that waits for data.
 - Grid and list views with sort (date added, year, artist, title) and a simple text filter.
 

@@ -28,6 +28,9 @@ class Theme : public QObject
     Q_PROPERTY(int mode READ mode WRITE setMode NOTIFY modeChanged) // 0 system, 1 dark, 2 light
     // A small window of fixed size, which tiling window managers float. On by default.
     Q_PROPERTY(bool compact READ compact WRITE setCompact NOTIFY compactChanged)
+    // Its size, from compactWidth and compactHeight in the settings file.
+    Q_PROPERTY(int compactWidth READ compactWidth CONSTANT)
+    Q_PROPERTY(int compactHeight READ compactHeight CONSTANT)
     Q_PROPERTY(bool dark READ dark NOTIFY colorsChanged)
     Q_PROPERTY(QColor window READ window NOTIFY colorsChanged)   // behind everything
     Q_PROPERTY(QColor surface READ surface NOTIFY colorsChanged) // bars and rows that stand out
@@ -51,6 +54,8 @@ public:
     void setMode(int mode);
     bool compact() const { return m_compact; }
     void setCompact(bool compact);
+    int compactWidth() const { return m_compactWidth; }
+    int compactHeight() const { return m_compactHeight; }
     bool dark() const;
 
     QColor window() const { return m_window; }
@@ -85,6 +90,7 @@ private:
     std::function<QNetworkReply *(const QString &)> m_fetch;
     int m_mode = 0;
     bool m_compact = true;
+    int m_compactWidth = 340, m_compactHeight = 580;
     QString m_thumb;
     QPointer<QNetworkReply> m_reply;
     QImage m_cover; // the small copy the colours and the backdrop are made from
