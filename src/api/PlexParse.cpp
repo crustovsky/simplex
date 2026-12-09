@@ -39,16 +39,18 @@ QList<PlexServer> parseServers(const QByteArray &json)
     return servers;
 }
 
-QString musicLibraryTitle(const QByteArray &json)
+static QJsonObject musicLibrary(const QByteArray &json)
 {
     const QJsonObject container = QJsonDocument::fromJson(json).object()["MediaContainer"].toObject();
     for (const QJsonValue &v : container["Directory"].toArray()) {
-        const QJsonObject o = v.toObject();
-        if (o["type"].toString() == "artist")
-            return o["title"].toString();
+        if (v.toObject()["type"].toString() == "artist")
+            return v.toObject();
     }
     return {};
 }
+
+QString musicLibraryTitle(const QByteArray &json) { return musicLibrary(json)["title"].toString(); }
+QString musicLibraryKey(const QByteArray &json) { return musicLibrary(json)["key"].toString(); }
 
 QUrl authUrl(const QString &clientId, const QString &code, const QString &product)
 {

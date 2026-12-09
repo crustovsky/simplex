@@ -1,0 +1,666 @@
+{
+ "MediaContainer": {
+  "size": 10,
+  "allowSync": true,
+  "identifier": "com.plexapp.plugins.library",
+  "librarySectionID": 1,
+  "librarySectionTitle": "Music",
+  "librarySectionUUID": "d0b1e000-0000-4000-8000-000000000001",
+  "mediaTagPrefix": "/system/bundle/media/flags/",
+  "mediaTagVersion": 1,
+  "key": "4728",
+  "totalSize": 10,
+  "offset": 0,
+  "viewGroup": "track",
+  "grandparentRatingKey": 4727,
+  "grandparentTitle": "1349",
+  "parentIndex": 1,
+  "parentTitle": "Massive Cauldron of Chaos",
+  "parentYear": 2014,
+  "thumb": "/library/metadata/4728/thumb/1643622417",
+  "title1": "1349",
+  "title2": "Massive Cauldron of Chaos",
+  "Metadata": [
+   {
+    "ratingKey": "4738",
+    "key": "/library/metadata/4738",
+    "parentRatingKey": "4728",
+    "grandparentRatingKey": "4727",
+    "guid": "duplex://track/4738",
+    "parentGuid": "duplex://album/4728",
+    "grandparentGuid": "duplex://artist/4727",
+    "type": "track",
+    "title": "Cauldron",
+    "grandparentKey": "/library/metadata/4727",
+    "parentKey": "/library/metadata/4728",
+    "librarySectionTitle": "Music",
+    "librarySectionID": 1,
+    "librarySectionKey": "/library/sections/1",
+    "grandparentTitle": "1349",
+    "parentTitle": "Massive Cauldron of Chaos",
+    "summary": "",
+    "index": 1,
+    "parentIndex": 1,
+    "parentYear": 2014,
+    "thumb": "/library/metadata/4728/thumb/1643622417",
+    "parentThumb": "/library/metadata/4728/thumb/1643622417",
+    "grandparentThumb": "/library/metadata/4727/thumb/1643622417",
+    "duration": 261986,
+    "addedAt": 1643622417,
+    "updatedAt": 1643622417,
+    "Media": [
+     {
+      "id": 4738,
+      "duration": 261986,
+      "bitrate": 925,
+      "audioChannels": 2,
+      "audioCodec": "flac",
+      "container": "flac",
+      "Part": [
+       {
+        "id": 4738,
+        "key": "/library/parts/4738/1643622417/file.flac",
+        "duration": 261986,
+        "file": "/music/1349/Massive Cauldron of Chaos/01. Cauldron.flac",
+        "size": 30375532,
+        "container": "flac",
+        "Stream": [
+         {
+          "id": 4738,
+          "streamType": 2,
+          "selected": true,
+          "codec": "flac",
+          "index": 0,
+          "channels": 2,
+          "bitrate": 925,
+          "audioChannelLayout": "stereo",
+          "bitDepth": 16,
+          "samplingRate": 44100,
+          "displayTitle": "FLAC (Stereo)",
+          "extendedDisplayTitle": "FLAC (Stereo)"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "ratingKey": "4733",
+    "key": "/library/metadata/4733",
+    "parentRatingKey": "4728",
+    "grandparentRatingKey": "4727",
+    "guid": "duplex://track/4733",
+    "parentGuid": "duplex://album/4728",
+    "grandparentGuid": "duplex://artist/4727",
+    "type": "track",
+    "title": "Slaves",
+    "grandparentKey": "/library/metadata/4727",
+    "parentKey": "/library/metadata/4728",
+    "librarySectionTitle": "Music",
+    "librarySectionID": 1,
+    "librarySectionKey": "/library/sections/1",
+    "grandparentTitle": "1349",
+    "parentTitle": "Massive Cauldron of Chaos",
+    "summary": "",
+    "index": 2,
+    "parentIndex": 1,
+    "parentYear": 2014,
+    "thumb": "/library/metadata/4728/thumb/1643622417",
+    "parentThumb": "/library/metadata/4728/thumb/1643622417",
+    "grandparentThumb": "/library/metadata/4727/thumb/1643622417",
+    "duration": 293320,
+    "addedAt": 1643622417,
+    "updatedAt": 1643622417,
+    "Media": [
+     {
+      "id": 4733,
+      "duration": 293320,
+      "bitrate": 935,
+      "audioChannels": 2,
+      "audioCodec": "flac",
+      "container": "flac",
+      "Part": [
+       {
+        "id": 4733,
+        "key": "/library/parts/4733/1643622417/file.flac",
+        "duration": 293320,
+        "file": "/music/1349/Massive Cauldron of Chaos/02. Slaves.flac",
+        "size": 34359247,
+        "container": "flac",
+        "Stream": [
+         {
+          "id": 4733,
+          "streamType": 2,
+          "selected": true,
+          "codec": "flac",
+          "index": 0,
+          "channels": 2,
+          "bitrate": 935,
+          "audioChannelLayout": "stereo",
+          "bitDepth": 16,
+          "samplingRate": 44100,
+          "displayTitle": "FLAC (Stereo)",
+          "extendedDisplayTitle": "FLAC (Stereo)"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "ratingKey": "4729",
+    "key": "/library/metadata/4729",
+    "parentRatingKey": "4728",
+    "grandparentRatingKey": "4727",
+    "guid": "duplex://track/4729",
+    "parentGuid": "duplex://album/4728",
+    "grandparentGuid": "duplex://artist/4727",
+    "type": "track",
+    "title": "Exorcism",
+    "grandparentKey": "/library/metadata/4727",
+    "parentKey": "/library/metadata/4728",
+    "librarySectionTitle": "Music",
+    "librarySectionID": 1,
+    "librarySectionKey": "/library/sections/1",
+    "grandparentTitle": "1349",
+    "parentTitle": "Massive Cauldron of Chaos",
+    "summary": "",
+    "index": 3,
+    "parentIndex": 1,
+    "parentYear": 2014,
+    "thumb": "/library/metadata/4728/thumb/1643622417",
+    "parentThumb": "/library/metadata/4728/thumb/1643622417",
+    "grandparentThumb": "/library/metadata/4727/thumb/1643622417",
+    "duration": 335666,
+    "addedAt": 1643622417,
+    "updatedAt": 1643622417,
+    "Media": [
+     {
+      "id": 4729,
+      "duration": 335666,
+      "bitrate": 928,
+      "audioChannels": 2,
+      "audioCodec": "flac",
+      "container": "flac",
+      "Part": [
+       {
+        "id": 4729,
+        "key": "/library/parts/4729/1643622417/file.flac",
+        "duration": 335666,
+        "file": "/music/1349/Massive Cauldron of Chaos/03. Exorcism.flac",
+        "size": 39017784,
+        "container": "flac",
+        "Stream": [
+         {
+          "id": 4729,
+          "streamType": 2,
+          "selected": true,
+          "codec": "flac",
+          "index": 0,
+          "channels": 2,
+          "bitrate": 928,
+          "audioChannelLayout": "stereo",
+          "bitDepth": 16,
+          "samplingRate": 44100,
+          "displayTitle": "FLAC (Stereo)",
+          "extendedDisplayTitle": "FLAC (Stereo)"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "ratingKey": "4731",
+    "key": "/library/metadata/4731",
+    "parentRatingKey": "4728",
+    "grandparentRatingKey": "4727",
+    "guid": "duplex://track/4731",
+    "parentGuid": "duplex://album/4728",
+    "grandparentGuid": "duplex://artist/4727",
+    "type": "track",
+    "title": "Postmortem",
+    "grandparentKey": "/library/metadata/4727",
+    "parentKey": "/library/metadata/4728",
+    "librarySectionTitle": "Music",
+    "librarySectionID": 1,
+    "librarySectionKey": "/library/sections/1",
+    "grandparentTitle": "1349",
+    "parentTitle": "Massive Cauldron of Chaos",
+    "summary": "",
+    "index": 4,
+    "parentIndex": 1,
+    "parentYear": 2014,
+    "thumb": "/library/metadata/4728/thumb/1643622417",
+    "parentThumb": "/library/metadata/4728/thumb/1643622417",
+    "grandparentThumb": "/library/metadata/4727/thumb/1643622417",
+    "duration": 275453,
+    "addedAt": 1643622417,
+    "updatedAt": 1643622417,
+    "Media": [
+     {
+      "id": 4731,
+      "duration": 275453,
+      "bitrate": 904,
+      "audioChannels": 2,
+      "audioCodec": "flac",
+      "container": "flac",
+      "Part": [
+       {
+        "id": 4731,
+        "key": "/library/parts/4731/1643622417/file.flac",
+        "duration": 275453,
+        "file": "/music/1349/Massive Cauldron of Chaos/04. Postmortem.flac",
+        "size": 31209349,
+        "container": "flac",
+        "Stream": [
+         {
+          "id": 4731,
+          "streamType": 2,
+          "selected": true,
+          "codec": "flac",
+          "index": 0,
+          "channels": 2,
+          "bitrate": 904,
+          "audioChannelLayout": "stereo",
+          "bitDepth": 16,
+          "samplingRate": 44100,
+          "displayTitle": "FLAC (Stereo)",
+          "extendedDisplayTitle": "FLAC (Stereo)"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "ratingKey": "4736",
+    "key": "/library/metadata/4736",
+    "parentRatingKey": "4728",
+    "grandparentRatingKey": "4727",
+    "guid": "duplex://track/4736",
+    "parentGuid": "duplex://album/4728",
+    "grandparentGuid": "duplex://artist/4727",
+    "type": "track",
+    "title": "Mengele's",
+    "grandparentKey": "/library/metadata/4727",
+    "parentKey": "/library/metadata/4728",
+    "librarySectionTitle": "Music",
+    "librarySectionID": 1,
+    "librarySectionKey": "/library/sections/1",
+    "grandparentTitle": "1349",
+    "parentTitle": "Massive Cauldron of Chaos",
+    "summary": "",
+    "index": 5,
+    "parentIndex": 1,
+    "parentYear": 2014,
+    "thumb": "/library/metadata/4728/thumb/1643622417",
+    "parentThumb": "/library/metadata/4728/thumb/1643622417",
+    "grandparentThumb": "/library/metadata/4727/thumb/1643622417",
+    "duration": 358853,
+    "addedAt": 1643622417,
+    "updatedAt": 1643622417,
+    "Media": [
+     {
+      "id": 4736,
+      "duration": 358853,
+      "bitrate": 909,
+      "audioChannels": 2,
+      "audioCodec": "flac",
+      "container": "flac",
+      "Part": [
+       {
+        "id": 4736,
+        "key": "/library/parts/4736/1643622417/file.flac",
+        "duration": 358853,
+        "file": "/music/1349/Massive Cauldron of Chaos/05. Mengele's.flac",
+        "size": 40862211,
+        "container": "flac",
+        "Stream": [
+         {
+          "id": 4736,
+          "streamType": 2,
+          "selected": true,
+          "codec": "flac",
+          "index": 0,
+          "channels": 2,
+          "bitrate": 909,
+          "audioChannelLayout": "stereo",
+          "bitDepth": 16,
+          "samplingRate": 44100,
+          "displayTitle": "FLAC (Stereo)",
+          "extendedDisplayTitle": "FLAC (Stereo)"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "ratingKey": "4734",
+    "key": "/library/metadata/4734",
+    "parentRatingKey": "4728",
+    "grandparentRatingKey": "4727",
+    "guid": "duplex://track/4734",
+    "parentGuid": "duplex://album/4728",
+    "grandparentGuid": "duplex://artist/4727",
+    "type": "track",
+    "title": "Golem",
+    "grandparentKey": "/library/metadata/4727",
+    "parentKey": "/library/metadata/4728",
+    "librarySectionTitle": "Music",
+    "librarySectionID": 1,
+    "librarySectionKey": "/library/sections/1",
+    "grandparentTitle": "1349",
+    "parentTitle": "Massive Cauldron of Chaos",
+    "summary": "",
+    "index": 6,
+    "parentIndex": 1,
+    "parentYear": 2014,
+    "thumb": "/library/metadata/4728/thumb/1643622417",
+    "parentThumb": "/library/metadata/4728/thumb/1643622417",
+    "grandparentThumb": "/library/metadata/4727/thumb/1643622417",
+    "duration": 99026,
+    "addedAt": 1643622417,
+    "updatedAt": 1643622417,
+    "Media": [
+     {
+      "id": 4734,
+      "duration": 99026,
+      "bitrate": 893,
+      "audioChannels": 2,
+      "audioCodec": "flac",
+      "container": "flac",
+      "Part": [
+       {
+        "id": 4734,
+        "key": "/library/parts/4734/1643622417/file.flac",
+        "duration": 99026,
+        "file": "/music/1349/Massive Cauldron of Chaos/06. Golem.flac",
+        "size": 11126230,
+        "container": "flac",
+        "Stream": [
+         {
+          "id": 4734,
+          "streamType": 2,
+          "selected": true,
+          "codec": "flac",
+          "index": 0,
+          "channels": 2,
+          "bitrate": 893,
+          "audioChannelLayout": "stereo",
+          "bitDepth": 16,
+          "samplingRate": 44100,
+          "displayTitle": "FLAC (Stereo)",
+          "extendedDisplayTitle": "FLAC (Stereo)"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "ratingKey": "4737",
+    "key": "/library/metadata/4737",
+    "parentRatingKey": "4728",
+    "grandparentRatingKey": "4727",
+    "guid": "duplex://track/4737",
+    "parentGuid": "duplex://album/4728",
+    "grandparentGuid": "duplex://artist/4727",
+    "type": "track",
+    "title": "Chained",
+    "grandparentKey": "/library/metadata/4727",
+    "parentKey": "/library/metadata/4728",
+    "librarySectionTitle": "Music",
+    "librarySectionID": 1,
+    "librarySectionKey": "/library/sections/1",
+    "grandparentTitle": "1349",
+    "parentTitle": "Massive Cauldron of Chaos",
+    "summary": "",
+    "index": 7,
+    "parentIndex": 1,
+    "parentYear": 2014,
+    "thumb": "/library/metadata/4728/thumb/1643622417",
+    "parentThumb": "/library/metadata/4728/thumb/1643622417",
+    "grandparentThumb": "/library/metadata/4727/thumb/1643622417",
+    "duration": 291973,
+    "addedAt": 1643622417,
+    "updatedAt": 1643622417,
+    "Media": [
+     {
+      "id": 4737,
+      "duration": 291973,
+      "bitrate": 933,
+      "audioChannels": 2,
+      "audioCodec": "flac",
+      "container": "flac",
+      "Part": [
+       {
+        "id": 4737,
+        "key": "/library/parts/4737/1643622417/file.flac",
+        "duration": 291973,
+        "file": "/music/1349/Massive Cauldron of Chaos/07. Chained.flac",
+        "size": 34134987,
+        "container": "flac",
+        "Stream": [
+         {
+          "id": 4737,
+          "streamType": 2,
+          "selected": true,
+          "codec": "flac",
+          "index": 0,
+          "channels": 2,
+          "bitrate": 933,
+          "audioChannelLayout": "stereo",
+          "bitDepth": 16,
+          "samplingRate": 44100,
+          "displayTitle": "FLAC (Stereo)",
+          "extendedDisplayTitle": "FLAC (Stereo)"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "ratingKey": "4735",
+    "key": "/library/metadata/4735",
+    "parentRatingKey": "4728",
+    "grandparentRatingKey": "4727",
+    "guid": "duplex://track/4735",
+    "parentGuid": "duplex://album/4728",
+    "grandparentGuid": "duplex://artist/4727",
+    "type": "track",
+    "title": "Bonus Track",
+    "grandparentKey": "/library/metadata/4727",
+    "parentKey": "/library/metadata/4728",
+    "librarySectionTitle": "Music",
+    "librarySectionID": 1,
+    "librarySectionKey": "/library/sections/1",
+    "grandparentTitle": "1349",
+    "parentTitle": "Massive Cauldron of Chaos",
+    "summary": "",
+    "index": 8,
+    "parentIndex": 1,
+    "parentYear": 2014,
+    "thumb": "/library/metadata/4728/thumb/1643622417",
+    "parentThumb": "/library/metadata/4728/thumb/1643622417",
+    "grandparentThumb": "/library/metadata/4727/thumb/1643622417",
+    "duration": 66826,
+    "addedAt": 1643622417,
+    "updatedAt": 1643622417,
+    "Media": [
+     {
+      "id": 4735,
+      "duration": 66826,
+      "bitrate": 631,
+      "audioChannels": 2,
+      "audioCodec": "flac",
+      "container": "flac",
+      "Part": [
+       {
+        "id": 4735,
+        "key": "/library/parts/4735/1643622417/file.flac",
+        "duration": 66826,
+        "file": "/music/1349/Massive Cauldron of Chaos/08. Bonus Track.flac",
+        "size": 5336488,
+        "container": "flac",
+        "Stream": [
+         {
+          "id": 4735,
+          "streamType": 2,
+          "selected": true,
+          "codec": "flac",
+          "index": 0,
+          "channels": 2,
+          "bitrate": 631,
+          "audioChannelLayout": "stereo",
+          "bitDepth": 16,
+          "samplingRate": 44100,
+          "displayTitle": "FLAC (Stereo)",
+          "extendedDisplayTitle": "FLAC (Stereo)"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "ratingKey": "4730",
+    "key": "/library/metadata/4730",
+    "parentRatingKey": "4728",
+    "grandparentRatingKey": "4727",
+    "guid": "duplex://track/4730",
+    "parentGuid": "duplex://album/4728",
+    "grandparentGuid": "duplex://artist/4727",
+    "type": "track",
+    "title": "Godslayer",
+    "grandparentKey": "/library/metadata/4727",
+    "parentKey": "/library/metadata/4728",
+    "librarySectionTitle": "Music",
+    "librarySectionID": 1,
+    "librarySectionKey": "/library/sections/1",
+    "grandparentTitle": "1349",
+    "parentTitle": "Massive Cauldron of Chaos",
+    "summary": "",
+    "index": 9,
+    "parentIndex": 1,
+    "parentYear": 2014,
+    "thumb": "/library/metadata/4728/thumb/1643622417",
+    "parentThumb": "/library/metadata/4728/thumb/1643622417",
+    "grandparentThumb": "/library/metadata/4727/thumb/1643622417",
+    "duration": 361253,
+    "addedAt": 1643622417,
+    "updatedAt": 1643622417,
+    "Media": [
+     {
+      "id": 4730,
+      "duration": 361253,
+      "bitrate": 905,
+      "audioChannels": 2,
+      "audioCodec": "flac",
+      "container": "flac",
+      "Part": [
+       {
+        "id": 4730,
+        "key": "/library/parts/4730/1643622417/file.flac",
+        "duration": 361253,
+        "file": "/music/1349/Massive Cauldron of Chaos/09. Godslayer.flac",
+        "size": 40969629,
+        "container": "flac",
+        "Stream": [
+         {
+          "id": 4730,
+          "streamType": 2,
+          "selected": true,
+          "codec": "flac",
+          "index": 0,
+          "channels": 2,
+          "bitrate": 905,
+          "audioChannelLayout": "stereo",
+          "bitDepth": 16,
+          "samplingRate": 44100,
+          "displayTitle": "FLAC (Stereo)",
+          "extendedDisplayTitle": "FLAC (Stereo)"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "ratingKey": "4732",
+    "key": "/library/metadata/4732",
+    "parentRatingKey": "4728",
+    "grandparentRatingKey": "4727",
+    "guid": "duplex://track/4732",
+    "parentGuid": "duplex://album/4728",
+    "grandparentGuid": "duplex://artist/4727",
+    "type": "track",
+    "title": "Tornado",
+    "grandparentKey": "/library/metadata/4727",
+    "parentKey": "/library/metadata/4728",
+    "librarySectionTitle": "Music",
+    "librarySectionID": 1,
+    "librarySectionKey": "/library/sections/1",
+    "grandparentTitle": "1349",
+    "parentTitle": "Massive Cauldron of Chaos",
+    "summary": "",
+    "index": 10,
+    "parentIndex": 1,
+    "parentYear": 2014,
+    "thumb": "/library/metadata/4728/thumb/1643622417",
+    "parentThumb": "/library/metadata/4728/thumb/1643622417",
+    "grandparentThumb": "/library/metadata/4727/thumb/1643622417",
+    "duration": 376506,
+    "addedAt": 1643622417,
+    "updatedAt": 1643622417,
+    "Media": [
+     {
+      "id": 4732,
+      "duration": 376506,
+      "bitrate": 953,
+      "audioChannels": 2,
+      "audioCodec": "flac",
+      "container": "flac",
+      "Part": [
+       {
+        "id": 4732,
+        "key": "/library/parts/4732/1643622417/file.flac",
+        "duration": 376506,
+        "file": "/music/1349/Massive Cauldron of Chaos/10. Tornado.flac",
+        "size": 44928526,
+        "container": "flac",
+        "Stream": [
+         {
+          "id": 4732,
+          "streamType": 2,
+          "selected": true,
+          "codec": "flac",
+          "index": 0,
+          "channels": 2,
+          "bitrate": 953,
+          "audioChannelLayout": "stereo",
+          "bitDepth": 16,
+          "samplingRate": 44100,
+          "displayTitle": "FLAC (Stereo)",
+          "extendedDisplayTitle": "FLAC (Stereo)"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

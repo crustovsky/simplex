@@ -1,0 +1,36 @@
+#pragma once
+
+#include "DuplexParse.h"
+
+#include <QAbstractListModel>
+
+// All albums, held once, with a sorted and filtered view on top. The whole list is
+// small (about 1000 rows), so sorting and filtering run locally and at once.
+class AlbumsModel : public QAbstractListModel
+{
+    Q_OBJECT
+public:
+    enum Role { IdRole = Qt::UserRole + 1, TitleRole, ArtistRole, YearRole, ThumbRole };
+    enum Sort { Added, Year, Artist, Title };
+
+    using QAbstractListModel::QAbstractListModel;
+
+    int rowCount(const QModelIndex &parent = {}) const override;
+    QVariant data(const QModelIndex &index, int role) const override;
+    QHash<int, QByteArray> roleNames() const override;
+
+    void setAlbums(const QList<Album> &albums);
+    void setSort(Sort sort);
+    void setFilter(const QString &text);
+    Sort sort() const { return m_sort; }
+    QString filter() const { return m_filter; }
+    const Album &at(int row) const { return m_all[m_rows[row]]; }
+
+private:
+    void rebuild();
+
+    QList<Album> m_all;
+    QList<int> m_rows; // indexes into m_all, in view order
+    Sort m_sort = Added;
+    QString m_filter;
+};

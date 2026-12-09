@@ -13,32 +13,31 @@ ApplicationWindow {
     title: "Simplex"
     color: "#141414"
 
-    // Placeholder until the library views exist.
-    ColumnLayout {
-        anchors.centerIn: parent
-        spacing: 12
-        visible: Session.state === Session.Connected
+    // The library shows as soon as a server is remembered, also while still connecting.
+    readonly property bool signedIn: Session.state === Session.Connected
+                                     || (Session.state === Session.Connecting && Session.hasServer)
 
-        Label {
-            Layout.alignment: Qt.AlignHCenter
-            text: Session.serverName
-            color: "white"
-            font.pixelSize: 22
+    StackView {
+        id: stack
+        anchors.fill: parent
+        visible: window.signedIn
+        initialItem: LibraryView {
+            onAlbumPicked: (albumId, title, artist, year, thumb) => {
+                Library.openAlbum(albumId)
+                stack.push(albumView, {albumId: albumId, title: title, artist: artist, year: year, thumb: thumb})
+            }
         }
-        Label {
-            Layout.alignment: Qt.AlignHCenter
-            text: qsTr("Connected. Library: %1").arg(Session.libraryTitle)
-            color: "#a0a0a0"
-        }
-        Button {
-            Layout.alignment: Qt.AlignHCenter
-            text: qsTr("Sign out")
-            onClicked: Session.signOut()
+    }
+
+    Component {
+        id: albumView
+        AlbumView {
+            onBack: stack.pop()
         }
     }
 
     SignIn {
         anchors.fill: parent
-        visible: Session.state !== Session.Connected
+        visible: !window.signedIn
     }
 }

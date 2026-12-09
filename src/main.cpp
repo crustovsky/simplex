@@ -1,3 +1,5 @@
+#include "ArtNetwork.h"
+#include "Library.h"
 #include "PlexSession.h"
 #include "Settings.h"
 
@@ -19,7 +21,12 @@ int main(int argc, char *argv[])
     PlexSession session(settings);
     QObject::connect(&session, &PlexSession::openBrowser, &app, [](const QUrl &url) { QDesktopServices::openUrl(url); });
 
+    const QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    Library library(session, cacheDir);
+    ArtNetworkFactory artNetwork(cacheDir + "/art");
+
     QQmlApplicationEngine engine;
+    engine.setNetworkAccessManagerFactory(&artNetwork);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("Simplex", "Main");

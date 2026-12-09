@@ -10,17 +10,28 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 # Logic without QML, so tests can link it.
 add_library(simplexcore STATIC
+    src/api/DuplexParse.cpp src/api/DuplexParse.h
     src/api/PlexParse.cpp src/api/PlexParse.h
+    src/models/AlbumsModel.cpp src/models/AlbumsModel.h
+    src/models/TracksModel.cpp src/models/TracksModel.h
     src/util/Settings.cpp src/util/Settings.h)
-target_include_directories(simplexcore PUBLIC src/api src/util)
+target_include_directories(simplexcore PUBLIC src/api src/models src/util)
 target_link_libraries(simplexcore PUBLIC Qt6::Core)
 
 qt_add_executable(simplex src/main.cpp)
 qt_add_qml_module(simplex
     URI Simplex
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/views/SignIn.qml
-    SOURCES src/api/PlexSession.cpp src/api/PlexSession.h)
+    QML_FILES
+        qml/Main.qml
+        qml/components/Cover.qml
+        qml/views/AlbumView.qml
+        qml/views/LibraryView.qml
+        qml/views/SignIn.qml
+    SOURCES
+        src/api/ArtNetwork.cpp src/api/ArtNetwork.h
+        src/api/Library.cpp src/api/Library.h
+        src/api/PlexSession.cpp src/api/PlexSession.h)
 target_compile_definitions(simplex PRIVATE SIMPLEX_VERSION="${PROJECT_VERSION}")
 target_link_libraries(simplex PRIVATE simplexcore
     Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2)

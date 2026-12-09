@@ -26,6 +26,8 @@ class PlexSession : public QObject
     Q_PROPERTY(QStringList serverNames READ serverNames NOTIFY serversChanged)
     Q_PROPERTY(QString serverName READ serverName NOTIFY stateChanged)
     Q_PROPERTY(QString libraryTitle READ libraryTitle NOTIFY stateChanged)
+    // True once a server is remembered: the library can show while connecting.
+    Q_PROPERTY(bool hasServer READ hasServer NOTIFY stateChanged)
 
 public:
     enum State {
@@ -49,10 +51,12 @@ public:
     QStringList serverNames() const;
     QString serverName() const;
     QString libraryTitle() const { return m_libraryTitle; }
+    bool hasServer() const { return !libraryKey().isEmpty(); }
 
     // Address and token for server requests, valid while Connected.
     QUrl serverUrl() const;
     QString serverToken() const;
+    QString libraryKey() const; // section key of the music library
 
     Q_INVOKABLE void start(); // at launch: use the remembered server if there is one
     Q_INVOKABLE void signIn();
