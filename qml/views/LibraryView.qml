@@ -6,72 +6,188 @@ import Simplex
 Item {
     id: root
     signal albumPicked(int albumId, string title, string artist, int year, string thumb)
+    signal artistPicked(int artistId, string name)
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 12
         spacing: 10
 
-        RowLayout {
-            spacing: 8
-            TextField {
-                Layout.fillWidth: true
-                placeholderText: qsTr("Filter albums")
-                onTextChanged: Library.filter = text
-            }
-            ComboBox {
-                model: [qsTr("Date added"), qsTr("Year"), qsTr("Artist"), qsTr("Title")]
-                currentIndex: Library.sort
-                onActivated: index => Library.sort = index
-            }
+        TabBar {
+            id: tabs
+            Layout.fillWidth: true
+            TabButton { text: qsTr("Home") }
+            TabButton { text: qsTr("Albums") }
+            TabButton { text: qsTr("Artists") }
+            TabButton { text: qsTr("Search") }
         }
 
-        GridView {
-            id: grid
+        StackLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
-            readonly property int columns: Math.max(2, Math.floor(width / 160))
-            cellWidth: Math.floor(width / columns)
-            cellHeight: cellWidth + 44
-            model: Library.albums
-            reuseItems: true
-            ScrollBar.vertical: ScrollBar {}
+            currentIndex: tabs.currentIndex
 
-            delegate: Item {
-                id: cell
-                required property int albumId
-                required property string title
-                required property string artist
-                required property int year
-                required property string thumb
-                width: grid.cellWidth
-                height: grid.cellHeight
+            // Home: what was played and added last.
+            Flickable {
+                clip: true
+                contentHeight: home.height
+                Column {
+                    id: home
+                    width: parent.width
+                    spacing: 16
+                    AlbumRow {
+                        width: parent.width
+                        heading: qsTr("Recently played")
+                        model: Library.recentlyPlayed
+                        onAlbumPicked: (albumId, title, artist, year, thumb) => root.albumPicked(albumId, title, artist, year, thumb)
+                    }
+                    AlbumRow {
+                        width: parent.width
+                        heading: qsTr("Recently added")
+                        model: Library.recentlyAdded
+                        onAlbumPicked: (albumId, title, artist, year, thumb) => root.albumPicked(albumId, title, artist, year, thumb)
+                    }
+                }
+            }
 
-                Cover {
-                    id: cover
-                    x: 5
-                    y: 5
-                    width: parent.width - 10
-                    height: width
-                    thumb: cell.thumb
+            // Albums: everything, sorted and filtered locally.
+            ColumnLayout {
+                spacing: 10
+                RowLayout {
+                    spacing: 8
+                    TextField {
+                        Layout.fillWidth: true
+                        placeholderText: qsTr("Filter albums")
+                        text: Library.filter
+                        onTextEdited: Library.filter = text
+                    }
+                    ComboBox {
+                        model: [qsTr("Date added"), qsTr("Year"), qsTr("Artist"), qsTr("Title")]
+                        currentIndex: Library.sort
+                        onActivated: index => Library.sort = index
+                    }
                 }
-                Label {
-                    anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 4 }
-                    text: cell.title
-                    color: "white"
-                    elide: Text.ElideRight
-                    font.pixelSize: 12
+                AlbumGrid {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    model: Library.albums
+                    onAlbumPicked: (albumId, title, artist, year, thumb) => root.albumPicked(albumId, title, artist, year, thumb)
                 }
-                Label {
-                    anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 20 }
-                    text: cell.artist
-                    color: "#a0a0a0"
-                    elide: Text.ElideRight
-                    font.pixelSize: 11
+            }
+
+            // Artists.
+            ColumnLayout {
+                spacing: 10
+                TextField {
+                    Layout.fillWidth: true
+                    placeholderText: qsTr("Filter artists")
+                    text: Library.filter
+                    onTextEdited: Library.filter = text
                 }
-                TapHandler {
-                    onTapped: root.albumPicked(cell.albumId, cell.title, cell.artist, cell.year, cell.thumb)
+                ListView {
+                    id: artistList
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: Library.artists
+                    ScrollBar.vertical: ScrollBar {}
+                    delegate: Item {
+                        id: artistRow
+                        required property int artistId
+                        required property string title
+                        required property string thumb
+                        width: artistList.width
+                        height: 52
+                        Cover {
+                            id: artistCover
+                            y: 4
+                            width: 44
+                            height: 44
+                            radius: 22
+                            thumb: artistRow.thumb
+                        }
+                        Label {
+                            anchors { left: artistCover.right; leftMargin: 12; right: parent.right; verticalCenter: parent.verticalCenter }
+                            text: artistRow.title
+                            color: "white"
+                            elide: Text.ElideRight
+                        }
+                        TapHandler { onTapped: root.artistPicked(artistRow.artistId, artistRow.title) }
+                    }
+                }
+            }
+
+            // Search across artists, albums and tracks, on the server.
+            ColumnLayout {
+                spacing: 10
+                TextField {
+                    Layout.fillWidth: true
+                    placeholderText: qsTr("Search")
+                    text: Library.query
+                    onTextEdited: Library.query = text
+                }
+                ListView {
+                    id: results
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: Library.results
+                    ScrollBar.vertical: ScrollBar {}
+                    section.property: "section"
+                    section.delegate: Label {
+                        required property string section
+                        text: section
+                        color: "#a0a0a0"
+                        topPadding: 10
+                        bottomPadding: 4
+                    }
+                    delegate: Item {
+                        id: hit
+                        required property int index
+                        required property int kind
+                        required property int itemId
+                        required property string title
+                        required property string subtitle
+                        required property string thumb
+                        required property int year
+                        width: results.width
+                        height: 52
+                        Cover {
+                            id: hitCover
+                            y: 4
+                            width: 44
+                            height: 44
+                            radius: hit.kind === 0 ? 22 : 4
+                            thumb: hit.thumb
+                        }
+                        Column {
+                            anchors { left: hitCover.right; leftMargin: 12; right: parent.right; verticalCenter: parent.verticalCenter }
+                            Label {
+                                width: parent.width
+                                text: hit.title
+                                color: "white"
+                                elide: Text.ElideRight
+                            }
+                            Label {
+                                width: parent.width
+                                visible: text.length > 0
+                                text: hit.subtitle
+                                color: "#808080"
+                                font.pixelSize: 11
+                                elide: Text.ElideRight
+                            }
+                        }
+                        TapHandler {
+                            onTapped: {
+                                if (hit.kind === 0)
+                                    root.artistPicked(hit.itemId, hit.title)
+                                else if (hit.kind === 1)
+                                    root.albumPicked(hit.itemId, hit.title, hit.subtitle, hit.year, hit.thumb)
+                                else
+                                    Library.playResult(hit.index)
+                            }
+                        }
+                    }
                 }
             }
         }

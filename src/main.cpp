@@ -48,6 +48,8 @@ int main(int argc, char *argv[])
     useServer();
     QObject::connect(&library, &Library::playRequested, &playback, &Playback::play);
     QObject::connect(&library, &Library::queueRequested, &playback, &Playback::add);
+    // A new track may have pushed an album to the top of "recently played".
+    QObject::connect(&playback, &Playback::trackChanged, &library, &Library::refreshRecentlyPlayed);
 
     // The queue comes back paused where it was, before anything is asked of the server.
     const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);

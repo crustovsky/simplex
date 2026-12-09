@@ -29,6 +29,23 @@ struct Track {
     QString thumb;
 };
 
+struct Artist {
+    int id = 0;
+    QString title;
+    QString thumb;
+};
+
+// One search result: an artist, an album or a track.
+struct SearchHit {
+    enum Kind { ArtistHit, AlbumHit, TrackHit };
+    Kind kind = ArtistHit;
+    Artist artist;
+    Album album;
+    Track track;
+};
+
+QList<Artist> parseArtists(const QByteArray &json);
+QList<SearchHit> parseSearch(const QByteArray &json); // artists, then albums, then tracks
 QList<Album> parseAlbums(const QByteArray &json);
 QList<Track> parseTracks(const QByteArray &json);
 

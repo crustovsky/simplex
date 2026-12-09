@@ -38,7 +38,7 @@ Arch build deps: `qt6-base qt6-declarative qt6-svg mpv cmake ninja`.
 CMakeLists.txt
 src/
   main.cpp
-  api/        PlexSession (plex.tv sign-in, discovery, connection probing), PlexParse (JSON into plain structs), DuplexClient (library requests, to come)
+  api/        PlexSession (plex.tv sign-in, discovery, connection probing), PlexParse and DuplexParse (JSON into plain structs), Library (what the library views show), ArtNetwork (cover requests with the token header)
   models/     QAbstractListModel subclasses: Artists, Albums, Tracks, Search, Queue, Playlists
   player/     Player (interface), MpvPlayer, Playback (queue, timeline reports, save and restore)
   platform/   Mpris (Linux), NowPlayingMac.mm (macOS)

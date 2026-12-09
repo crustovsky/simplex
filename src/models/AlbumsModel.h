@@ -11,7 +11,7 @@ class AlbumsModel : public QAbstractListModel
     Q_OBJECT
 public:
     enum Role { IdRole = Qt::UserRole + 1, TitleRole, ArtistRole, YearRole, ThumbRole };
-    enum Sort { Added, Year, Artist, Title };
+    enum Sort { Added, Year, Artist, Title, AsGiven }; // AsGiven keeps the server's order
 
     using QAbstractListModel::QAbstractListModel;
 
@@ -22,6 +22,8 @@ public:
     void setAlbums(const QList<Album> &albums);
     void setSort(Sort sort);
     void setFilter(const QString &text);
+    void setLimit(int rows); // 0 shows everything
+    const QList<Album> &all() const { return m_all; }
     Sort sort() const { return m_sort; }
     QString filter() const { return m_filter; }
     const Album &at(int row) const { return m_all[m_rows[row]]; }
@@ -33,4 +35,5 @@ private:
     QList<int> m_rows; // indexes into m_all, in view order
     Sort m_sort = Added;
     QString m_filter;
+    int m_limit = 0;
 };

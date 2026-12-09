@@ -22,10 +22,24 @@ ApplicationWindow {
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: bar.top }
         visible: window.signedIn
         initialItem: LibraryView {
-            onAlbumPicked: (albumId, title, artist, year, thumb) => {
-                Library.openAlbum(albumId)
-                stack.push(albumView, {albumId: albumId, title: title, artist: artist, year: year, thumb: thumb})
+            onAlbumPicked: (albumId, title, artist, year, thumb) => window.showAlbum(albumId, title, artist, year, thumb)
+            onArtistPicked: (artistId, name) => {
+                Library.openArtist(artistId)
+                stack.push(artistView, {artistId: artistId, name: name})
             }
+        }
+    }
+
+    function showAlbum(albumId, title, artist, year, thumb) {
+        Library.openAlbum(albumId)
+        stack.push(albumView, {albumId: albumId, title: title, artist: artist, year: year, thumb: thumb})
+    }
+
+    Component {
+        id: artistView
+        ArtistView {
+            onBack: stack.pop()
+            onAlbumPicked: (albumId, title, artist, year, thumb) => window.showAlbum(albumId, title, artist, year, thumb)
         }
     }
 
