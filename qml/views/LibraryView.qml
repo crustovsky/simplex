@@ -7,6 +7,7 @@ Item {
     id: root
     signal albumPicked(int albumId, string title, string artist, int year, string thumb)
     signal artistPicked(int artistId, string name)
+    signal playlistPicked(int playlistId, string title)
 
     ColumnLayout {
         anchors.fill: parent
@@ -21,6 +22,7 @@ Item {
                 TabButton { text: qsTr("Home") }
                 TabButton { text: qsTr("Albums") }
                 TabButton { text: qsTr("Artists") }
+                TabButton { text: qsTr("Playlists") }
                 TabButton { text: qsTr("Search") }
             }
             ToolButton {
@@ -141,6 +143,68 @@ Item {
                             elide: Text.ElideRight
                         }
                         TapHandler { onTapped: root.artistPicked(artistRow.artistId, artistRow.title) }
+                    }
+                }
+            }
+
+            // Playlists: make one, or open one.
+            ColumnLayout {
+                spacing: 10
+                RowLayout {
+                    spacing: 8
+                    TextField {
+                        id: newName
+                        Layout.fillWidth: true
+                        placeholderText: qsTr("New playlist")
+                        onAccepted: create.clicked()
+                    }
+                    Button {
+                        id: create
+                        text: qsTr("Create")
+                        enabled: newName.text.trim().length > 0
+                        onClicked: {
+                            Library.createPlaylist(newName.text)
+                            newName.clear()
+                        }
+                    }
+                }
+                ListView {
+                    id: playlistList
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: Library.playlists
+                    ScrollBar.vertical: ScrollBar {}
+                    delegate: Item {
+                        id: playlistRow
+                        required property int playlistId
+                        required property string title
+                        required property int count
+                        required property string thumb
+                        width: playlistList.width
+                        height: 52
+                        Cover {
+                            id: playlistCover
+                            y: 4
+                            width: 44
+                            height: 44
+                            thumb: playlistRow.thumb
+                        }
+                        Column {
+                            anchors { left: playlistCover.right; leftMargin: 12; right: parent.right; verticalCenter: parent.verticalCenter }
+                            Label {
+                                width: parent.width
+                                text: playlistRow.title
+                                color: "white"
+                                elide: Text.ElideRight
+                            }
+                            Label {
+                                text: qsTr("%n track(s)", "", playlistRow.count)
+                                color: "#808080"
+                                font.pixelSize: 11
+                            }
+                        }
+                        TapHandler { onTapped: root.playlistPicked(playlistRow.playlistId, playlistRow.title) }
                     }
                 }
             }

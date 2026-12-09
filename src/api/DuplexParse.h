@@ -27,6 +27,14 @@ struct Track {
     int durationMs = 0;
     QString partKey; // server path of the audio file
     QString thumb;
+    int itemId = 0; // its entry in a playlist, when it was read from one
+};
+
+struct Playlist {
+    int id = 0;
+    QString title;
+    int count = 0;
+    QString thumb; // empty for an empty playlist
 };
 
 struct Artist {
@@ -45,6 +53,7 @@ struct SearchHit {
 };
 
 QList<Artist> parseArtists(const QByteArray &json);
+QList<Playlist> parsePlaylists(const QByteArray &json);
 QList<SearchHit> parseSearch(const QByteArray &json); // artists, then albums, then tracks
 QList<Album> parseAlbums(const QByteArray &json);
 QList<Track> parseTracks(const QByteArray &json);

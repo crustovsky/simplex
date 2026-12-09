@@ -59,6 +59,8 @@ void Library::connectionChanged()
         m_artistAlbums.setAlbums({});
         m_recentlyPlayed.setAlbums({});
         m_results.setHits({});
+        m_playlists.setPlaylists({});
+        m_playlistTracks.setTracks({});
         m_tracks.setTracks({});
         m_visited.clear();
         QFile::remove(snapshotPath());
@@ -91,6 +93,7 @@ void Library::connectionChanged()
             m_artists.setArtists(parseArtists(artists->readAll()));
     });
     refreshRecentlyPlayed();
+    loadPlaylists();
 }
 
 void Library::refreshRecentlyPlayed()
@@ -134,6 +137,8 @@ void Library::search()
     const QString text = m_query.trimmed();
     if (text.isEmpty()) {
         m_results.setHits({});
+        m_playlists.setPlaylists({});
+        m_playlistTracks.setTracks({});
         return;
     }
     QNetworkReply *reply = get(QString("/hubs/search?query=%1&limit=10&sectionId=%2")
@@ -152,13 +157,13 @@ void Library::playResult(int row)
         emit playRequested({m_results.hits()[row].track}, 0, false);
 }
 
-QNetworkReply *Library::get(const QString &pathAndQuery)
+QNetworkReply *Library::send(const QByteArray &verb, const QString &pathAndQuery)
 {
     QNetworkRequest r(QUrl(m_session.serverUrl().toString(QUrl::StripTrailingSlash) + pathAndQuery));
     r.setRawHeader("Accept", "application/json");
     r.setRawHeader("X-Plex-Token", m_session.serverToken().toUtf8());
     r.setTransferTimeout(20000);
-    return m_net.get(r);
+    return m_net.sendCustomRequest(r, verb);
 }
 
 void Library::setSort(int sort)
@@ -227,4 +232,110 @@ QUrl Library::art(const QString &thumb, int pixels) const
     url.setPath("/photo/:/transcode");
     url.setQuery(q);
     return url;
+}
+
+// --- playlists -------------------------------------------------------------------
+
+void Library::loadPlaylists()
+{
+    QNetworkReply *reply = get("/playlists?playlistType=audio");
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::NoError)
+            m_playlists.setPlaylists(parsePlaylists(reply->readAll()));
+    });
+}
+
+void Library::openPlaylist(int playlistId)
+{
+    if (playlistId != m_openPlaylist)
+        m_playlistTracks.setTracks({});
+    m_openPlaylist = playlistId;
+    QNetworkReply *reply = get(QString("/playlists/%1/items").arg(playlistId));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, playlistId] {
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::NoError && playlistId == m_openPlaylist)
+            m_playlistTracks.setTracks(parseTracks(reply->readAll()));
+    });
+}
+
+// Send one change. Afterwards the list of playlists is read again (counts and covers
+// change), and so are the open playlist's tracks if asked or if the server refused.
+void Library::change(const QByteArray &verb, const QString &path, bool reloadTracks)
+{
+    QNetworkReply *reply = send(verb, path);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, reloadTracks] {
+        reply->deleteLater();
+        loadPlaylists();
+        if ((reloadTracks || reply->error() != QNetworkReply::NoError) && m_openPlaylist)
+            openPlaylist(m_openPlaylist);
+    });
+}
+
+// How Plex names library items in a playlist request.
+QString Library::itemsUri(const QString &ids) const
+{
+    const QString uri = QString("server://%1/com.plexapp.plugins.library/library/metadata/%2")
+                            .arg(m_session.serverId(), ids);
+    return QString::fromLatin1(QUrl::toPercentEncoding(uri));
+}
+
+void Library::createPlaylist(const QString &title)
+{
+    if (title.trimmed().isEmpty())
+        return;
+    change("POST", "/playlists?type=audio&smart=0&title=" + QString::fromLatin1(QUrl::toPercentEncoding(title.trimmed()))
+                       + "&uri=" + itemsUri({}));
+}
+
+void Library::renamePlaylist(int playlistId, const QString &title)
+{
+    if (!title.trimmed().isEmpty())
+        change("PUT", QString("/playlists/%1?title=").arg(playlistId) + QString::fromLatin1(QUrl::toPercentEncoding(title.trimmed())));
+}
+
+void Library::deletePlaylist(int playlistId)
+{
+    if (playlistId == m_openPlaylist) {
+        m_openPlaylist = 0;
+        m_playlistTracks.setTracks({});
+    }
+    change("DELETE", QString("/playlists/%1").arg(playlistId));
+}
+
+void Library::addAlbumToPlaylist(int playlistId)
+{
+    if (m_openAlbum)
+        change("PUT", QString("/playlists/%1/items?uri=").arg(playlistId) + itemsUri(QString::number(m_openAlbum)),
+               playlistId == m_openPlaylist);
+}
+
+void Library::addTrackToPlaylist(int playlistId, int row)
+{
+    if (row >= 0 && row < m_tracks.tracks().size())
+        change("PUT", QString("/playlists/%1/items?uri=").arg(playlistId) + itemsUri(QString::number(m_tracks.tracks()[row].id)),
+               playlistId == m_openPlaylist);
+}
+
+void Library::removeFromPlaylist(int row)
+{
+    if (row < 0 || row >= m_playlistTracks.tracks().size())
+        return;
+    const int item = m_playlistTracks.tracks()[row].itemId;
+    m_playlistTracks.remove(row);
+    change("DELETE", QString("/playlists/%1/items/%2").arg(m_openPlaylist).arg(item));
+}
+
+void Library::movePlaylistItem(int from, int to)
+{
+    const auto &tracks = m_playlistTracks.tracks();
+    if (from == to || from < 0 || to < 0 || from >= tracks.size() || to >= tracks.size())
+        return;
+    const int item = tracks[from].itemId;
+    m_playlistTracks.move(from, to);
+    // The server wants the entry it now follows; none means the top.
+    QString path = QString("/playlists/%1/items/%2/move").arg(m_openPlaylist).arg(item);
+    if (to > 0)
+        path += QString("?after=%1").arg(m_playlistTracks.tracks()[to - 1].itemId);
+    change("PUT", path);
 }

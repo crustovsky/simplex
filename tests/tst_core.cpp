@@ -137,6 +137,37 @@ private slots:
         QCOMPARE(model.at(0).id, 1);
     }
 
+    void playlists()
+    {
+        const auto lists = parsePlaylists(fixture("playlists.json"));
+        QCOMPARE(lists.size(), 2);
+        QCOMPARE(lists[0].id, 15491);
+        QCOMPARE(lists[0].title, "Simplex API check 2");
+        QCOMPARE(lists[0].count, 11);
+        QVERIFY(lists[0].thumb.startsWith("/playlists/15491/composite/"));
+        QVERIFY(lists[1].thumb.isEmpty()); // an empty playlist has no cover
+
+        const auto items = parseTracks(fixture("playlist_items.json"));
+        QCOMPARE(items.size(), 3);
+        QCOMPARE(items[0].itemId, 8630);
+        QCOMPARE(items[0].title, "Cauldron");
+    }
+
+    void tracksModelEdits()
+    {
+        const auto t = [](int id) { return Track{id, "T", "A", "B", 1, 1, 1, 1000, "/p", {}, id * 10}; };
+        TracksModel model;
+        model.setTracks({t(1), t(2), t(3), t(4)});
+        model.move(0, 2); // 2 3 1 4
+        model.move(3, 0); // 4 2 3 1
+        model.remove(1);  // 4 3 1
+        QList<int> ids;
+        for (const Track &track : model.tracks())
+            ids.append(track.id);
+        QCOMPARE(ids, QList<int>({4, 3, 1}));
+        QCOMPARE(model.tracks()[0].itemId, 40);
+    }
+
     void durations()
     {
         QCOMPARE(formatDuration(261986), "4:22");

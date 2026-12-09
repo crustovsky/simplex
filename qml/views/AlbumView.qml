@@ -57,6 +57,13 @@ Item {
                 Button { text: qsTr("Shuffle"); onClicked: Library.playAlbum(true) }
                 Button { text: qsTr("Play next"); onClicked: Library.queueAlbum(true) }
                 Button { text: qsTr("Add to queue"); onClicked: Library.queueAlbum(false) }
+                Button {
+                    text: qsTr("Add to playlist")
+                    onClicked: {
+                        playlistMenu.row = -1 // the whole album
+                        playlistMenu.popup()
+                    }
+                }
             }
         }
 
@@ -104,12 +111,40 @@ Item {
             TapHandler { onTapped: Library.playTrack(row.index) }
             TapHandler {
                 acceptedButtons: Qt.RightButton
-                onTapped: trackMenu.popup()
+                onTapped: {
+                    trackMenu.row = row.index
+                    trackMenu.popup()
+                }
             }
-            Menu {
-                id: trackMenu
-                MenuItem { text: qsTr("Play next"); onTriggered: Library.queueTrack(row.index, true) }
-                MenuItem { text: qsTr("Add to queue"); onTriggered: Library.queueTrack(row.index, false) }
+        }
+    }
+
+    // One menu for all rows, told which row it was opened on.
+    Menu {
+        id: trackMenu
+        property int row: -1
+        MenuItem { text: qsTr("Play next"); onTriggered: Library.queueTrack(trackMenu.row, true) }
+        MenuItem { text: qsTr("Add to queue"); onTriggered: Library.queueTrack(trackMenu.row, false) }
+        MenuItem {
+            text: qsTr("Add to playlist…")
+            onTriggered: {
+                playlistMenu.row = trackMenu.row
+                playlistMenu.popup()
+            }
+        }
+    }
+    Menu {
+        id: playlistMenu
+        property int row: -1 // a track row, or -1 for the whole album
+        title: qsTr("Add to playlist")
+        Repeater {
+            model: Library.playlists
+            MenuItem {
+                required property int playlistId
+                required property string title
+                text: title
+                onTriggered: playlistMenu.row < 0 ? Library.addAlbumToPlaylist(playlistId)
+                                                  : Library.addTrackToPlaylist(playlistId, playlistMenu.row)
             }
         }
     }

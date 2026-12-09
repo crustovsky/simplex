@@ -17,6 +17,8 @@ public:
     QHash<int, QByteArray> roleNames() const override;
 
     void setTracks(const QList<Track> &tracks);
+    void remove(int row);
+    void move(int from, int to); // to is the row it ends up at
     const QList<Track> &tracks() const { return m_tracks; }
 
 private:

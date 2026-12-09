@@ -1,0 +1,37 @@
+{
+ "MediaContainer": {
+  "size": 2,
+  "totalSize": 2,
+  "offset": 0,
+  "Metadata": [
+   {
+    "ratingKey": "15491",
+    "key": "/playlists/15491/items",
+    "guid": "duplex://playlist/15491",
+    "type": "playlist",
+    "title": "Simplex API check 2",
+    "summary": "",
+    "smart": false,
+    "playlistType": "audio",
+    "composite": "/playlists/15491/composite/1796850208",
+    "duration": 5009461,
+    "leafCount": 11,
+    "addedAt": 1796850208,
+    "updatedAt": 1796850208
+   },
+   {
+    "ratingKey": "15000",
+    "key": "/playlists/15000/items",
+    "type": "playlist",
+    "title": "Empty one",
+    "summary": "",
+    "smart": false,
+    "playlistType": "audio",
+    "duration": 0,
+    "leafCount": 0,
+    "addedAt": 1,
+    "updatedAt": 1
+   }
+  ]
+ }
+}

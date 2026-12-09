@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AlbumsModel.h"
+#include "PlaylistsModel.h"
 #include "ArtistsModel.h"
 #include "SearchModel.h"
 #include "TracksModel.h"
@@ -33,6 +34,8 @@ class Library : public QObject
     Q_PROPERTY(QAbstractItemModel *recentlyAdded READ recentlyAdded CONSTANT)
     Q_PROPERTY(QAbstractItemModel *recentlyPlayed READ recentlyPlayed CONSTANT)
     Q_PROPERTY(QAbstractItemModel *results READ results CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *playlists READ playlists CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *playlistTracks READ playlistTracks CONSTANT)
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
     Q_PROPERTY(int sort READ sort WRITE setSort NOTIFY sortChanged)
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
@@ -49,6 +52,8 @@ public:
     QAbstractItemModel *recentlyAdded() { return &m_recentlyAdded; }
     QAbstractItemModel *recentlyPlayed() { return &m_recentlyPlayed; }
     QAbstractItemModel *results() { return &m_results; }
+    QAbstractItemModel *playlists() { return &m_playlists; }
+    QAbstractItemModel *playlistTracks() { return &m_playlistTracks; }
     QString query() const { return m_query; }
     void setQuery(const QString &text); // searches after a short pause in typing
     const TracksModel &trackList() const { return m_tracks; }
@@ -58,13 +63,26 @@ public:
     void setFilter(const QString &text);
     int discCount() const;
 
-    // A GET on the server with the token header. The caller owns the reply.
-    QNetworkReply *get(const QString &pathAndQuery);
+    // A request to the server with the token header. The caller owns the reply.
+    QNetworkReply *get(const QString &pathAndQuery) { return send("GET", pathAndQuery); }
+    QNetworkReply *send(const QByteArray &verb, const QString &pathAndQuery);
 
     Q_INVOKABLE void openAlbum(int albumId);
     Q_INVOKABLE void openArtist(int artistId); // fills artistAlbums, from what is already loaded
     Q_INVOKABLE void playResult(int row);       // a track among the search results
     void refreshRecentlyPlayed();
+
+    // Playlists live on the server. Edits show at once and are then sent; if the
+    // server refuses one, the list is read again.
+    Q_INVOKABLE void openPlaylist(int playlistId);
+    Q_INVOKABLE void createPlaylist(const QString &title);
+    Q_INVOKABLE void renamePlaylist(int playlistId, const QString &title);
+    Q_INVOKABLE void deletePlaylist(int playlistId);
+    Q_INVOKABLE void addAlbumToPlaylist(int playlistId);          // the open album
+    Q_INVOKABLE void addTrackToPlaylist(int playlistId, int row); // a track of the open album
+    Q_INVOKABLE void removeFromPlaylist(int row);                 // of the open playlist
+    Q_INVOKABLE void movePlaylistItem(int from, int to);
+    Q_INVOKABLE void playPlaylist(int row, bool shuffle) { emit playRequested(m_playlistTracks.tracks(), row, shuffle); }
     // Play the open album from this row of its tracklist.
     Q_INVOKABLE void playTrack(int row) { emit playRequested(m_tracks.tracks(), row, false); }
     Q_INVOKABLE void playAlbum(bool shuffle) { emit playRequested(m_tracks.tracks(), 0, shuffle); }
@@ -86,6 +104,9 @@ private:
     void connectionChanged();
     void setAllAlbums(const QByteArray &json);
     void search();
+    void loadPlaylists();
+    void change(const QByteArray &verb, const QString &path, bool reloadTracks = false);
+    QString itemsUri(const QString &ids) const;
     QString snapshotPath() const;
 
     PlexSession &m_session;
@@ -98,6 +119,9 @@ private:
     AlbumsModel m_recentlyAdded;
     AlbumsModel m_recentlyPlayed;
     SearchModel m_results;
+    PlaylistsModel m_playlists;
+    TracksModel m_playlistTracks;
+    int m_openPlaylist = 0;
     QString m_query;
     QTimer m_searchTimer;
     QPointer<QNetworkReply> m_searchReply;
