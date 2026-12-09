@@ -5,14 +5,14 @@ import Simplex
 
 ApplicationWindow {
     id: window
-    width: 380
-    height: 640
+    width: 340
+    height: 580
     // Compact: one fixed size, like a small player. A window that cannot be resized is
     // floated by tiling window managers. Otherwise it is an ordinary resizable window.
-    minimumWidth: Theme.compact ? 380 : 320
-    minimumHeight: Theme.compact ? 640 : 480
-    maximumWidth: Theme.compact ? 380 : 16777215
-    maximumHeight: Theme.compact ? 640 : 16777215
+    minimumWidth: Theme.compact ? 340 : 320
+    minimumHeight: Theme.compact ? 580 : 480
+    maximumWidth: Theme.compact ? 340 : 16777215
+    maximumHeight: Theme.compact ? 580 : 16777215
     visible: true
     title: "Simplex"
     color: Theme.window
@@ -45,9 +45,11 @@ ApplicationWindow {
 
     StackView {
         id: stack
+        objectName: "stack"
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: bar.top }
         visible: window.signedIn
         initialItem: LibraryView {
+            objectName: "library"
             onAlbumPicked: (albumId, title, artist, year, thumb) => window.showAlbum(albumId, title, artist, year, thumb)
             onArtistPicked: (artistId, name) => {
                 Library.openArtist(artistId)

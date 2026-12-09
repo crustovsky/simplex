@@ -6,6 +6,7 @@ import Simplex
 // The expanded player: large art and the controls, or the queue in place of the art.
 Item {
     id: root
+    objectName: "nowPlaying"
     signal closeRequested()
     property bool showQueue: false
 
@@ -148,20 +149,17 @@ Item {
             }
         }
 
-        Label {
+        // Long titles scroll instead of being cut off.
+        Marquee {
             Layout.fillWidth: true
             text: Playback.failed ? qsTr("Could not play. Press play to try again.") : Playback.title
             color: Theme.text
             font.pixelSize: 20
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
         }
-        Label {
+        Marquee {
             Layout.fillWidth: true
             text: Playback.artist + (Playback.album ? " · " + Playback.album : "")
             color: Theme.subtext
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
         }
 
         SeekBar {

@@ -25,7 +25,72 @@
 #include <QStandardPaths>
 #include <QSurfaceFormat>
 #include <clocale>
+#include <functional>
 #include <cstdlib>
+
+// Developer aid: SIMPLEX_SCREENSHOT=<folder> walks through the screens, saves each as an
+// image and exits. Used to review layouts. Run it without QT_QPA_PLATFORM=offscreen to
+// get what the GPU really renders.
+static void captureScreens(const QString &folder, QQmlApplicationEngine &engine, Library &library, Theme &theme)
+{
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
+    if (!window)
+        return;
+    const auto child = [window](const char *name) { return window->findChild<QObject *>(name); };
+    const auto first = [](QAbstractItemModel *model, const char *role) {
+        return model->index(0, 0).data(model->roleNames().key(role));
+    };
+    const auto tab = [=](int index) { return [=] { child("tabs")->setProperty("currentIndex", index); }; };
+    const auto back = [=] { QMetaObject::invokeMethod(child("stack"), "pop"); };
+    const auto album = [=, &library] {
+        QAbstractItemModel *m = library.albums();
+        QMetaObject::invokeMethod(window, "showAlbum", Q_ARG(QVariant, first(m, "albumId")),
+                                  Q_ARG(QVariant, first(m, "title")), Q_ARG(QVariant, first(m, "artist")),
+                                  Q_ARG(QVariant, first(m, "year")), Q_ARG(QVariant, first(m, "thumb")));
+    };
+    const int mode = theme.mode();
+
+    struct Step { QString name; std::function<void()> before; };
+    auto *steps = new QList<Step>{
+        {"home", [] {}},
+        {"albums", tab(1)},
+        {"artists", tab(2)},
+        {"playlists", tab(3)},
+        {"search", [=, &library] { tab(4)(); library.setQuery("live"); }},
+        {"album", album},
+        {"artist", [=, &library] {
+             back();
+             QAbstractItemModel *m = library.artists();
+             QMetaObject::invokeMethod(child("library"), "artistPicked", Q_ARG(int, first(m, "artistId").toInt()),
+                                       Q_ARG(QString, first(m, "title").toString()));
+         }},
+        {"playlist", [=, &library] {
+             back();
+             QAbstractItemModel *m = library.playlists();
+             QMetaObject::invokeMethod(child("library"), "playlistPicked", Q_ARG(int, first(m, "playlistId").toInt()),
+                                       Q_ARG(QString, first(m, "title").toString()));
+         }},
+        {"nowplaying", [=] { back(); tab(0)(); window->setProperty("queueOpen", true); }},
+        {"queue", [=] { child("nowPlaying")->setProperty("showQueue", true); }},
+        {"light-queue", [&theme] { theme.setMode(2); }},
+        {"light-nowplaying", [=] { child("nowPlaying")->setProperty("showQueue", false); }},
+        {"light-home", [=] { window->setProperty("queueOpen", false); }},
+        {"light-album", album},
+    };
+    auto *timer = new QTimer(window);
+    timer->setInterval(1800);
+    auto *next = new int(-1);
+    QObject::connect(timer, &QTimer::timeout, window, [=, &theme] {
+        if (*next >= 0)
+            window->grabWindow().save(folder + "/" + steps->at(*next).name + ".png");
+        if (++*next == steps->size()) {
+            theme.setMode(mode);  // as the user had it
+            std::_Exit(0);        // not a real session: leave the saved queue alone
+        }
+        steps->at(*next).before();
+    });
+    QTimer::singleShot(3500, timer, [timer] { timer->start(); });
+}
 
 int main(int argc, char *argv[])
 {
@@ -135,31 +200,7 @@ int main(int argc, char *argv[])
     }
     session.start();
 
-    // Developer aid: SIMPLEX_SCREENSHOT=<folder> saves the library, an album page and Now
-    // Playing as images after a few seconds and quits. Used to review the look.
-    if (const QString shots = qEnvironmentVariable("SIMPLEX_SCREENSHOT"); !shots.isEmpty()) {
-        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
-        QTimer::singleShot(5000, &app, [=, &library] {
-            window->grabWindow().save(shots + "/library.png");
-            // The first album's page, then Now Playing.
-            QAbstractItemModel *albums = library.albums();
-            const QModelIndex first = albums->index(0, 0);
-            const QHash<int, QByteArray> roles = albums->roleNames();
-            const auto value = [&](const char *name) { return first.data(roles.key(name)); };
-            if (first.isValid()) {
-                QMetaObject::invokeMethod(window, "showAlbum", Q_ARG(QVariant, value("albumId")),
-                                          Q_ARG(QVariant, value("title")), Q_ARG(QVariant, value("artist")),
-                                          Q_ARG(QVariant, value("year")), Q_ARG(QVariant, value("thumb")));
-            }
-            QTimer::singleShot(2500, window, [=] {
-                window->grabWindow().save(shots + "/album.png");
-                window->setProperty("queueOpen", true);
-                QTimer::singleShot(1500, window, [=] {
-                    window->grabWindow().save(shots + "/nowplaying.png");
-                    std::_Exit(0); // not a real session: leave the saved queue alone
-                });
-            });
-        });
-    }
+    if (const QString shots = qEnvironmentVariable("SIMPLEX_SCREENSHOT"); !shots.isEmpty())
+        captureScreens(shots, engine, library, theme);
     return app.exec();
 }
