@@ -53,7 +53,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.bottomMargin: 10
                 spacing: 6
-                Button { text: qsTr("Play"); onClicked: Library.playAlbum(false) }
+                Button { text: qsTr("Play"); highlighted: true; onClicked: Library.playAlbum(false) }
                 Button { text: qsTr("Shuffle"); onClicked: Library.playAlbum(true) }
                 Button { text: qsTr("Play next"); onClicked: Library.queueAlbum(true) }
                 Button { text: qsTr("Add to queue"); onClicked: Library.queueAlbum(false) }

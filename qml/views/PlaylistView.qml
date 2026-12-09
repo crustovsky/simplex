@@ -34,7 +34,7 @@ Item {
         Flow {
             Layout.fillWidth: true
             spacing: 6
-            Button { text: qsTr("Play"); enabled: list.count > 0; onClicked: Library.playPlaylist(0, false) }
+            Button { text: qsTr("Play"); highlighted: true; enabled: list.count > 0; onClicked: Library.playPlaylist(0, false) }
             Button { text: qsTr("Shuffle"); enabled: list.count > 0; onClicked: Library.playPlaylist(0, true) }
             Button {
                 text: qsTr("Delete playlist")

@@ -19,7 +19,8 @@ Item {
             TabBar {
                 id: tabs
                 Layout.fillWidth: true
-                font.pixelSize: 12
+                font.pixelSize: 13
+                background: null
                 TabButton { text: qsTr("Home") }
                 TabButton { text: qsTr("Albums") }
                 TabButton { text: qsTr("Artists") }
@@ -60,6 +61,12 @@ Item {
                                 onTriggered: Theme.mode = index
                             }
                         }
+                    }
+                    MenuItem {
+                        text: qsTr("Compact window")
+                        checkable: true
+                        checked: Theme.compact
+                        onTriggered: Theme.compact = checked
                     }
                     MenuSeparator {}
                     MenuItem { text: qsTr("Sign out"); onTriggered: Session.signOut() }

@@ -12,8 +12,14 @@ Item {
         width: Math.min(parent.width - 48, 320)
         spacing: 14
 
+        Image {
+            Layout.alignment: Qt.AlignHCenter
+            source: "qrc:/simplex.svg"
+            sourceSize: Qt.size(72, 72)
+        }
         Label {
             Layout.alignment: Qt.AlignHCenter
+            Layout.bottomMargin: 10
             text: "Simplex"
             color: Theme.text
             font.pixelSize: 28
@@ -23,6 +29,7 @@ Item {
         Button {
             Layout.fillWidth: true
             visible: Session.state === Session.SignedOut && !root.manual
+            highlighted: true
             text: qsTr("Sign in with Plex")
             onClicked: Session.signIn()
         }
@@ -54,6 +61,7 @@ Item {
             id: connectButton
             Layout.fillWidth: true
             visible: address.visible
+            highlighted: true
             text: qsTr("Connect")
             onClicked: Session.connectManually(address.text, token.text)
         }
