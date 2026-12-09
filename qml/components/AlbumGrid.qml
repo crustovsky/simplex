@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import Simplex
 
 // A grid of album covers with title and artist underneath.
 GridView {
@@ -35,14 +36,14 @@ GridView {
         Label {
             anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 4 }
             text: cell.title
-            color: "white"
+            color: Theme.text
             elide: Text.ElideRight
             font.pixelSize: 12
         }
         Label {
             anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 20 }
             text: grid.showArtist ? cell.artist : (cell.year > 0 ? cell.year : "")
-            color: "#a0a0a0"
+            color: Theme.subtext
             elide: Text.ElideRight
             font.pixelSize: 11
         }

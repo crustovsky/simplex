@@ -66,7 +66,7 @@ Item {
                     id: content
                     width: row.width
                     height: row.height
-                    color: grip.pressed ? "#2a2a2a" : "transparent"
+                    color: grip.pressed ? Theme.pressed : "transparent"
                     Drag.active: grip.pressed
                     Drag.source: row
                     Drag.hotSpot.y: height / 2
@@ -82,7 +82,7 @@ Item {
                             Layout.preferredWidth: 28
                             Layout.fillHeight: true
                             text: "≡"
-                            color: "#808080"
+                            color: Theme.faint
                             font.pixelSize: 18
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
@@ -100,13 +100,13 @@ Item {
                             Label {
                                 Layout.fillWidth: true
                                 text: row.title
-                                color: row.trackId === Playback.trackId ? "#8ab4f8" : "white"
+                                color: row.trackId === Playback.trackId ? Theme.accent : Theme.text
                                 elide: Text.ElideRight
                             }
                             Label {
                                 Layout.fillWidth: true
                                 text: row.artist
-                                color: "#808080"
+                                color: Theme.faint
                                 font.pixelSize: 11
                                 elide: Text.ElideRight
                             }
@@ -114,7 +114,7 @@ Item {
                         }
                         Label {
                             text: row.duration
-                            color: "#808080"
+                            color: Theme.faint
                         }
                         ToolButton {
                             text: "✕"

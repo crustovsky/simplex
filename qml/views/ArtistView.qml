@@ -26,7 +26,7 @@ Item {
         Label {
             Layout.fillWidth: true
             text: root.name
-            color: "white"
+            color: Theme.text
             font.pixelSize: 22
             elide: Text.ElideRight
         }

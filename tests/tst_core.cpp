@@ -1,4 +1,5 @@
 #include "AlbumsModel.h"
+#include "ArtColors.h"
 #include "DuplexParse.h"
 #include "PlexParse.h"
 #include "QueueModel.h"
@@ -166,6 +167,38 @@ private slots:
             ids.append(track.id);
         QCOMPARE(ids, QList<int>({4, 3, 1}));
         QCOMPARE(model.tracks()[0].itemId, 40);
+    }
+
+    void coverColors()
+    {
+        // Mostly dark blue with a patch of orange.
+        QImage cover(16, 16, QImage::Format_RGB32);
+        cover.fill(QColor(20, 30, 90));
+        for (int y = 0; y < 5; ++y)
+            for (int x = 0; x < 5; ++x)
+                cover.setPixelColor(x, y, QColor(240, 130, 20));
+        const ArtPalette p = pickColors(cover);
+        QVERIFY(p.dominant.blue() > p.dominant.red());
+        QVERIFY(p.accent.isValid());
+        const int hue = p.accent.hslHue();
+        QVERIFY2((hue > 200 && hue < 260) || (hue > 15 && hue < 45), qPrintable(QString::number(hue)));
+
+        QImage grey(16, 16, QImage::Format_RGB32);
+        grey.fill(QColor(90, 90, 90));
+        QVERIFY(!pickColors(grey).accent.isValid()); // nothing vivid to take
+        QVERIFY(!pickColors(QImage()).dominant.isValid());
+    }
+
+    void themeColorsStayReadable()
+    {
+        const QColor neon(255, 255, 0), nearBlack(5, 0, 10);
+        for (const QColor &c : {neon, nearBlack, QColor(200, 30, 30)}) {
+            QVERIFY(themeBackground(c, true).lightnessF() < 0.15);
+            QVERIFY(themeBackground(c, false).lightnessF() > 0.88);
+            QVERIFY(themeAccent(c, true).lightnessF() >= 0.6);  // bright on dark
+            QVERIFY(themeAccent(c, false).lightnessF() <= 0.45); // dark on light
+        }
+        QVERIFY(themeAccent({}, true).isValid()); // a neutral accent without a cover
     }
 
     void durations()

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import Simplex
 
 // One row of album covers that scrolls sideways, with a heading.
 Column {
@@ -12,7 +13,7 @@ Column {
 
     Label {
         text: root.heading
-        color: "white"
+        color: Theme.text
         font.pixelSize: 15
     }
     ListView {
@@ -42,14 +43,14 @@ Column {
             Label {
                 anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 4 }
                 text: cell.title
-                color: "white"
+                color: Theme.text
                 elide: Text.ElideRight
                 font.pixelSize: 12
             }
             Label {
                 anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 20 }
                 text: cell.artist
-                color: "#a0a0a0"
+                color: Theme.subtext
                 elide: Text.ElideRight
                 font.pixelSize: 11
             }

@@ -11,7 +11,30 @@ ApplicationWindow {
     minimumHeight: 480
     visible: true
     title: "Simplex"
-    color: "#141414"
+    color: Theme.window
+
+    // Every control of the Basic style takes its colours from here.
+    palette {
+        window: Theme.window
+        windowText: Theme.text
+        base: Theme.field
+        text: Theme.text
+        button: Theme.field
+        buttonText: Theme.text
+        brightText: Theme.subtext
+        placeholderText: Theme.faint
+        highlight: Theme.accent
+        highlightedText: Theme.onAccent
+        mid: Theme.pressed
+        midlight: Theme.field
+        dark: Theme.surface
+        light: Theme.text
+    }
+
+    Backdrop {
+        anchors.fill: parent
+        thumb: Playback.thumb
+    }
 
     // The library shows as soon as a server is remembered, also while still connecting.
     readonly property bool signedIn: Session.state === Session.Connected
@@ -54,13 +77,14 @@ ApplicationWindow {
         }
     }
 
-    // Tapping the bar opens the queue over the library; tapping again closes it.
+    // Tapping the bar opens Now Playing over the library; tapping again closes it.
     property bool queueOpen: false
-    QueueView {
+    NowPlayingView {
         anchors { left: parent.left; right: parent.right }
-        height: stack.height
-        y: window.queueOpen && bar.visible ? 0 : stack.height
-        visible: y < stack.height
+        height: window.height
+        z: 2 // over the player bar too: this view has the controls itself
+        y: window.queueOpen && Playback.active ? 0 : window.height
+        visible: y < window.height
         Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         onCloseRequested: window.queueOpen = false
     }

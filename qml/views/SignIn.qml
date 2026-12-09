@@ -15,7 +15,7 @@ Item {
         Label {
             Layout.alignment: Qt.AlignHCenter
             text: "Simplex"
-            color: "white"
+            color: Theme.text
             font.pixelSize: 28
         }
 
@@ -30,7 +30,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             visible: Session.state === Session.SignedOut
             text: root.manual ? qsTr("Back to sign-in") : qsTr("Enter server address and token")
-            color: "#8ab4f8"
+            color: Theme.accent
             font.underline: true
             TapHandler { onTapped: root.manual = !root.manual }
             HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -63,7 +63,7 @@ Item {
             Layout.fillWidth: true
             visible: Session.state === Session.WaitingForSignIn
             text: qsTr("Finish signing in in your browser. If it did not open, use this link:")
-            color: "#a0a0a0"
+            color: Theme.subtext
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
         }
@@ -71,7 +71,7 @@ Item {
             Layout.fillWidth: true
             visible: Session.state === Session.WaitingForSignIn
             text: Session.authUrl
-            color: "#8ab4f8"
+            color: Theme.accent
             readOnly: true
             selectByMouse: true
             wrapMode: TextEdit.WrapAnywhere
@@ -88,7 +88,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             visible: Session.state === Session.Connecting
             text: qsTr("Connecting…")
-            color: "#a0a0a0"
+            color: Theme.subtext
         }
 
         // Several servers on the account.
@@ -96,7 +96,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             visible: Session.state === Session.ChoosingServer
             text: qsTr("Choose a server")
-            color: "#a0a0a0"
+            color: Theme.subtext
         }
         Repeater {
             model: Session.state === Session.ChoosingServer ? Session.serverNames : []
@@ -113,7 +113,7 @@ Item {
             Layout.fillWidth: true
             visible: text.length > 0
             text: Session.error
-            color: "#f28b82"
+            color: Theme.danger
             wrapMode: Text.WrapAnywhere
             horizontalAlignment: Text.AlignHCenter
         }

@@ -20,9 +20,10 @@ add_library(simplexcore STATIC
     src/models/PlaylistsModel.h
     src/models/QueueModel.cpp src/models/QueueModel.h
     src/models/TracksModel.cpp src/models/TracksModel.h
+    src/util/ArtColors.cpp src/util/ArtColors.h
     src/util/Settings.cpp src/util/Settings.h)
 target_include_directories(simplexcore PUBLIC src/api src/models src/util)
-target_link_libraries(simplexcore PUBLIC Qt6::Core)
+target_link_libraries(simplexcore PUBLIC Qt6::Core Qt6::Gui)
 
 qt_add_executable(simplex src/main.cpp)
 qt_add_qml_module(simplex
@@ -32,13 +33,15 @@ qt_add_qml_module(simplex
         qml/Main.qml
         qml/components/AlbumGrid.qml
         qml/components/AlbumRow.qml
+        qml/components/Backdrop.qml
         qml/components/Cover.qml
         qml/components/PlayerBar.qml
+        qml/components/SeekBar.qml
         qml/views/AlbumView.qml
         qml/views/ArtistView.qml
         qml/views/LibraryView.qml
         qml/views/PlaylistView.qml
-        qml/views/QueueView.qml
+        qml/views/NowPlayingView.qml
         qml/views/SignIn.qml
     SOURCES
         src/api/ArtNetwork.cpp src/api/ArtNetwork.h
@@ -46,7 +49,8 @@ qt_add_qml_module(simplex
         src/api/PlexSession.cpp src/api/PlexSession.h
         src/player/MpvPlayer.cpp src/player/MpvPlayer.h
         src/player/Playback.cpp src/player/Playback.h
-        src/player/Player.h)
+        src/player/Player.h
+        src/util/Theme.cpp src/util/Theme.h)
 target_compile_definitions(simplex PRIVATE SIMPLEX_VERSION="${PROJECT_VERSION}")
 target_include_directories(simplex PRIVATE src/player)
 target_link_libraries(simplex PRIVATE simplexcore PkgConfig::MPV

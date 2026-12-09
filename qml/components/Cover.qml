@@ -5,7 +5,7 @@ import Simplex
 Rectangle {
     id: root
     property string thumb
-    color: "#262626"
+    color: Theme.field
     radius: 4
 
     Image {
