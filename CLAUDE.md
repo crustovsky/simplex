@@ -56,7 +56,7 @@ Keep C++ for logic and data; QML for layout and animation only. No business logi
 ## Server (Duplex)
 
 - Talks to Duplex over its Plex-compatible HTTP API with `X-Plex-Token` and `Accept: application/json`.
-- Sign-in and server discovery go through plex.tv, see the next section. There is no manual URL and token entry: Duplex only accepts tokens its ghost PMS vouches for, and its addresses are `plex.direct` HTTPS URLs that plex.tv hands out.
+- Sign-in and server discovery go through plex.tv, see the next section. Duplex only accepts tokens its ghost PMS vouches for, and it serves HTTPS with a `plex.direct` certificate, so its address must be a `plex.direct` URL (plex.tv hands those out). Manual URL and token entry exists only as the fallback.
 - **Before using an endpoint, check what Duplex actually implements** in crustovsky/duplex. Do not guess Plex behaviour. If the client needs something Duplex lacks, add it to Duplex in a separate, small change.
 - Tidal-backed items come through Duplex like any other item. The client treats them the same. A small source badge is optional: Duplex does not send the source yet, so it needs a `source` field added to its album and track responses. Do it only if that stays a small change.
 - **Plex compatibility is a default, not a requirement.** Prefer standard Plex endpoints and fields, so Simplex also works against a stock Plex Media Server and Duplex stays usable from Plexamp. The moment that goes against "less is more" or "right tool for the job", the principles win: add what is needed to Duplex and note in the commit message that it breaks compatibility.
@@ -68,19 +68,18 @@ Keep C++ for logic and data; QML for layout and animation only. No business logi
 Built and proven before anything else: a token Duplex accepts and a working connection are the foundation for every other feature. The same flow works against a stock Plex Media Server.
 
 1. **Client identity.** Generate a UUID once and store it as `X-Plex-Client-Identifier`. Send it with `X-Plex-Product: Simplex`, `X-Plex-Version`, `X-Plex-Platform` and `Accept: application/json` on every plex.tv and server request.
-2. **Sign-in screen, the TV way.** Before building it, check developer.plex.tv for the currently recommended auth flow (Plex has been adding JWT tokens in 2026); use whichever works, the PIN flow below is the known-good baseline. One screen, three ways in, in this order of prominence:
-   - **Link code (primary):** `POST https://plex.tv/api/v2/pins` (not strong) returns an `id` and a short `code`. Show the code large with "Go to plex.tv/link and enter this code", like Plex's TV apps.
-   - **QR code:** a second, strong PIN (`?strong=true`); the QR encodes `https://app.plex.tv/auth#?clientID=<identifier>&code=<code>&context[device][product]=Simplex`, so scanning it on a phone signs in without typing. Generate the QR in C++ with Nayuki's QR Code generator (single vendored `.cpp`/`.hpp`, MIT); this dependency is approved.
-   - **Open in browser:** a small link that opens the same URL as the QR with `QDesktopServices::openUrl`.
+2. **Sign-in: one button, one fallback.** Before building it, check developer.plex.tv for the currently recommended auth flow (Plex has been adding JWT tokens in 2026); use whichever works, the PIN flow below is the known-good baseline.
+   - **Sign in with Plex (primary):** `POST https://plex.tv/api/v2/pins?strong=true` returns an `id` and a `code`. Open `https://app.plex.tv/auth#?clientID=<identifier>&code=<code>&context[device][product]=Simplex` with `QDesktopServices::openUrl`, and show the same link as selectable text in case no browser opens. Poll `GET https://plex.tv/api/v2/pins/<id>` every 2 s until it carries an `authToken`. When the PIN expires, create a new one on the next click. Cancel button; never block the UI. Back off on errors, plex.tv rate-limits PIN creation.
+   - **Manual entry (the one fallback):** a small "enter server address and token" link under the button, taking a `plex.direct` URL and a Plex token. It skips steps 3 and 5 and is the way in when plex.tv is down or changes its sign-in.
 
-   Poll both PINs with `GET https://plex.tv/api/v2/pins/<id>` every 2 s; the first one with an `authToken` wins and the other is dropped. When a PIN expires, create a new one and refresh the code and QR in place. Cancel button; never block the UI. Back off on errors, plex.tv rate-limits PIN creation.
-3. **Discover servers.** `GET https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1` with the account token. Keep resources whose `provides` includes `server`. One server: pick it silently. Several: a simple picker, remembered.
+   No link code, no QR code, no QR library.
+3. **Discover servers.** `GET https://plex.tv/api/v2/resources?includeHttps=1` with the account token. Do not ask for relay connections: Duplex keeps Plex Relay off, and a relay would tunnel to its ghost PMS, which has no library. Keep resources whose `provides` includes `server`. One server: pick it silently. Several: a simple picker, remembered.
 4. **Use the server's own `accessToken`** from its resource for every server request, not the account token.
-5. **Pick a connection.** Probe all of the server's `connections` in parallel with `GET /identity` (short timeout), check that `machineIdentifier` matches the resource's `clientIdentifier`, prefer local over remote over relay, take the first good one and remember it. On startup try the remembered one first; if it fails, run discovery again in the background.
+5. **Pick a connection.** Probe all of the server's `connections` in parallel with `GET /library/sections` and the server token (short timeout). A connection is good only if it answers 200 with a music library (a section of type `artist`). `/identity` is not enough: Duplex's ghost PMS answers it with the same machine identifier, needs no token for it, and plex.tv also lists the ghost's own address, which leads to an empty server. Take the first good connection and remember it; no local-over-remote preference. On startup try the remembered one first; if it fails, run discovery again in the background.
 6. **Errors worth a clear message:** 401 from the server (token not accepted: sign in again), no connection answers (show which addresses were tried), `plex.direct` names not resolving (DNS rebinding protection in a resolver such as AdGuard Home blocks them; say so and suggest allowing `plex.direct`).
 7. **Storage.** Account token, server token, chosen server and connection go in the settings file, readable by the user only (`0600`). No keyring dependency in phase 1. Sign-out clears all of it.
 
-Done when: a fresh install signs in through the browser, finds Duplex, connects over its `plex.direct` address on the LAN and over Tailscale, and fetches the library sections with a 200.
+Done when: a fresh install signs in through the browser, finds Duplex, connects over its `plex.direct` address on the LAN and over Tailscale, and fetches the library sections with a 200; and the manual entry reaches the same state with plex.tv unreachable.
 
 ## Audio (libmpv)
 
