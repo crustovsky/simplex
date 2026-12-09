@@ -31,3 +31,7 @@ struct Track {
 
 QList<Album> parseAlbums(const QByteArray &json);
 QList<Track> parseTracks(const QByteArray &json);
+
+// The play queue as it is saved between runs.
+QByteArray tracksToJson(const QList<Track> &tracks, int index, double position);
+QList<Track> tracksFromJson(const QByteArray &json, int *index, double *position);

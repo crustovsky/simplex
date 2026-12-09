@@ -34,7 +34,8 @@ Rectangle {
             spacing: 0
             Label {
                 Layout.fillWidth: true
-                text: Playback.buffering ? qsTr("Buffering…") : Playback.title
+                text: Playback.failed ? qsTr("Could not play. Press play to try again.")
+                                     : Playback.buffering ? qsTr("Buffering…") : Playback.title
                 color: "white"
                 elide: Text.ElideRight
             }

@@ -28,4 +28,5 @@ signals:
     void pausedChanged(bool paused);
     void bufferingChanged(bool buffering);
     void finished(); // the last track of the queue ended
+    void failed();   // the current track could not be opened or read; playback has stopped
 };

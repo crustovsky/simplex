@@ -43,6 +43,15 @@ target_include_directories(simplex PRIVATE src/player)
 target_link_libraries(simplex PRIVATE simplexcore PkgConfig::MPV
     Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2)
 
+# MPRIS is the Linux desktop's media control interface.
+if(UNIX AND NOT APPLE)
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    target_sources(simplex PRIVATE src/platform/Mpris.cpp src/platform/Mpris.h)
+    target_include_directories(simplex PRIVATE src/platform)
+    target_compile_definitions(simplex PRIVATE SIMPLEX_MPRIS)
+    target_link_libraries(simplex PRIVATE Qt6::DBus)
+endif()
+
 enable_testing()
 qt_add_executable(tst_core tests/tst_core.cpp)
 target_compile_definitions(tst_core PRIVATE FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures")
@@ -66,3 +75,11 @@ qt_add_executable(tst_playback tests/tst_playback.cpp
 target_include_directories(tst_playback PRIVATE src/player)
 target_link_libraries(tst_playback PRIVATE simplexcore PkgConfig::MPV Qt6::Qml Qt6::Test)
 add_test(NAME tst_playback COMMAND tst_playback)
+
+if(UNIX AND NOT APPLE)
+    qt_add_executable(tst_mpris tests/tst_mpris.cpp src/platform/Mpris.cpp src/platform/Mpris.h
+        src/player/Playback.cpp src/player/Playback.h src/player/Player.h)
+    target_include_directories(tst_mpris PRIVATE src/player src/platform)
+    target_link_libraries(tst_mpris PRIVATE simplexcore Qt6::DBus Qt6::Network Qt6::Qml Qt6::Test)
+    add_test(NAME tst_mpris COMMAND tst_mpris)
+endif()

@@ -40,7 +40,7 @@ src/
   main.cpp
   api/        PlexSession (plex.tv sign-in, discovery, connection probing), PlexParse (JSON into plain structs), DuplexClient (library requests, to come)
   models/     QAbstractListModel subclasses: Artists, Albums, Tracks, Search, Queue, Playlists
-  player/     Player (interface), MpvPlayer
+  player/     Player (interface), MpvPlayer, Playback (queue, timeline reports, save and restore)
   platform/   Mpris (Linux), NowPlayingMac.mm (macOS)
   util/       Settings (JSON file, user-only), ArtColors (dominant colours from cover art), small helpers
 qml/
