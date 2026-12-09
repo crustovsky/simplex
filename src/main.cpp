@@ -23,11 +23,20 @@
 #include <QQuickStyle>
 #include <QNetworkReply>
 #include <QStandardPaths>
+#include <QSurfaceFormat>
 #include <clocale>
 #include <cstdlib>
 
 int main(int argc, char *argv[])
 {
+    // Ask for 8 bits per colour channel. Left to itself, Qt on Wayland with OpenGL was
+    // given a 16-bit (5-6-5) window here, which turns every soft gradient into bands.
+    QSurfaceFormat format = QSurfaceFormat::defaultFormat();
+    format.setRedBufferSize(8);
+    format.setGreenBufferSize(8);
+    format.setBlueBufferSize(8);
+    QSurfaceFormat::setDefaultFormat(format);
+
     QGuiApplication app(argc, argv);
     app.setApplicationName("simplex");
     app.setApplicationVersion(SIMPLEX_VERSION);
