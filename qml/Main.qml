@@ -13,6 +13,15 @@ ApplicationWindow {
     minimumHeight: Theme.compact ? 580 : 480
     maximumWidth: Theme.compact ? 340 : 16777215
     maximumHeight: Theme.compact ? 580 : 16777215
+    // Leaving compact gives a roomier window at once. A tiling window manager decides
+    // floating or tiled when a window opens, so there it tiles from the next start.
+    Connections {
+        target: Theme
+        function onCompactChanged() {
+            if (!Theme.compact)
+                Qt.callLater(() => { window.width = 960; window.height = 720 })
+        }
+    }
     visible: true
     title: "Simplex"
     color: Theme.window
@@ -32,7 +41,7 @@ ApplicationWindow {
         mid: Theme.pressed
         midlight: Theme.field
         dark: Theme.surface
-        light: Theme.text
+        light: Theme.pressed // the highlighted row of a menu
     }
 
     Backdrop {
