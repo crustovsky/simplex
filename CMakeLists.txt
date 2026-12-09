@@ -37,6 +37,7 @@ qt_add_qml_module(simplex
         qml/components/AlbumRow.qml
         qml/components/Backdrop.qml
         qml/components/Cover.qml
+        qml/components/Marquee.qml
         qml/components/PlayerBar.qml
         qml/components/SeekBar.qml
         qml/views/AlbumView.qml

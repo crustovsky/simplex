@@ -6,7 +6,10 @@ T.TabButton {
     id: control
     implicitWidth: implicitContentWidth + leftPadding + rightPadding
     implicitHeight: 36
-    horizontalPadding: 4
+    horizontalPadding: 7
+    // As wide as its word. The bar would otherwise give every tab the same width, and
+    // cut the longer words short in a narrow window.
+    width: implicitWidth
 
     contentItem: Text {
         text: control.text

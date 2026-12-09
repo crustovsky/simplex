@@ -18,6 +18,7 @@ Item {
             spacing: 6
             TabBar {
                 id: tabs
+                objectName: "tabs"
                 Layout.fillWidth: true
                 font.pixelSize: 13
                 background: null
@@ -61,12 +62,6 @@ Item {
                                 onTriggered: Theme.mode = index
                             }
                         }
-                    }
-                    MenuItem {
-                        text: qsTr("Compact window")
-                        checkable: true
-                        checked: Theme.compact
-                        onTriggered: Theme.compact = checked
                     }
                     MenuSeparator {}
                     MenuItem { text: qsTr("Sign out"); onTriggered: Session.signOut() }
@@ -221,7 +216,9 @@ Item {
                                 elide: Text.ElideRight
                             }
                             Label {
-                                text: qsTr("%n track(s)", "", playlistRow.count)
+                                // Smart playlists come without a count.
+                                visible: playlistRow.count > 0
+                                text: playlistRow.count === 1 ? qsTr("1 track") : qsTr("%1 tracks").arg(playlistRow.count)
                                 color: Theme.faint
                                 font.pixelSize: 11
                             }
