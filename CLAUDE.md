@@ -115,7 +115,7 @@ Must have, nothing else:
 ## Later phases (do not build yet)
 
 - Phase 2, Shoulds: transcoded quality with a separate remote setting (once Duplex transcodes), artist page grouped by release type (once Duplex provides it), soft transitions, loudness leveling (ReplayGain tags computed on the server, e.g. rsgain), sample rate matching, collections, ratings, smart playlists, multiple libraries, font/grid size, keyboard shortcuts and global hotkey, Sweet Fades (needs the engine swap).
-- Phase 2, AutoEq headphone correction (replaces the 10-band EQ): import a `ParametricEQ.txt` from https://github.com/jaakkopasanen/AutoEq, store it per output device, translate preamp and filters to an mpv `af` chain (`volume`, `equalizer`, `lowshelf`, `highshelf`). Off by default; no bundled database, no EQ editor.
+- Phase 2, headphone correction with AutoEq profiles: import a `ParametricEQ.txt` from https://github.com/jaakkopasanen/AutoEq, parse it into a preamp and a list of filters (type, frequency, gain, Q) and store that per output device in settings. `Player` takes the parsed list; `MpvPlayer` turns it into an mpv `af` chain (`volume`, `equalizer`, `lowshelf`, `highshelf`), so a later engine can apply the same data. Off by default; no bundled database, no EQ editor, no other equalizer.
 - Phase 3, mobile: separate SwiftUI iOS app with offline mode, downloads, keep played music, CarPlay. Not part of this repo unless decided otherwise.
 - Phase 4, remote control: control a headless player (initially Plexamp headless on a Raspberry Pi via the Plex Companion protocol) from this app.
 
