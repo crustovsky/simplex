@@ -56,12 +56,26 @@ Keep C++ for logic and data; QML for layout and animation only. No business logi
 ## Server (Duplex)
 
 - Talks to Duplex over its Plex-compatible HTTP API with `X-Plex-Token` and `Accept: application/json`.
-- Config: server URL and token in settings, entered once on a simple first-run screen. No plex.tv sign-in flow.
+- Sign-in and server discovery go through plex.tv, see the next section. There is no manual URL and token entry: Duplex only accepts tokens its ghost PMS vouches for, and its addresses are `plex.direct` HTTPS URLs that plex.tv hands out.
 - **Before using an endpoint, check what Duplex actually implements** in crustovsky/duplex. Do not guess Plex behaviour. If the client needs something Duplex lacks, add it to Duplex in a separate, small change.
 - Tidal-backed items come through Duplex like any other item. The client treats them the same. A small source badge is optional: Duplex does not send the source yet, so it needs a `source` field added to its album and track responses. Do it only if that stays a small change.
 - **Plex compatibility is a default, not a requirement.** Prefer standard Plex endpoints and fields, so Simplex also works against a stock Plex Media Server and Duplex stays usable from Plexamp. The moment that goes against "less is more" or "right tool for the job", the principles win: add what is needed to Duplex and note in the commit message that it breaks compatibility.
 - Request cover art at display size via the server's image transcode endpoint. Never fetch full-resolution art for lists.
 - QML `Image` cannot set request headers. Install a `QQmlNetworkAccessManagerFactory` whose manager adds the token header and uses the disk cache, so no token ends up in image URLs. MPRIS gets a local cached file as its art URL, never a server URL with a token.
+
+## Sign-in and server discovery (first milestone)
+
+Built and proven before anything else: a token Duplex accepts and a working connection are the foundation for every other feature. The same flow works against a stock Plex Media Server.
+
+1. **Client identity.** Generate a UUID once and store it as `X-Plex-Client-Identifier`. Send it with `X-Plex-Product: Simplex`, `X-Plex-Version`, `X-Plex-Platform` and `Accept: application/json` on every plex.tv and server request.
+2. **PIN sign-in.** `POST https://plex.tv/api/v2/pins?strong=true` returns an `id` and a `code`. Open `https://app.plex.tv/auth#?clientID=<identifier>&code=<code>&context[device][product]=Simplex` with `QDesktopServices::openUrl`. Poll `GET https://plex.tv/api/v2/pins/<id>` every 1 to 2 s until `authToken` is set or the PIN expires. Show a "waiting for the browser" state with a cancel button; never block the UI.
+3. **Discover servers.** `GET https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1` with the account token. Keep resources whose `provides` includes `server`. One server: pick it silently. Several: a simple picker, remembered.
+4. **Use the server's own `accessToken`** from its resource for every server request, not the account token.
+5. **Pick a connection.** Probe all of the server's `connections` in parallel with `GET /identity` (short timeout), check that `machineIdentifier` matches the resource's `clientIdentifier`, prefer local over remote over relay, take the first good one and remember it. On startup try the remembered one first; if it fails, run discovery again in the background.
+6. **Errors worth a clear message:** 401 from the server (token not accepted: sign in again), no connection answers (show which addresses were tried), `plex.direct` names not resolving (DNS rebinding protection in a resolver such as AdGuard Home blocks them; say so and suggest allowing `plex.direct`).
+7. **Storage.** Account token, server token, chosen server and connection go in the settings file, readable by the user only (`0600`). No keyring dependency in phase 1. Sign-out clears all of it.
+
+Done when: a fresh install signs in through the browser, finds Duplex, connects over its `plex.direct` address on the LAN and over Tailscale, and fetches the library sections with a 200.
 
 ## Audio (libmpv)
 
@@ -105,6 +119,7 @@ Keep C++ for logic and data; QML for layout and animation only. No business logi
 
 Must have, nothing else:
 
+- Sign-in and server discovery through plex.tv (first milestone, see above).
 - Playback: gapless, pre-caching, original quality, output device choice, resume queue and position after restart.
 - Library: artist page (albums by year, no release-type grouping yet), album page (big art, tracklist, year, label, disc grouping), grid/list with sort and filter, search across artists/albums/tracks, recently added and recently played.
 - Queue and playlists: play next, add to queue, reorder, remove, shuffle, repeat one/all, playlists create/edit/reorder.
