@@ -1,0 +1,1 @@
+`pin_*.json` follow a real plex.tv reply from 2026-12-09 with the code, identifier and location replaced. `resources.json` and `sections_*.json` are written by hand in the shape Plex documents; replace them with recorded replies once a real sign-in has run.

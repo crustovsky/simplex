@@ -38,16 +38,16 @@ Arch build deps: `qt6-base qt6-declarative qt6-svg mpv cmake ninja`.
 CMakeLists.txt
 src/
   main.cpp
-  api/        DuplexClient: auth header, requests, JSON parsing into plain structs
+  api/        PlexSession (plex.tv sign-in, discovery, connection probing), PlexParse (JSON into plain structs), DuplexClient (library requests, to come)
   models/     QAbstractListModel subclasses: Artists, Albums, Tracks, Search, Queue, Playlists
   player/     Player (interface), MpvPlayer
   platform/   Mpris (Linux), NowPlayingMac.mm (macOS)
-  util/       ArtColors (dominant colours from cover art), small helpers
+  util/       Settings (JSON file, user-only), ArtColors (dominant colours from cover art), small helpers
 qml/
   Main.qml
   views/      Library, Artist, Album, Search, Playlists, NowPlaying, Queue
   components/ reusable controls
-tests/        Qt Test: API parsing, queue logic, player state machine (fake backend)
+tests/        Qt Test: API parsing, session flow against fake servers, queue logic, player state machine (fake backend)
 tests/fixtures/  recorded JSON responses from Duplex
 ```
 
@@ -113,9 +113,9 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 
 ## Memory budget
 
-- Target: **under 150 MB RSS** while playing, after browsing a large library for a while. Tighten once real numbers exist.
+- Target: **under 150 MB PSS** while playing, after browsing a large library for a while. Tighten once real numbers exist. PSS, not RSS: RSS counts shared libraries in full, and Mesa with LLVM alone puts about 50 MB into the RSS of any Qt Quick window. The bare sign-in screen measured 49 MB PSS and 134 MB RSS on 2026-12-09.
 - Baseline to beat: Plexamp 4.50 (Tauri, Flatpak) measured on 2026-12-08, 27 minutes after start, playing an album: about 840 MB PSS summed over its processes (web process 546 MB, main process 224 MB, network process 46 MB), 1.07 GB summed RSS.
-- Measure from `/proc/<pid>/status` (VmRSS) on Linux. Add a script `scripts/memcheck.sh` that launches the app, runs a scripted browse (or waits for manual use) and prints peak RSS.
+- Measure with `scripts/memcheck.sh`, which launches the app, samples `/proc/<pid>/smaps_rollup` while it is used (or for a given number of seconds) and prints peak PSS and peak RSS.
 - Every phase ends with a memory check. A regression over budget is a bug.
 - Levers: cap `QQuickImageProvider`/pixmap cache, small `sourceSize`, page lists, keep mpv cache moderate, no duplicate copies of model data in QML.
 
