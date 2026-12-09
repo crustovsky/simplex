@@ -96,6 +96,7 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 ## Look and feel
 
 - **UltraBlur, cheaply:** the backdrop is one 512x512 image made once per cover on the CPU, off the UI thread (`blurredBackdrop` in `ArtColors`): a 64x64 copy of the cover is blurred and the dark or light scrim laid over it in floating point, then dithered when rounded to 8 bits. The GPU only stretches it over the window. No blur shaders, no `MultiEffect`, and nothing translucent over the backdrop. Tried and dropped, both banded badly on a large window: a 16x16 image stretched by the GPU, and an 8-bit blur under a scrim and a grain layer blended on the GPU (each blend rounds to 8 bits again, and grain added after rounding only masks the steps).
+- **8-bit window surface:** `main.cpp` asks for 8 bits per colour channel through `QSurfaceFormat`. Left to its default, Qt on Wayland with OpenGL (Hyprland, AMD) got a 16-bit 5-6-5 window, which banded every gradient and was the real cause of the bad-looking backdrop. When a gradient looks wrong, check what is actually rendered first: `SIMPLEX_SCREENSHOT=<folder>` without `QT_QPA_PLATFORM=offscreen` saves the GPU-rendered frames.
 - **Art-tinted controls:** `ArtColors` takes the same small copy of the cover, picks a dominant and an accent colour, and `Theme` exposes them to QML. Seek bar and buttons use them. Colour changes are animated (around 300 ms).
 - Dark and light themes; both follow the art tint.
 - Now Playing view: large art, minimal controls, nothing else competing for attention.
