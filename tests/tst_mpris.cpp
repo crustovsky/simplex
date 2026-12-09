@@ -14,6 +14,8 @@ class FakePlayer : public Player
 public:
     void setAuthHeader(const QByteArray &, const QByteArray &) override {}
     void load(const QList<QUrl> &, int, double, bool) override {}
+    void update(const QList<QUrl> &, int) override {}
+    void setRepeat(Repeat) override {}
     void setPaused(bool paused) override { emit pausedChanged(paused); }
     void seek(double s) override { emit positionChanged(s); }
     void jump(int index) override { emit indexChanged(index); }

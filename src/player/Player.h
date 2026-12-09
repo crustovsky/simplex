@@ -16,6 +16,11 @@ public:
     virtual void setAuthHeader(const QByteArray &name, const QByteArray &value) = 0;
     // Replace the queue and start at urls[index], position seconds in.
     virtual void load(const QList<QUrl> &urls, int index, double position, bool paused) = 0;
+    // The queue changed around the playing track, which is now urls[index]. Playback
+    // goes on undisturbed.
+    virtual void update(const QList<QUrl> &urls, int index) = 0;
+    enum Repeat { RepeatOff, RepeatAll, RepeatOne };
+    virtual void setRepeat(Repeat repeat) = 0;
     virtual void setPaused(bool paused) = 0;
     virtual void seek(double seconds) = 0;
     virtual void jump(int index) = 0;

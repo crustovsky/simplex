@@ -47,6 +47,7 @@ int main(int argc, char *argv[])
     QObject::connect(&session, &PlexSession::stateChanged, &playback, useServer);
     useServer();
     QObject::connect(&library, &Library::playRequested, &playback, &Playback::play);
+    QObject::connect(&library, &Library::queueRequested, &playback, &Playback::add);
 
     // The queue comes back paused where it was, before anything is asked of the server.
     const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);

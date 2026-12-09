@@ -15,6 +15,7 @@ add_library(simplexcore STATIC
     src/api/DuplexParse.cpp src/api/DuplexParse.h
     src/api/PlexParse.cpp src/api/PlexParse.h
     src/models/AlbumsModel.cpp src/models/AlbumsModel.h
+    src/models/QueueModel.cpp src/models/QueueModel.h
     src/models/TracksModel.cpp src/models/TracksModel.h
     src/util/Settings.cpp src/util/Settings.h)
 target_include_directories(simplexcore PUBLIC src/api src/models src/util)
@@ -30,6 +31,7 @@ qt_add_qml_module(simplex
         qml/components/PlayerBar.qml
         qml/views/AlbumView.qml
         qml/views/LibraryView.qml
+        qml/views/QueueView.qml
         qml/views/SignIn.qml
     SOURCES
         src/api/ArtNetwork.cpp src/api/ArtNetwork.h

@@ -8,6 +8,7 @@ Rectangle {
     id: root
     implicitHeight: 76
     color: "#1e1e1e"
+    signal expandRequested()
 
     Slider {
         id: seek
@@ -28,10 +29,13 @@ Rectangle {
             Layout.preferredWidth: 44
             Layout.preferredHeight: 44
             thumb: Playback.thumb
+            TapHandler { onTapped: root.expandRequested() }
         }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
+            TapHandler { onTapped: root.expandRequested() }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
             Label {
                 Layout.fillWidth: true
                 text: Playback.failed ? qsTr("Could not play. Press play to try again.")

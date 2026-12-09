@@ -17,6 +17,8 @@ public:
 
     void setAuthHeader(const QByteArray &name, const QByteArray &value) override;
     void load(const QList<QUrl> &urls, int index, double position, bool paused) override;
+    void update(const QList<QUrl> &urls, int index) override;
+    void setRepeat(Repeat repeat) override;
     void setPaused(bool paused) override;
     void seek(double seconds) override;
     void jump(int index) override;
@@ -24,11 +26,12 @@ public:
 
 private:
     Q_INVOKABLE void drain();
-    void command(std::initializer_list<QByteArray> args);
+    void command(std::initializer_list<QByteArray> args, quint64 reply = 0);
 
     mpv_handle *m_mpv = nullptr;
     bool m_loaded = false;   // a queue has started: going idle means it ended
     bool m_stopped = false;  // stopped after a failure: ignore what mpv still reports
     bool m_resetStart = false;
+    int m_updates = 0;       // queue updates still on their way through mpv
     double m_lastPosition = -1;
 };
