@@ -27,6 +27,17 @@ ApplicationWindow {
                 Library.openArtist(artistId)
                 stack.push(artistView, {artistId: artistId, name: name})
             }
+            onPlaylistPicked: (playlistId, title) => {
+                Library.openPlaylist(playlistId)
+                stack.push(playlistView, {playlistId: playlistId, title: title})
+            }
+        }
+    }
+
+    Component {
+        id: playlistView
+        PlaylistView {
+            onBack: stack.pop()
         }
     }
 

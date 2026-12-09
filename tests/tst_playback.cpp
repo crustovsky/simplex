@@ -289,6 +289,12 @@ private slots:
         QVERIFY(!devices.isEmpty());
         QCOMPARE(devices.first().name, "auto");
         QVERIFY(!devices.first().description.isEmpty());
+        // One audio system only, not every device once per system.
+        QSet<QString> drivers;
+        for (const AudioDevice &d : devices.mid(1))
+            drivers.insert(d.name.section('/', 0, 0));
+        QVERIFY2(drivers.size() <= 1, qPrintable(QStringList(drivers.values()).join(' ')));
+        QVERIFY(devices.size() < 20);
         mpv.setDevice("auto");
     }
 

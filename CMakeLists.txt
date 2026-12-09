@@ -17,6 +17,7 @@ add_library(simplexcore STATIC
     src/models/AlbumsModel.cpp src/models/AlbumsModel.h
     src/models/ArtistsModel.cpp src/models/ArtistsModel.h
     src/models/SearchModel.cpp src/models/SearchModel.h
+    src/models/PlaylistsModel.h
     src/models/QueueModel.cpp src/models/QueueModel.h
     src/models/TracksModel.cpp src/models/TracksModel.h
     src/util/Settings.cpp src/util/Settings.h)
@@ -36,6 +37,7 @@ qt_add_qml_module(simplex
         qml/views/AlbumView.qml
         qml/views/ArtistView.qml
         qml/views/LibraryView.qml
+        qml/views/PlaylistView.qml
         qml/views/QueueView.qml
         qml/views/SignIn.qml
     SOURCES

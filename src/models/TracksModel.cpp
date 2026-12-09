@@ -40,3 +40,21 @@ void TracksModel::setTracks(const QList<Track> &tracks)
     m_tracks = tracks;
     endResetModel();
 }
+
+void TracksModel::remove(int row)
+{
+    if (row < 0 || row >= m_tracks.size())
+        return;
+    beginRemoveRows({}, row, row);
+    m_tracks.removeAt(row);
+    endRemoveRows();
+}
+
+void TracksModel::move(int from, int to)
+{
+    if (from == to || from < 0 || to < 0 || from >= m_tracks.size() || to >= m_tracks.size())
+        return;
+    beginMoveRows({}, from, from, {}, to > from ? to + 1 : to);
+    m_tracks.move(from, to);
+    endMoveRows();
+}

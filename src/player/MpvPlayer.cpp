@@ -150,7 +150,25 @@ QList<AudioDevice> MpvPlayer::devices() const
         }
     }
     mpv_free_node_contents(&list);
-    return devices;
+
+    // mpv lists every device once per audio system it was built with (57 entries on a
+    // PipeWire desktop, 43 of them raw ALSA). Keep "auto" and the devices of the first
+    // system, which is the one mpv itself prefers. A bare driver name ("pipewire") is
+    // that system's default, the same thing as "auto".
+    QString driver;
+    QList<AudioDevice> kept;
+    for (const AudioDevice &d : devices) {
+        if (d.name == "auto") {
+            kept.prepend({d.name, tr("System default")});
+            continue;
+        }
+        const QString prefix = d.name.section('/', 0, 0);
+        if (driver.isEmpty())
+            driver = prefix;
+        if (prefix == driver && d.name.contains('/'))
+            kept.append(d);
+    }
+    return kept;
 }
 
 void MpvPlayer::setDevice(const QString &name)

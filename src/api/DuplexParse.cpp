@@ -40,6 +40,7 @@ static Track track(const QJsonObject &o)
     t.index = o["index"].toInt();
     t.durationMs = o["duration"].toInt();
     t.thumb = o["thumb"].toString();
+    t.itemId = o["playlistItemID"].toInt();
     t.partKey = o["Media"].toArray().first().toObject()["Part"].toArray().first().toObject()["key"].toString();
     return t;
 }
@@ -82,6 +83,18 @@ QList<Artist> parseArtists(const QByteArray &json)
             artists.append(a);
     }
     return artists;
+}
+
+QList<Playlist> parsePlaylists(const QByteArray &json)
+{
+    QList<Playlist> playlists;
+    for (const QJsonValue &v : metadata(json)) {
+        const QJsonObject o = v.toObject();
+        const Playlist p{number(o["ratingKey"]), o["title"].toString(), o["leafCount"].toInt(), o["composite"].toString()};
+        if (p.id)
+            playlists.append(p);
+    }
+    return playlists;
 }
 
 QList<SearchHit> parseSearch(const QByteArray &json)

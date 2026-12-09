@@ -56,6 +56,7 @@ public:
     // Address and token for server requests, valid while Connected.
     QUrl serverUrl() const;
     QString serverToken() const;
+    QString serverId() const; // machine identifier; empty after a manual entry
     QString libraryKey() const; // section key of the music library
 
     Q_INVOKABLE void start(); // at launch: use the remembered server if there is one

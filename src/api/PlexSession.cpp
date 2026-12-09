@@ -45,6 +45,7 @@ QStringList PlexSession::serverNames() const
 QString PlexSession::serverName() const { return m_settings.get("serverName"); }
 QUrl PlexSession::serverUrl() const { return QUrl(m_settings.get("serverUrl")); }
 QString PlexSession::serverToken() const { return m_settings.get("serverToken"); }
+QString PlexSession::serverId() const { return m_settings.get("serverId"); }
 QString PlexSession::libraryKey() const { return m_settings.get("libraryKey"); }
 
 QNetworkRequest PlexSession::request(const QUrl &url, const QString &token) const
