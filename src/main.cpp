@@ -8,6 +8,7 @@
 #include "PlexSession.h"
 #include "Settings.h"
 #include "Theme.h"
+#include "Tray.h"
 
 #include <QDesktopServices>
 #include <QFile>
@@ -17,6 +18,7 @@
 #include <QTimer>
 #include <QQuickWindow>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QNetworkReply>
@@ -29,6 +31,7 @@ int main(int argc, char *argv[])
     app.setApplicationName("simplex");
     app.setApplicationVersion(SIMPLEX_VERSION);
     app.setDesktopFileName("simplex");
+    app.setWindowIcon(QIcon(":/simplex.svg"));
     QQuickStyle::setStyle("Basic");
     setlocale(LC_NUMERIC, "C"); // libmpv insists; Qt set the user's locale above
 
@@ -100,6 +103,25 @@ int main(int argc, char *argv[])
         }
     });
 #endif
+
+    // With a tray icon, closing the window only hides it and the music goes on.
+    // Without a tray host there is no way back to a hidden window, so closing quits.
+    Tray tray(playback, app.windowIcon());
+    if (tray.available()) {
+        app.setQuitOnLastWindowClosed(false);
+        QObject::connect(&tray, &Tray::quitRequested, &app, &QCoreApplication::quit);
+        QObject::connect(&tray, &Tray::toggleWindowRequested, &app, [&engine] {
+            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
+            if (!window)
+                return;
+            if (window->isVisible()) {
+                window->hide();
+            } else {
+                window->show();
+                window->requestActivate();
+            }
+        });
+    }
     session.start();
 
     // Developer aid: SIMPLEX_SCREENSHOT=<folder> saves the library and Now Playing
