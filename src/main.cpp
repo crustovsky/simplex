@@ -85,6 +85,7 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     engine.setNetworkAccessManagerFactory(&artNetwork);
+    engine.addImageProvider("backdrop", theme.imageProvider());
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("Simplex", "Main");

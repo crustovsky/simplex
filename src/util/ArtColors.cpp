@@ -1,5 +1,8 @@
 #include "ArtColors.h"
 
+#include <QList>
+#include <QTransform>
+#include <algorithm>
 #include <array>
 #include <cmath>
 
@@ -66,4 +69,56 @@ QColor themeAccent(const QColor &accent, bool dark)
     accent.getHslF(&h, &s, &l);
     return QColor::fromHslF(qMax(h, 0.0f), qBound(0.45f, s, 0.9f),
                             dark ? qBound(0.62f, l, 0.78f) : qBound(0.30f, l, 0.42f));
+}
+
+// One pass of a box blur along rows, edges repeated. Three passes are close to a Gaussian.
+static void boxBlurRows(QImage &image, int radius)
+{
+    const int w = image.width();
+    QList<QRgb> line(w);
+    for (int y = 0; y < image.height(); ++y) {
+        QRgb *row = reinterpret_cast<QRgb *>(image.scanLine(y));
+        int r = 0, g = 0, b = 0;
+        for (int i = -radius; i <= radius; ++i) {
+            const QRgb p = row[qBound(0, i, w - 1)];
+            r += qRed(p), g += qGreen(p), b += qBlue(p);
+        }
+        const int n = 2 * radius + 1;
+        for (int x = 0; x < w; ++x) {
+            line[x] = qRgb(r / n, g / n, b / n);
+            const QRgb out = row[qBound(0, x - radius, w - 1)], in = row[qBound(0, x + radius + 1, w - 1)];
+            r += qRed(in) - qRed(out), g += qGreen(in) - qGreen(out), b += qBlue(in) - qBlue(out);
+        }
+        std::copy(line.begin(), line.end(), row);
+    }
+}
+
+QImage blurredBackdrop(const QImage &smallCover)
+{
+    if (smallCover.isNull())
+        return {};
+    QImage image = smallCover.scaled(128, 128, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                       .convertToFormat(QImage::Format_RGB32);
+    for (int pass = 0; pass < 3; ++pass) {
+        boxBlurRows(image, 12);
+        image = image.transformed(QTransform().rotate(90)); // then the columns
+        boxBlurRows(image, 12);
+        image = image.transformed(QTransform().rotate(-90));
+    }
+    return image;
+}
+
+QImage noiseTile()
+{
+    QImage tile(128, 128, QImage::Format_ARGB32);
+    quint32 state = 0x9E3779B9; // fixed seed: the same grain every run
+    for (int y = 0; y < tile.height(); ++y) {
+        QRgb *row = reinterpret_cast<QRgb *>(tile.scanLine(y));
+        for (int x = 0; x < tile.width(); ++x) {
+            state ^= state << 13, state ^= state >> 17, state ^= state << 5;
+            const int v = state & 0xff;
+            row[x] = qRgba(v, v, v, 255);
+        }
+    }
+    return tile;
 }

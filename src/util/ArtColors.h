@@ -15,3 +15,11 @@ ArtPalette pickColors(const QImage &image);
 // text and controls stay readable whatever the cover looks like.
 QColor themeBackground(const QColor &dominant, bool dark);
 QColor themeAccent(const QColor &accent, bool dark);
+
+// The backdrop: the cover blurred until only its colours are left. Made once per cover
+// on the CPU from a small copy (128x128 out), then stretched over the window by the GPU.
+QImage blurredBackdrop(const QImage &smallCover);
+
+// Fine grain to lay over the backdrop, tiled. Soft gradients under a dark scrim show
+// bands in 8-bit colour; a little noise hides them.
+QImage noiseTile();

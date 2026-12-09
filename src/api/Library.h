@@ -91,8 +91,6 @@ public:
     Q_INVOKABLE void queueTrack(int row, bool next) { emit queueRequested(m_tracks.tracks().mid(row, 1), next); }
     // Cover art at a display size, in device pixels. Empty when there is no artwork.
     Q_INVOKABLE QUrl art(const QString &thumb, int pixels) const;
-    // The 16x16 copy that, stretched over the window, makes the blurred background.
-    Q_INVOKABLE QUrl tinyArt(const QString &thumb) const { return artAt(thumb, 16); }
 
 signals:
     void sortChanged();

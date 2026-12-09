@@ -33,7 +33,6 @@ ApplicationWindow {
 
     Backdrop {
         anchors.fill: parent
-        thumb: Playback.thumb
     }
 
     // The library shows as soon as a server is remembered, also while still connecting.

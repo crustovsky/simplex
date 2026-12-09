@@ -94,8 +94,8 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 
 ## Look and feel
 
-- **UltraBlur, cheaply:** render the cover with `sourceSize: 16x16`, `smooth: true`, scaled to fill the window, with a dark or light scrim on top. No blur shaders, no `MultiEffect` unless this approach proves insufficient.
-- **Art-tinted controls:** `ArtColors` takes the same 16x16 image, picks a dominant and an accent colour, and exposes them to QML. Seek bar and buttons use them. Animate colour changes (around 300 ms).
+- **UltraBlur, cheaply:** the blur is computed once per cover on the CPU (`blurredBackdrop` in `ArtColors`: a 64x64 copy, box-blurred three times into a 128x128 image) and the GPU only stretches it over the window, under a dark or light scrim and a faint tiled grain that hides banding. No blur shaders, no `MultiEffect`. A plain 16x16 image stretched by the GPU was tried first and looked blocky and banded.
+- **Art-tinted controls:** `ArtColors` takes the same small copy of the cover, picks a dominant and an accent colour, and `Theme` exposes them to QML. Seek bar and buttons use them. Colour changes are animated (around 300 ms).
 - Dark and light themes; both follow the art tint.
 - Now Playing view: large art, minimal controls, nothing else competing for attention.
 - **Compact window:** a small fixed-ish single window is the default desktop mode, like Plexamp. A larger library layout is optional, not required in phase 1.

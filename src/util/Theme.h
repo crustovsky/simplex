@@ -4,10 +4,14 @@
 
 #include <QColor>
 #include <QObject>
+#include <QMutex>
 #include <QPointer>
+#include <QQuickImageProvider>
 #include <QVariantAnimation>
 #include <QtQml/qqmlregistration.h>
+#include <QUrl>
 #include <functional>
+#include <memory>
 
 class QJSEngine;
 class QNetworkReply;
@@ -34,6 +38,8 @@ class Theme : public QObject
     Q_PROPERTY(QColor accent READ accent NOTIFY colorsChanged)
     Q_PROPERTY(QColor onAccent READ onAccent NOTIFY colorsChanged)
     Q_PROPERTY(QColor danger READ danger NOTIFY colorsChanged)
+    // The blurred cover to show behind everything; empty without a cover.
+    Q_PROPERTY(QUrl backdrop READ backdrop NOTIFY backdropChanged)
 
 public:
     // fetch starts a GET on the server for a path.
@@ -58,10 +64,15 @@ public:
 
     // The cover the tint is taken from; empty goes back to neutral colours.
     void setArt(const QString &thumb);
+    QUrl backdrop() const { return m_backdrop; }
+    // Serves image://backdrop/<n> (the current blurred cover) and image://backdrop/noise.
+    // The engine takes ownership of what this returns.
+    QQuickImageProvider *imageProvider();
 
 signals:
     void modeChanged();
     void colorsChanged();
+    void backdropChanged();
 
 private:
     QColor shade(double towardsText) const; // the window colour moved towards the text colour
@@ -76,4 +87,8 @@ private:
     QColor m_window, m_accent;                       // as shown now
     QColor m_fromWindow, m_fromAccent, m_toWindow, m_toAccent;
     QVariantAnimation m_animation;
+    QUrl m_backdrop;
+    int m_backdropSerial = 0;
+    struct Shared { QMutex mutex; QImage image; }; // read from the engine's image thread
+    std::shared_ptr<Shared> m_shared = std::make_shared<Shared>();
 };

@@ -79,18 +79,27 @@ void Theme::setArt(const QString &thumb)
         m_reply->abort();
     if (thumb.isEmpty()) {
         m_palette = {};
+        m_backdrop.clear();
+        emit backdropChanged();
         retarget();
         return;
     }
-    // The same 16x16 copy the blurred background shows.
-    QNetworkReply *reply = m_fetch("/photo/:/transcode?width=16&height=16&format=jpeg&url="
+    // One small copy of the cover gives both the colours and the blurred backdrop.
+    QNetworkReply *reply = m_fetch("/photo/:/transcode?width=64&height=64&format=jpeg&url="
                                    + QString::fromLatin1(QUrl::toPercentEncoding(thumb)));
     m_reply = reply;
     connect(reply, &QNetworkReply::finished, this, [this, reply, thumb] {
         reply->deleteLater();
         if (reply->error() != QNetworkReply::NoError || thumb != m_thumb)
             return;
-        m_palette = pickColors(QImage::fromData(reply->readAll()));
+        const QImage cover = QImage::fromData(reply->readAll());
+        m_palette = pickColors(cover);
+        {
+            QMutexLocker lock(&m_shared->mutex);
+            m_shared->image = blurredBackdrop(cover);
+        }
+        m_backdrop = QUrl(QString("image://backdrop/%1").arg(++m_backdropSerial));
+        emit backdropChanged();
         retarget();
     });
 }
@@ -103,4 +112,31 @@ void Theme::retarget()
     m_toAccent = themeAccent(m_palette.accent, dark());
     m_animation.stop();
     m_animation.start();
+}
+
+QQuickImageProvider *Theme::imageProvider()
+{
+    class Provider : public QQuickImageProvider
+    {
+    public:
+        explicit Provider(std::shared_ptr<Shared> shared)
+            : QQuickImageProvider(QQuickImageProvider::Image), m_shared(std::move(shared)) {}
+        QImage requestImage(const QString &id, QSize *size, const QSize &) override
+        {
+            QImage image;
+            if (id == "noise") {
+                image = noiseTile();
+            } else {
+                QMutexLocker lock(&m_shared->mutex);
+                image = m_shared->image;
+            }
+            if (size)
+                *size = image.size();
+            return image;
+        }
+
+    private:
+        std::shared_ptr<Shared> m_shared;
+    };
+    return new Provider(m_shared);
 }

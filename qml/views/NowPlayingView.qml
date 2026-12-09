@@ -16,7 +16,6 @@ Item {
 
     Backdrop {
         anchors.fill: parent
-        thumb: Playback.thumb
     }
     // Nothing underneath reacts while this is open.
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true }

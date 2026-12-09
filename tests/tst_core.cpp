@@ -189,6 +189,25 @@ private slots:
         QVERIFY(!pickColors(QImage()).dominant.isValid());
     }
 
+    void backdropIsSmooth()
+    {
+        // A hard edge: left half black, right half white.
+        QImage cover(64, 64, QImage::Format_RGB32);
+        cover.fill(Qt::black);
+        for (int y = 0; y < 64; ++y)
+            for (int x = 32; x < 64; ++x)
+                cover.setPixelColor(x, y, Qt::white);
+        const QImage blurred = blurredBackdrop(cover);
+        QCOMPARE(blurred.size(), QSize(128, 128));
+        int steepest = 0;
+        for (int x = 1; x < 128; ++x)
+            steepest = qMax(steepest, qAbs(qRed(blurred.pixel(x, 64)) - qRed(blurred.pixel(x - 1, 64))));
+        QVERIFY2(steepest <= 8, qPrintable(QString::number(steepest))); // the edge became a slope
+        QVERIFY(qRed(blurred.pixel(2, 64)) < 60 && qRed(blurred.pixel(125, 64)) > 195);
+        QVERIFY(blurredBackdrop(QImage()).isNull());
+        QCOMPARE(noiseTile().size(), QSize(128, 128));
+    }
+
     void themeColorsStayReadable()
     {
         const QColor neon(255, 255, 0), nearBlack(5, 0, 10);
