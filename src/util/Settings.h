@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QJsonObject>
+#include <QSet>
 #include <QString>
 
 // One small JSON file, readable by the user only. Holds tokens, so never log it.
@@ -15,6 +16,8 @@ public:
 
 private:
     QString m_path;
-    QJsonObject m_data;
-    mutable bool m_dirty = false; // changed since the last save
+    mutable QJsonObject m_data;
+    // Changed here since the last save. Only these are written: the app and the headless
+    // player share the file, and neither may put back what the other took out.
+    mutable QSet<QString> m_changed;
 };

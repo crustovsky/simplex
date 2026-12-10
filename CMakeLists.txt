@@ -104,8 +104,6 @@ endif()
 # The headless player and its remote control: no graphical Qt at all.
 set(daemon_sources
     src/daemon/Control.cpp src/daemon/Control.h
-    src/api/ArtNetwork.cpp src/api/ArtNetwork.h
-    src/api/Library.cpp src/api/Library.h
     src/api/PlexSession.cpp src/api/PlexSession.h
     src/player/Playback.cpp src/player/Playback.h src/player/Player.h)
 qt_add_executable(simplexd src/daemon/simplexd.cpp src/daemon/HttpServer.cpp src/daemon/HttpServer.h

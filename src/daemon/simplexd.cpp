@@ -5,7 +5,6 @@
 
 #include "Control.h"
 #include "HttpServer.h"
-#include "Library.h"
 #include "MpvPlayer.h"
 #include "Playback.h"
 #include "PlexSession.h"
@@ -18,6 +17,7 @@
 #include <QNetworkReply>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QThreadPool>
 #include <QTextStream>
 #include <QUuid>
 #include <clocale>
@@ -34,7 +34,7 @@ int main(int argc, char *argv[])
     args.addHelpOption();
     args.addVersionOption();
     args.addOption({"port", "Port to listen on (default: controlPort in settings.json, or 32600).", "port"});
-    args.addOption({"local", "Listen on this machine only."});
+    args.addOption({"lan", "Listen on every address, for remote controls on other machines (they need the token)."});
     args.addOption({"null-audio", "Play into nothing (for trying things out)."});
     args.addOption({"print-token", "Print the token remote controls on other machines need, and exit."});
     args.process(app);
@@ -52,13 +52,14 @@ int main(int argc, char *argv[])
 
     PlexSession session(settings);
     const QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-    Library library(session, cacheDir);
+    QNetworkAccessManager net;
+    const auto get = serverGet(net, session);
     QHash<QByteArray, QByteArray> mpvOptions;
     if (args.isSet("null-audio"))
         mpvOptions.insert("ao", "null");
     MpvPlayer player(cacheDir + "/stream-daemon", mpvOptions);
-    Playback playback(player, [&library](const QString &path) {
-        QNetworkReply *reply = library.get(path);
+    Playback playback(player, [get](const QString &path) {
+        QNetworkReply *reply = get(path);
         QObject::connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
     });
     playback.setDevice(settings.get("audioDevice"));
@@ -80,20 +81,26 @@ int main(int argc, char *argv[])
     QDir().mkpath(dataDir);
     if (QFile f(queuePath); f.open(QIODevice::ReadOnly))
         playback.restore(f.readAll());
-    const auto saveQueue = [&] {
-        const QByteArray json = playback.saved();
+    const auto saveQueue = [queuePath](const QByteArray &json) {
         QSaveFile f(queuePath);
         if (f.open(QIODevice::WriteOnly) && f.write(json) == json.size())
             f.commit();
     };
-    QObject::connect(&playback, &Playback::changed, &app, saveQueue);
-    QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, saveQueue);
+    QThreadPool saver; // one thread, so saves land in the order they were asked for
+    saver.setMaxThreadCount(1);
+    QObject::connect(&playback, &Playback::changed, &app, [&] {
+        saver.start([saveQueue, json = playback.snapshot()] { saveQueue(json()); });
+    });
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&] {
+        saver.waitForDone();
+        saveQueue(playback.saved());
+    });
 
-    Control control(playback, library, session);
+    Control control(playback, get, session);
     HttpServer server(control, settings.get("controlToken"));
     const int port = args.isSet("port") ? args.value("port").toInt()
                    : settings.get("controlPort").isEmpty() ? 32600 : settings.get("controlPort").toInt();
-    if (!server.listen(args.isSet("local") ? QHostAddress::LocalHost : QHostAddress::Any, port)) {
+    if (!server.listen(args.isSet("lan") ? QHostAddress::Any : QHostAddress::LocalHost, port)) {
         err << "simplexd: cannot listen on port " << port << ": " << server.errorString() << '\n';
         return 1;
     }

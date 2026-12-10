@@ -88,6 +88,7 @@ void Library::clear()
         m_playlistTracks.setTracks({});
         m_tracks.setTracks({});
         m_visited.clear();
+        ++*m_cleared;
         QFile::remove(snapshotPath());
         emit tracksChanged();
     }
@@ -114,10 +115,11 @@ void Library::load()
         if (json == m_albumsJson)
             return;
         setAllAlbums(json);
-        QThreadPool::globalInstance()->start([path = snapshotPath(), json] {
+        QThreadPool::globalInstance()->start([path = snapshotPath(), json, was = m_cleared->load(), cleared = m_cleared] {
             QDir().mkpath(QFileInfo(path).absolutePath());
             QSaveFile f(path);
-            if (f.open(QIODevice::WriteOnly) && f.write(json) == json.size())
+            // Not after signing out or changing library meanwhile: the file was removed for a reason.
+            if (f.open(QIODevice::WriteOnly) && f.write(json) == json.size() && cleared->load() == was)
                 f.commit();
         });
     });

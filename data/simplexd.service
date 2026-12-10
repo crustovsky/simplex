@@ -4,7 +4,7 @@ After=network-online.target sound.target
 Wants=network-online.target
 
 [Service]
-ExecStart=/usr/bin/simplexd
+ExecStart=/usr/bin/simplexd --lan
 Restart=on-failure
 RestartSec=5
 

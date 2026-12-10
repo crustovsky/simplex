@@ -5,9 +5,13 @@
 #include <QUrlQuery>
 #include <functional>
 
-class Library;
 class Playback;
 class PlexSession;
+class QNetworkAccessManager;
+class QNetworkReply;
+
+// A way to ask the music server of this session.
+std::function<QNetworkReply *(const QString &)> serverGet(QNetworkAccessManager &net, PlexSession &session);
 
 // What a remote control can ask of the player, as plain requests and JSON answers.
 // The headless player (simplexd) owns the queue and the playback; the command line, the
@@ -34,7 +38,9 @@ class Control : public QObject
 public:
     using Answer = std::function<void(int status, const QJsonObject &body)>;
 
-    Control(Playback &playback, Library &library, PlexSession &session, QObject *parent = nullptr);
+    // get: asks the music server for a path, with the session's address and token.
+    using Get = std::function<QNetworkReply *(const QString &path)>;
+    Control(Playback &playback, Get get, PlexSession &session, QObject *parent = nullptr);
 
     // Always answers, at once or when the server has: 200 with the result, 400 for a
     // request that makes no sense, 404 for an unknown path or item, 502 when the music
@@ -56,6 +62,6 @@ private:
     Playback &m_playback;
     int m_revision = 0;
     size_t m_signature = 0;
-    Library &m_library;
+    Get m_get;
     PlexSession &m_session;
 };

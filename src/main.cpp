@@ -166,8 +166,13 @@ int main(int argc, char *argv[])
 
     // One instance per data folder (so a run with its own XDG_DATA_HOME stands apart).
     // A second launch tells the first to show its window, and leaves.
-    const QString instanceName = "simplex-" + QString::fromLatin1(QCryptographicHash::hash(
+    QString instanceName = "simplex-" + QString::fromLatin1(QCryptographicHash::hash(
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation).toUtf8(), QCryptographicHash::Sha1).toHex().left(12));
+#ifdef Q_OS_LINUX
+    // In the user's own runtime folder, where nobody else can listen under our name.
+    if (const QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation); !runtime.isEmpty())
+        instanceName = runtime + '/' + instanceName;
+#endif
     {
         QLocalSocket running;
         running.connectToServer(instanceName);
@@ -310,7 +315,7 @@ int main(int argc, char *argv[])
     QThreadPool saver; // one thread, so saves land in the order they were asked for
     saver.setMaxThreadCount(1);
     QObject::connect(&playback, &Playback::changed, &app, [&] {
-        saver.start([saveQueue, json = playback.saved()] { saveQueue(json); });
+        saver.start([saveQueue, json = playback.snapshot()] { saveQueue(json()); });
     });
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&] {
         saver.waitForDone();
@@ -363,8 +368,10 @@ int main(int argc, char *argv[])
         // Without this connection Qt ends the program with an error box.
         QObject::connect(window, &QQuickWindow::sceneGraphError, &app, [&](QQuickWindow::SceneGraphError, const QString &message) {
             qWarning("%s", qPrintable(message));
-            if (!tryVulkan)
+            if (!tryVulkan) { // OpenGL was the second try: give up
                 QCoreApplication::exit(1);
+                return;
+            }
             instance.close(); // or the new run would take this one for the running instance
             QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
             env.insert("QSG_RHI_BACKEND", "opengl");
@@ -394,8 +401,10 @@ int main(int argc, char *argv[])
     // With a tray icon, closing the window only hides it and the music goes on.
     // Without a tray host there is no way back to a hidden window, so closing quits.
     Tray tray(playback, app.windowIcon());
+    bool trayInUse = false;
     const auto useTray = [&] {
-        if (!tray.start())
+        // The bar may come and go; the tray registers again by itself, the rest is set up once.
+        if (!tray.start() || std::exchange(trayInUse, true))
             return;
         app.setQuitOnLastWindowClosed(false);
         QObject::connect(&tray, &Tray::quitRequested, &app, &QCoreApplication::quit);

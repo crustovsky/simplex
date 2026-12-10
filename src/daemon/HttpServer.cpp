@@ -4,8 +4,13 @@
 
 #include <QJsonDocument>
 #include <QTcpSocket>
+#include <QTimer>
 #include <QUrl>
 #include <QUrlQuery>
+
+static const qsizetype HeadLimit = 16384;
+static const qsizetype BodyLimit = 64 * 1024 * 1024; // a whole queue as JSON runs to megabytes
+static const int ConnectionLimit = 64;
 
 static QByteArray json(const QJsonObject &o)
 {
@@ -15,7 +20,7 @@ static QByteArray json(const QJsonObject &o)
 static void respond(QTcpSocket *s, int status, const QJsonObject &body)
 {
     static const QHash<int, QByteArray> words{{200, "OK"}, {400, "Bad Request"}, {401, "Unauthorized"},
-                                              {403, "Forbidden"}, {404, "Not Found"}, {502, "Bad Gateway"}};
+                                              {404, "Not Found"}, {502, "Bad Gateway"}};
     const QByteArray text = json(body) + '\n';
     s->write("HTTP/1.1 " + QByteArray::number(status) + ' ' + words.value(status, "Error")
              + "\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: "
@@ -29,28 +34,18 @@ HttpServer::HttpServer(Control &control, const QString &token, QObject *parent)
     connect(this, &QTcpServer::newConnection, this, [this] {
         while (QTcpSocket *s = nextPendingConnection()) {
             connect(s, &QTcpSocket::disconnected, s, &QObject::deleteLater);
-            connect(s, &QTcpSocket::readyRead, s, [this, s] {
-                // What to do is in the address, or in a form body (curl -d, Qt's POST): wait
-                // for the head and as much body as it announces. Neither is ever long.
-                // A body is a form, or a whole queue as JSON (a long one runs to megabytes).
-                const QByteArray seen = s->peek(16384);
-                const qsizetype end = seen.indexOf("\r\n\r\n");
-                if (end < 0) {
-                    if (seen.size() >= 16384)
-                        s->abort();
-                    return;
-                }
-                static const QByteArray name = "\ncontent-length:";
-                const QByteArray head = seen.left(end).toLower();
-                const qsizetype at = head.indexOf(name);
-                const qsizetype body = at < 0 ? 0 : head.mid(at + name.size(), 12).trimmed().split('\r').first().toLongLong();
-                if (body > 64 * 1024 * 1024)
-                    return s->abort();
-                if (s->bytesAvailable() < end + 4 + body)
-                    return;
-                s->disconnect(s, &QTcpSocket::readyRead, nullptr, nullptr);
-                serve(s, s->readAll());
-            });
+            if (++m_open > ConnectionLimit) { // someone is holding connections open
+                s->abort();
+                continue;
+            }
+            connect(s, &QObject::destroyed, this, [this] { --m_open; });
+            // A request is there within moments or not at all.
+            auto *patience = new QTimer(s);
+            patience->setSingleShot(true);
+            connect(patience, &QTimer::timeout, s, &QTcpSocket::abort);
+            patience->start(10000);
+            s->setReadBufferSize(HeadLimit); // until we know who is asking
+            connect(s, &QTcpSocket::readyRead, s, [this, s, patience] { read(s, patience); });
         }
     });
     connect(&control, &Control::changed, this, &HttpServer::tell);
@@ -58,45 +53,65 @@ HttpServer::HttpServer(Control &control, const QString &token, QObject *parent)
     m_tick.setInterval(1000);
 }
 
-void HttpServer::serve(QTcpSocket *s, const QByteArray &head)
+// Called as bytes arrive, until the request is whole. Who is asking is settled from the
+// head alone, before any body is taken in.
+void HttpServer::read(QTcpSocket *s, QTimer *patience)
 {
-    const QList<QByteArray> lines = head.left(head.indexOf("\r\n\r\n")).split('\n');
+    const QByteArray seen = s->peek(HeadLimit);
+    const qsizetype end = seen.indexOf("\r\n\r\n");
+    if (end < 0) {
+        if (seen.size() >= HeadLimit)
+            s->abort();
+        return;
+    }
+    const QList<QByteArray> lines = seen.left(end).split('\n');
+    QByteArray host, origin, bearer;
+    qsizetype length = 0;
+    bool form = false;
+    for (const QByteArray &raw : lines) {
+        const QByteArray line = raw.trimmed(), lower = line.toLower();
+        if (lower.startsWith("host:"))
+            host = lower.mid(5).trimmed();
+        else if (lower.startsWith("origin:"))
+            origin = line.mid(7).trimmed();
+        else if (lower.startsWith("authorization: bearer "))
+            bearer = line.mid(22).trimmed();
+        else if (lower.startsWith("content-length:"))
+            length = lower.mid(15).trimmed().toLongLong();
+        else if (lower.startsWith("content-type:"))
+            form = lower.contains("x-www-form-urlencoded");
+    }
+    if (!s->property("allowed").toBool()) {
+        // Whoever sits at this machine may, and anyone else shows the token. A page in a
+        // browser here is not "whoever sits here": it says where it comes from (Origin),
+        // or reaches us under a name of its own (Host), and then needs the token as well.
+        const QByteArray name = host.left(host.lastIndexOf(':') < 0 ? host.size() : host.lastIndexOf(':'));
+        const bool local = s->peerAddress().isLoopback() && origin.isEmpty()
+                        && (name == "127.0.0.1" || name == "localhost" || name == "[::1]");
+        if (!local && (m_token.isEmpty() || bearer != m_token)) {
+            s->disconnect(s, &QTcpSocket::readyRead, nullptr, nullptr);
+            return respond(s, 401, {{"error", "the token is missing or wrong"}});
+        }
+        if (length < 0 || length > BodyLimit)
+            return s->abort();
+        s->setProperty("allowed", true);
+        s->setReadBufferSize(0); // the body may be long
+        patience->start(60000);
+    }
+    if (s->bytesAvailable() < end + 4 + length)
+        return;
+    patience->stop();
+    s->disconnect(s, &QTcpSocket::readyRead, nullptr, nullptr);
+    const QByteArray body = s->readAll().mid(end + 4);
+
     const QList<QByteArray> first = lines.value(0).trimmed().split(' ');
     if (first.size() < 2)
         return respond(s, 400, {{"error", "not an HTTP request"}});
     const QUrl url = QUrl::fromEncoded(first[1]);
     QUrlQuery query(url);
-    const QByteArray body = head.mid(head.indexOf("\r\n\r\n") + 4);
-    QByteArray host, origin;
-    bool form = false;
-    for (const QByteArray &line : lines) {
-        const QByteArray lower = line.toLower();
-        if (lower.startsWith("host:"))
-            host = line.mid(5).trimmed();
-        else if (lower.startsWith("origin:"))
-            origin = line.mid(7).trimmed();
-        else if (lower.startsWith("content-type:"))
-            form = lower.contains("x-www-form-urlencoded");
-    }
-    // A web page open in a browser on this machine could otherwise send commands here:
-    // a request that says which page it comes from must come from a page of ours.
-    if (!origin.isEmpty() && origin != "http://" + host)
-        return respond(s, 403, {{"error", "not from this player's own page"}});
-    // A form body says the same things as the address does.
-    if (form) {
+    if (form) { // a form body says the same things as the address does
         for (const auto &[key, value] : QUrlQuery(QString::fromLatin1(body.trimmed())).queryItems())
             query.addQueryItem(key, value);
-    }
-
-    // Whoever sits at this machine may; anyone else shows the token.
-    if (!s->peerAddress().isLoopback()) {
-        QByteArray shown = query.queryItemValue("token").toUtf8();
-        for (const QByteArray &line : lines) {
-            if (line.toLower().startsWith("authorization: bearer "))
-                shown = line.mid(22).trimmed();
-        }
-        if (m_token.isEmpty() || shown != m_token)
-            return respond(s, 401, {{"error", "the token is missing or wrong"}});
     }
 
     if (first[0] == "GET" && url.path() == "/events") {
@@ -107,9 +122,9 @@ void HttpServer::serve(QTcpSocket *s, const QByteArray &head)
         return;
     }
     const QPointer<QTcpSocket> socket(s);
-    m_control.handle(first[0], url.path(), query, body, [socket](int status, const QJsonObject &body) {
+    m_control.handle(first[0], url.path(), query, body, [socket](int status, const QJsonObject &answer) {
         if (socket) // the answer may come after the asker has gone
-            respond(socket, status, body);
+            respond(socket, status, answer);
     });
 }
 

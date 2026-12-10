@@ -31,7 +31,9 @@ QList<PlexServer> parseServers(const QByteArray &json)
         for (const QJsonValue &c : o["connections"].toArray()) {
             const QJsonObject co = c.toObject();
             const QUrl uri(co["uri"].toString());
-            if (!co["relay"].toBool() && uri.isValid() && !uri.host().isEmpty())
+            // Not in the clear: the server's token goes with every request.
+            const bool safe = uri.scheme() == "https" || uri.host().startsWith("127.") || uri.host() == "localhost" || uri.host() == "::1";
+            if (!co["relay"].toBool() && uri.isValid() && !uri.host().isEmpty() && safe)
                 s.connections.append(uri);
         }
         servers.append(s);
@@ -51,8 +53,7 @@ QList<MusicLibrary> musicLibraries(const QByteArray &json)
     return out;
 }
 
-QString musicLibraryTitle(const QByteArray &json) { return musicLibraries(json).value(0).title; }
-QString musicLibraryKey(const QByteArray &json) { return musicLibraries(json).value(0).key; }
+
 
 QUrl authUrl(const QString &clientId, const QString &code, const QString &product)
 {

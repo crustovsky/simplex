@@ -103,6 +103,8 @@ int main(int argc, char *argv[])
     QNetworkRequest request(url);
     if (!token.isEmpty())
         request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
+    if (command != "events")
+        request.setTransferTimeout(30000);
     QNetworkAccessManager net;
     QNetworkReply *reply = net.sendCustomRequest(request, verb);
     if (command == "events") {
@@ -115,8 +117,6 @@ int main(int argc, char *argv[])
             }
             out.flush();
         });
-    } else {
-        request.setTransferTimeout(30000);
     }
     int code = 1;
     QObject::connect(reply, &QNetworkReply::finished, &app, [&] {

@@ -30,21 +30,33 @@ void Settings::set(const QString &key, const QString &value)
         m_data.remove(key);
     else
         m_data[key] = value;
-    m_dirty = true;
+    m_changed.insert(key);
 }
 
 bool Settings::save() const
 {
-    if (!m_dirty)
+    if (m_changed.isEmpty())
         return true; // nothing to write, and this runs on the interface's thread
+    // The file as it is now, with what changed here laid over it.
+    QJsonObject merged = m_data;
+    if (QFile now(m_path); now.open(QIODevice::ReadOnly)) {
+        merged = QJsonDocument::fromJson(now.readAll()).object();
+        for (const QString &key : std::as_const(m_changed)) {
+            if (m_data.contains(key))
+                merged[key] = m_data[key];
+            else
+                merged.remove(key);
+        }
+    }
     QDir().mkpath(QFileInfo(m_path).absolutePath());
     QSaveFile f(m_path);
     if (!f.open(QIODevice::WriteOnly))
         return false;
     f.setPermissions(OwnerOnly); // before any token is written
-    f.write(QJsonDocument(m_data).toJson());
+    f.write(QJsonDocument(merged).toJson());
     if (!f.commit())
         return false;
-    m_dirty = false;
+    m_data = merged;
+    m_changed.clear();
     return true;
 }

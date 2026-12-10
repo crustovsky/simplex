@@ -393,11 +393,19 @@ QByteArray Playback::saved() const
 {
     // With shuffle and repeat, and each track's place in the unshuffled queue so that
     // shuffle can still be switched off after a restart.
-    QJsonArray order;
-    for (const Track &t : tracks())
-        order.append(m_order.value(t.id));
-    return tracksToJson(tracks(), index(), m_position,
-                        {{"shuffled", m_shuffled}, {"repeat", m_repeat}, {"order", order}});
+    return snapshot()();
+}
+
+std::function<QByteArray()> Playback::snapshot() const
+{
+    // The copies are cheap (shared); turning a long queue into JSON is not.
+    return [tracks = tracks(), places = m_order, index = index(), position = m_position,
+            shuffled = m_shuffled, repeat = m_repeat] {
+        QJsonArray order;
+        for (const Track &t : tracks)
+            order.append(places.value(t.id));
+        return tracksToJson(tracks, index, position, {{"shuffled", shuffled}, {"repeat", repeat}, {"order", order}});
+    };
 }
 
 void Playback::restore(const QByteArray &saved)

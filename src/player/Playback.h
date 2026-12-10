@@ -113,6 +113,8 @@ public:
 
     // The queue as saved between runs. restore() loads it paused, where it was.
     QByteArray saved() const;
+    // The same, to be worked out later and on another thread.
+    std::function<QByteArray()> snapshot() const;
     void restore(const QByteArray &saved);
     // Take a whole state, as saved() gives it. keepPlaying: the queue changed around the
     // playing track, which goes on; otherwise start at the state's place, paused or not.

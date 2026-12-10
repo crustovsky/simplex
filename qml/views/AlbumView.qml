@@ -19,6 +19,8 @@ Item {
         title: root.title
         onBack: root.back()
     }
+    // The pages share one track list: coming back to this one, it is this album's again.
+    StackView.onActivating: Library.openAlbum(albumId)
     ListView {
         id: list
         anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: parent.bottom }

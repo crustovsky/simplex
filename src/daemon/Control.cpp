@@ -1,7 +1,6 @@
 #include "Control.h"
 
 #include "DuplexParse.h"
-#include "Library.h"
 #include "Playback.h"
 #include "PlexSession.h"
 
@@ -21,8 +20,20 @@ static QJsonObject error(const QString &text)
     return {{"error", text}};
 }
 
-Control::Control(Playback &playback, Library &library, PlexSession &session, QObject *parent)
-    : QObject(parent), m_playback(playback), m_library(library), m_session(session)
+std::function<QNetworkReply *(const QString &)> serverGet(QNetworkAccessManager &net, PlexSession &session)
+{
+    return [&net, &session](const QString &path) {
+        QNetworkRequest r(QUrl(session.serverUrl().toString(QUrl::StripTrailingSlash) + path));
+        r.setRawHeader("Accept", "application/json");
+        r.setRawHeader("X-Plex-Token", session.serverToken().toUtf8());
+        r.setTransferTimeout(20000);
+        r.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
+        return net.get(r);
+    };
+}
+
+Control::Control(Playback &playback, Get get, PlexSession &session, QObject *parent)
+    : QObject(parent), m_playback(playback), m_get(std::move(get)), m_session(session)
 {
     for (auto signal : {&Playback::trackChanged, &Playback::pausedChanged, &Playback::bufferingChanged,
                         &Playback::failedChanged, &Playback::shuffledChanged, &Playback::repeatChanged,
@@ -74,7 +85,7 @@ void Control::search(const QString &text, const Answer &answer)
         return answer(400, error("q is empty"));
     if (m_session.state() != PlexSession::Connected)
         return answer(502, error("not connected to the music server"));
-    QNetworkReply *reply = m_library.get(QString("/hubs/search?query=%1&limit=10&sectionId=%2")
+    QNetworkReply *reply = m_get(QString("/hubs/search?query=%1&limit=10&sectionId=%2")
                                              .arg(QString::fromLatin1(QUrl::toPercentEncoding(text.trimmed())), m_session.libraryKey()));
     connect(reply, &QNetworkReply::finished, this, [reply, answer] {
         reply->deleteLater();
@@ -123,7 +134,7 @@ void Control::withTracks(const QUrlQuery &query, const Answer &answer, const std
     }
     if (m_session.state() != PlexSession::Connected)
         return answer(502, error("not connected to the music server"));
-    QNetworkReply *reply = m_library.get(path);
+    QNetworkReply *reply = m_get(path);
     connect(reply, &QNetworkReply::finished, this, [reply, answer, use] {
         reply->deleteLater();
         if (reply->error() == QNetworkReply::ContentNotFoundError)

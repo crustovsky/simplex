@@ -1,7 +1,6 @@
 #include "Control.h"
 #include "FakeHttp.h"
 #include "HttpServer.h"
-#include "Library.h"
 #include "Playback.h"
 #include "Player.h"
 #include "PlexSession.h"
@@ -11,6 +10,7 @@
 
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QTemporaryDir>
 #include <QTest>
@@ -42,13 +42,13 @@ class TestControl : public QObject
     struct Rig {
         Settings settings;
         PlexSession session;
-        Library library;
+        QNetworkAccessManager net;
         FakePlayer player;
         Playback playback;
         Control control;
         Rig(const QString &dir, const QString &url)
-            : settings(dir + "/settings.json"), session(settings, "http://127.0.0.1:9"), library(session, dir + "/cache"),
-              playback(player, [](const QString &) {}), control(playback, library, session)
+            : settings(dir + "/settings.json"), session(settings, "http://127.0.0.1:9"),
+              playback(player, [](const QString &) {}), control(playback, serverGet(net, session), session)
         {
             session.connectManually(url, "server-token");
             playback.setServer(QUrl(url), "server-token");
