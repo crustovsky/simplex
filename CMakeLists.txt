@@ -111,7 +111,7 @@ add_test(NAME tst_session COMMAND tst_session)
 
 # The library against a fake server on localhost.
 qt_add_executable(tst_library tests/tst_library.cpp src/api/Library.cpp src/api/Library.h
-    src/api/Headphones.cpp src/api/Headphones.h
+    src/api/Headphones.cpp src/api/Headphones.h src/util/Eq.cpp src/util/Eq.h
     src/api/PlexSession.cpp src/api/PlexSession.h src/api/ArtNetwork.cpp src/api/ArtNetwork.h)
 target_compile_definitions(tst_library PRIVATE FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures")
 target_link_libraries(tst_library PRIVATE simplexcore Qt6::Network Qt6::Qml Qt6::Test)

@@ -38,6 +38,15 @@ void AlbumsModel::setSort(Sort sort)
     if (m_sort == sort)
         return;
     m_sort = sort;
+    m_descending = sort == Added || sort == Year;
+    rebuild();
+}
+
+void AlbumsModel::setDescending(bool descending)
+{
+    if (m_descending == descending)
+        return;
+    m_descending = descending;
     rebuild();
 }
 
@@ -67,16 +76,24 @@ void AlbumsModel::rebuild()
             m_rows.append(i);
     }
     const auto text = [](const QString &x, const QString &y) { return x.localeAwareCompare(y); };
+    // The direction turns the key round; ties are settled the same way either way.
+    const auto ordered = [this](int c) { return m_descending ? c > 0 : c < 0; };
+    const auto number = [](qint64 x, qint64 y) { return x < y ? -1 : x > y ? 1 : 0; };
     std::stable_sort(m_rows.begin(), m_rows.end(), [&](int x, int y) {
         const Album &a = m_all[x], &b = m_all[y];
         switch (m_sort) {
-        case Added: return a.addedAt > b.addedAt; // newest first
-        case Year: return a.year != b.year ? a.year > b.year : text(a.artist, b.artist) < 0;
-        case Artist: {
-            const int c = text(a.artist, b.artist);
-            return c ? c < 0 : (a.year != b.year ? a.year < b.year : text(a.title, b.title) < 0);
-        }
-        case Title: return text(a.title, b.title) < 0;
+        case Added: return ordered(number(a.addedAt, b.addedAt));
+        case Year:
+            if ((a.year == 0) != (b.year == 0))
+                return b.year == 0; // without a year: last, whichever way
+            if (const int c = number(a.year, b.year))
+                return ordered(c);
+            return text(a.artist, b.artist) < 0;
+        case Artist:
+            if (const int c = text(a.artist, b.artist))
+                return ordered(c);
+            return a.year != b.year ? a.year < b.year : text(a.title, b.title) < 0;
+        case Title: return ordered(text(a.title, b.title));
         case AsGiven: break;
         }
         return false;

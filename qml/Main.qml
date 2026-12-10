@@ -160,6 +160,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+3"; enabled: window.signedIn; onActivated: { window.queueOpen = false; window.go(2) } }
     Shortcut { sequence: "Ctrl+4"; enabled: window.signedIn; onActivated: { window.queueOpen = false; window.go(3) } }
     Shortcut { sequence: "Ctrl+P"; enabled: window.signedIn && Playback.active; onActivated: window.queueOpen = !window.queueOpen }
+    Shortcut { sequence: "Ctrl+L"; enabled: window.signedIn && Playback.active; onActivated: Playback.loved = !Playback.loved }
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
 
     PlayerBar {

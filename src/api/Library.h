@@ -43,6 +43,7 @@ class Library : public QObject
     Q_PROPERTY(QList<qreal> levels READ levels NOTIFY levelsChanged)
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
     Q_PROPERTY(int sort READ sort WRITE setSort NOTIFY sortChanged)
+    Q_PROPERTY(bool descending READ descending WRITE setDescending NOTIFY sortChanged)
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
     Q_PROPERTY(int discCount READ discCount NOTIFY tracksChanged)
     // The open album in a line: "12 tracks · 52 min".
@@ -61,6 +62,8 @@ public:
     QAbstractItemModel *results() { return &m_results; }
     QAbstractItemModel *playlists() { return &m_playlists; }
     QAbstractItemModel *playlistTracks() { return &m_playlistTracks; }
+    // Ask the server for these tracks as they are now; tracksFetched follows.
+    void fetchTracks(const QList<int> &ids);
     QList<qreal> levels() const { return m_levels; }
     // Fetch the levels of this audio stream (0 for none). The server works them out when
     // first asked, so an empty answer is asked again a few times.
@@ -71,6 +74,8 @@ public:
     const TracksModel &trackList() const { return m_tracks; }
     int sort() const { return m_albums.sort(); }
     void setSort(int sort);
+    bool descending() const { return m_albums.descending(); }
+    void setDescending(bool descending);
     QString filter() const { return m_albums.filter(); }
     void setFilter(const QString &text);
     int discCount() const;
@@ -109,6 +114,7 @@ public:
 
 signals:
     void levelsChanged();
+    void tracksFetched(const QList<Track> &tracks); // the answer to fetchTracks, a part at a time
     void emptyChanged();
     void sortChanged();
     void filterChanged();
@@ -141,6 +147,7 @@ private:
     TracksModel m_playlistTracks;
     int m_openPlaylist = 0;
     int m_levelsStream = 0; // whose levels are shown or being asked for
+    int m_levelsRun = 0;    // counts the requests, so that only the latest one retries
     QList<qreal> m_levels;
     bool m_loaded = false; // the album list has come from the server
     int m_albumCount = 0;

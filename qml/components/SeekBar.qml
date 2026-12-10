@@ -17,6 +17,7 @@ Slider {
     Behavior on implicitHeight { NumberAnimation { duration: 150 } }
 
     background: Item {
+        id: groove
         x: root.leftPadding
         y: root.topPadding
         width: root.availableWidth
@@ -45,8 +46,8 @@ Slider {
                 id: band
                 required property int index
                 readonly property color tone: index === 0 ? Theme.faint : Theme.accent
-                height: parent.height
-                width: index === 0 ? parent.width : root.visualPosition * parent.width
+                height: groove.height
+                width: index === 0 ? groove.width : root.visualPosition * groove.width
                 clip: true
                 Shape {
                     id: outline

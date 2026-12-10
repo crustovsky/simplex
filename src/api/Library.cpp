@@ -80,7 +80,8 @@ void Library::connectionChanged()
         return;
     ArtNetworkFactory::setServer(m_session.serverUrl(), m_session.serverToken());
     // The restored queue asked for its levels before there was a connection: ask now.
-    showLevels(std::exchange(m_levelsStream, 0));
+    if (m_levels.isEmpty())
+        showLevels(std::exchange(m_levelsStream, 0));
     QNetworkReply *reply = get(QString("/library/sections/%1/all?type=9").arg(m_session.libraryKey()));
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();
@@ -191,6 +192,14 @@ void Library::setSort(int sort)
     emit sortChanged();
 }
 
+void Library::setDescending(bool descending)
+{
+    if (descending == m_albums.descending())
+        return;
+    m_albums.setDescending(descending);
+    emit sortChanged();
+}
+
 void Library::setFilter(const QString &text)
 {
     if (text == m_albums.filter())
@@ -274,12 +283,31 @@ QUrl Library::artAt(const QString &thumb, int size) const
 
 // --- playlists -------------------------------------------------------------------
 
+void Library::fetchTracks(const QList<int> &ids)
+{
+    if (m_session.state() != PlexSession::Connected)
+        return;
+    // A hundred to a request keeps the address short.
+    for (int from = 0; from < ids.size(); from += 100) {
+        QStringList part;
+        for (int id : ids.mid(from, 100))
+            part.append(QString::number(id));
+        QNetworkReply *reply = get("/library/metadata/" + part.join(','));
+        connect(reply, &QNetworkReply::finished, this, [this, reply] {
+            reply->deleteLater();
+            if (reply->error() == QNetworkReply::NoError)
+                emit tracksFetched(parseTracks(reply->readAll()));
+        });
+    }
+}
+
 void Library::showLevels(int streamId, int attempt)
 {
     if (attempt == 0) {
         if (streamId == m_levelsStream)
             return;
         m_levelsStream = streamId;
+        ++m_levelsRun; // retries of an earlier request for the same stream end here
         if (!m_levels.isEmpty()) {
             m_levels.clear();
             emit levelsChanged();
@@ -288,15 +316,18 @@ void Library::showLevels(int streamId, int attempt)
     if (streamId == 0 || streamId != m_levelsStream || m_session.state() != PlexSession::Connected)
         return;
     QNetworkReply *reply = get(QString("/library/streams/%1/levels?subsample=240").arg(streamId));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, streamId, attempt] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, streamId, attempt, run = m_levelsRun] {
         reply->deleteLater();
-        if (streamId != m_levelsStream)
+        if (streamId != m_levelsStream || run != m_levelsRun)
             return;
         const QList<double> decibels = reply->error() == QNetworkReply::NoError ? parseLevels(reply->readAll()) : QList<double>();
         if (decibels.isEmpty()) {
             // Not analysed yet (or the request failed): 3, 6, 12 and 24 seconds later, then no more.
             if (attempt < 4 && reply->error() != QNetworkReply::OperationCanceledError)
-                QTimer::singleShot(3000 << attempt, this, [this, streamId, attempt] { showLevels(streamId, attempt + 1); });
+                QTimer::singleShot(3000 << attempt, this, [this, streamId, attempt, run] {
+                    if (run == m_levelsRun)
+                        showLevels(streamId, attempt + 1);
+                });
             return;
         }
         // Heights as amplitude relative to the track's own loudest moment: 6 dB less is half

@@ -445,6 +445,36 @@ private slots:
         QVERIFY(playback->loved());
         playback->setLoved(false);
         QCOMPARE(rated[1][1].toInt(), 0);
+        // The server turning a rating down puts the heart back, and asks nothing more.
+        playback->setLoved(true);
+        playback->rateFailed(playback->trackId(), 10);
+        QVERIFY(!playback->loved());
+        QCOMPARE(rated.size(), 3);
+        // Kept with the queue.
+        playback->setLoved(true);
+        int index = 0;
+        double position = 0;
+        QVERIFY(tracksFromJson(playback->saved(), &index, &position)[index].loved);
+    }
+
+    // After a restart the server's word replaces what the saved queue knew.
+    void theQueueIsBroughtUpToDate()
+    {
+        playback->play(album(), 0);
+        playback->setLeveling(true);
+        QList<Track> fresh = album();
+        fresh[0].loved = true;
+        fresh[0].hasGain = true;
+        fresh[0].gain = -9;
+        fresh[0].streamId = 77;
+        fresh[0].title = "Renamed"; // not taken: rows do not change under the user
+        playback->refresh({fresh[0]});
+        QVERIFY(playback->loved());
+        QCOMPARE(playback->streamId(), 77);
+        QCOMPARE(player.gain, -9.0);
+        QVERIFY(playback->title() != "Renamed");
+        playback->next();
+        QVERIFY(!playback->loved());
     }
 
     // Leveling gives the player the current track's gain, and nothing when it is off.

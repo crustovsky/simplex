@@ -141,6 +141,30 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(changes().contains("DELETE /playlists/" + QByteArray::number(id)), 5000);
     }
 
+    // Tracks asked for by id come back a hundred to a request.
+    void tracksAreFetchedInParts()
+    {
+        QList<QByteArray> asked;
+        const auto loaded = server.handler;
+        server.handler = [loaded, &asked](auto method, auto path, auto head) -> FakeHttp::Reply {
+            if (path.startsWith("/library/metadata/") && path.contains(',')) {
+                asked.append(path);
+                return {200, R"({"MediaContainer":{"Metadata":[{"ratingKey":"5","type":"track","userRating":10}]}})"};
+            }
+            return loaded(method, path, head);
+        };
+        Signed s(dir.path(), server.url());
+        QTRY_COMPARE_WITH_TIMEOUT(s.session.state(), PlexSession::Connected, 5000);
+        QSignalSpy fetched(&s.library, &Library::tracksFetched);
+        QList<int> ids;
+        for (int i = 1; i <= 150; ++i)
+            ids.append(i);
+        s.library.fetchTracks(ids);
+        QTRY_COMPARE_WITH_TIMEOUT(fetched.size(), 2, 5000);
+        QCOMPARE(asked.size(), 2);
+        QVERIFY(fetched[0][0].value<QList<Track>>()[0].loved);
+    }
+
     // The server works the levels out when first asked: nothing at first, then the values.
     void levelsAreAskedAgainUntilTheyAreThere()
     {
@@ -174,19 +198,31 @@ private slots:
         server.handler = [](auto, auto path, auto) -> FakeHttp::Reply {
             if (path == "/results/INDEX.md")
                 return {200, "# Index\nSome words.\n\n"
-                             "- [Sennheiser HD 600](./oratory1990/over-ear/Sennheiser%20HD%20600) by oratory1990\n"
+                             "- [Sennheiser HD 600](./Rtings/over-ear/Sennheiser%20HD%20600) by Rtings\n"
                              "- [Sennheiser HD 600](./crinacle/GRAS%2043AG-7%20over-ear/Sennheiser%20HD%20600) by crinacle on GRAS 43AG-7\n"
+                             "- [Sennheiser HD 600](./oratory1990/over-ear/Sennheiser%20HD%20600) by oratory1990\n"
                              "- [Evil](../../../etc/passwd) by nobody\n"
+                             "- [Sly](./a/%2e%2e/%2e%2e/secret) by nobody\n"
+                             "- [Empty](./nothing/Empty) by somebody\n"
+                             "- not an entry at all\n"
                              "- [1MORE Aero (ANC Off)](./HypetheSonics/GRAS%20RA0045%20in-ear/1MORE%20Aero%20(ANC%20Off)) by HypetheSonics on GRAS RA0045\n"};
             if (path == "/results/crinacle/GRAS%2043AG-7%20over-ear/Sennheiser%20HD%20600/Sennheiser%20HD%20600%20ParametricEQ.txt")
                 return {200, "Preamp: -6.3 dB\nFilter 1: ON LSC Fc 105 Hz Gain 6.5 dB Q 0.70\n"};
+            if (path == "/results/nothing/Empty/Empty%20ParametricEQ.txt")
+                return {200, "nothing of use in here\n"};
             return {404, {}};
         };
         Headphones headphones(QUrl(server.url() + "/results/"), dir.path() + "/autoeq");
         QSignalSpy picked(&headphones, &Headphones::picked);
         headphones.load();
         QVERIFY(headphones.loading());
-        QTRY_COMPARE_WITH_TIMEOUT(headphones.total(), 3, 5000); // not the one pointing outside
+        QTRY_COMPARE_WITH_TIMEOUT(headphones.total(), 5, 5000); // not the ones pointing outside
+        // The recommended sources of a model come first.
+        headphones.setQuery("hd 600");
+        QCOMPARE(headphones.rowCount(), 3);
+        QCOMPARE(headphones.index(0).data(Headphones::SourceRole).toString(), "oratory1990");
+        QCOMPARE(headphones.index(2).data(Headphones::SourceRole).toString(), "Rtings");
+        headphones.setQuery("");
         QCOMPARE(headphones.rowCount(), 0); // nothing typed, nothing listed
         headphones.setQuery("hd 600 crin");
         QCOMPARE(headphones.rowCount(), 1);
@@ -201,6 +237,16 @@ private slots:
         headphones.pick(0);
         QTRY_VERIFY_WITH_TIMEOUT(!headphones.error().isEmpty(), 5000);
         QCOMPARE(picked.size(), 1);
+        QVERIFY(!headphones.loading());
+        // A new search forgets the failure.
+        headphones.setQuery("empty");
+        QVERIFY(headphones.error().isEmpty());
+        // A file without filters is not a correction.
+        headphones.pick(0);
+        QTRY_VERIFY_WITH_TIMEOUT(!headphones.error().isEmpty(), 5000);
+        QCOMPARE(picked.size(), 1);
+        headphones.cancel();
+        QVERIFY(headphones.error().isEmpty() && !headphones.loading());
     }
 
     void theFilterNarrowsAlbumsAndArtists()

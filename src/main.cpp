@@ -130,9 +130,18 @@ int main(int argc, char *argv[])
     // platform theme (qt6ct, or none) has no dialog to offer an app without QtWidgets,
     // and Qt then draws a small one of its own inside our window. Nothing else of the
     // theme is used here: font, colours and icons are our own.
+    // The user's own choice goes back into the environment once Qt has read it, for
+    // whatever we start (a browser for the sign-in).
+    const QByteArray usersTheme = qgetenv("QT_QPA_PLATFORMTHEME");
     qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
 #endif
     QGuiApplication app(argc, argv);
+#ifdef Q_OS_LINUX
+    if (usersTheme.isEmpty())
+        qunsetenv("QT_QPA_PLATFORMTHEME");
+    else
+        qputenv("QT_QPA_PLATFORMTHEME", usersTheme);
+#endif
 #ifdef Q_OS_LINUX
     // Vulkan where there is one: about 12 MB less than OpenGL here (Mesa, AMD). Left
     // alone when the user chose a renderer through Qt's own variables. Whether it
@@ -209,11 +218,25 @@ int main(int argc, char *argv[])
     const auto useServer = [&] { playback.setServer(session.serverUrl(), session.serverToken()); };
     QObject::connect(&session, &PlexSession::stateChanged, &playback, useServer);
     useServer();
+    // How the albums are sorted is kept: the key, and the direction when it was chosen.
+    if (settings.get("albumSort").length() > 0) {
+        library.setSort(settings.get("albumSort").toInt());
+        library.setDescending(settings.get("albumSortDescending") == "1");
+    }
+    QObject::connect(&library, &Library::sortChanged, &app, [&] {
+        settings.set("albumSort", QString::number(library.sort()));
+        settings.set("albumSortDescending", library.descending() ? "1" : "0");
+        settings.save();
+    });
     // The heart is a rating on the server (Plex's /:/rate; 10 is five stars, 0 none).
-    QObject::connect(&playback, &Playback::rated, &app, [&library](int trackId, int rating) {
+    QObject::connect(&playback, &Playback::rated, &app, [&library, &playback](int trackId, int rating) {
         QNetworkReply *reply = library.send("PUT", QString("/:/rate?key=%1&identifier=com.plexapp.plugins.library&rating=%2")
                                                        .arg(trackId).arg(rating));
-        QObject::connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+        QObject::connect(reply, &QNetworkReply::finished, &playback, [&playback, reply, trackId, rating] {
+            reply->deleteLater();
+            if (reply->error() != QNetworkReply::NoError)
+                playback.rateFailed(trackId, rating);
+        });
     });
     QObject::connect(&library, &Library::playRequested, &playback, &Playback::play);
     QObject::connect(&library, &Library::queueRequested, &playback, &Playback::add);
@@ -231,6 +254,21 @@ int main(int argc, char *argv[])
     QDir().mkpath(dataDir);
     if (QFile f(queuePath); f.open(QIODevice::ReadOnly))
         playback.restore(f.readAll());
+    // The restored queue is as old as its file: once there is a connection, ask what the
+    // server knows about its tracks now (loved, measured loudness, the stream for the waveform).
+    QObject::connect(&library, &Library::tracksFetched, &playback, &Playback::refresh);
+    const auto refreshQueue = [&session, &library, &playback] {
+        static bool asked = false;
+        if (asked || session.state() != PlexSession::Connected)
+            return;
+        asked = true;
+        QList<int> ids;
+        for (const Track &t : playback.tracks())
+            ids.append(t.id);
+        library.fetchTracks(ids);
+    };
+    QObject::connect(&session, &PlexSession::stateChanged, &app, refreshQueue);
+    refreshQueue();
     const auto saveQueue = [queuePath](const QByteArray &json) {
         QSaveFile f(queuePath);
         if (f.open(QIODevice::WriteOnly) && f.write(json) == json.size())
