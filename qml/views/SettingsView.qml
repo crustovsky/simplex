@@ -12,77 +12,125 @@ Item {
         title: qsTr("Settings")
         canGoBack: false
     }
-    Column {
-        anchors { left: parent.left; right: parent.right; top: header.bottom }
+    Flickable {
+        anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: parent.bottom }
+        contentHeight: rows.height + 12
+        clip: true
+        ScrollBar.vertical: ScrollBar {}
+        Column {
+            id: rows
+            width: parent.width
 
-        ListRow {
-            width: parent.width
-            icon: "server"
-            title: qsTr("Source")
-            subtitle: Session.serverName ? Session.libraryTitle + " (" + Session.serverName + ")" : Session.libraryTitle
-            trailing: ""
-        }
-        ListRow {
-            width: parent.width
-            icon: "speaker"
-            title: qsTr("Output device")
-            subtitle: deviceMenu.currentName
-            onClicked: {
-                deviceItems.model = Playback.devices() // as they are right now
-                deviceMenu.popup()
+            ListRow {
+                width: parent.width
+                icon: "server"
+                title: qsTr("Source")
+                subtitle: Session.serverName ? Session.libraryTitle + " (" + Session.serverName + ")" : Session.libraryTitle
+                trailing: ""
             }
-            Menu {
-                id: deviceMenu
-                property string currentName: {
-                    for (const d of Playback.devices())
-                        if (d.name === Playback.device)
-                            return d.description
-                    return qsTr("System default")
+            ListRow {
+                width: parent.width
+                icon: "speaker"
+                title: qsTr("Output device")
+                subtitle: deviceMenu.currentName
+                onClicked: {
+                    deviceItems.model = Playback.devices() // as they are right now
+                    deviceMenu.popup()
                 }
-                Repeater {
-                    id: deviceItems
-                    MenuItem {
-                        required property var modelData
-                        text: modelData.description
-                        checkable: true
-                        checked: modelData.name === Playback.device
-                        onTriggered: Playback.device = modelData.name
+                Menu {
+                    id: deviceMenu
+                    property string currentName: {
+                        for (const d of Playback.devices())
+                            if (d.name === Playback.device)
+                                return d.description
+                        return qsTr("System default")
                     }
-                }
-            }
-        }
-        ListRow {
-            id: themeRow
-            readonly property var names: [qsTr("Follow system"), qsTr("Dark"), qsTr("Light")]
-            width: parent.width
-            icon: "theme"
-            title: qsTr("Theme")
-            subtitle: names[Theme.mode]
-            onClicked: themeMenu.popup()
-            Menu {
-                id: themeMenu
-                Repeater {
-                    model: themeRow.names
-                    MenuItem {
-                        required property string modelData
-                        required property int index
-                        text: modelData
-                        checkable: true
-                        checked: Theme.mode === index
-                        onTriggered: {
-                            Theme.mode = index
-                            checked = Qt.binding(() => Theme.mode === index)
+                    Repeater {
+                        id: deviceItems
+                        MenuItem {
+                            required property var modelData
+                            text: modelData.description
+                            checkable: true
+                            checked: modelData.name === Playback.device
+                            onTriggered: Playback.device = modelData.name
                         }
                     }
                 }
             }
-        }
-        ListRow {
-            width: parent.width
-            icon: "signout"
-            title: qsTr("Sign out")
-            trailing: ""
-            onClicked: Session.signOut()
+            ListRow {
+                id: themeRow
+                readonly property var names: [qsTr("Follow system"), qsTr("Dark"), qsTr("Light")]
+                width: parent.width
+                icon: "theme"
+                title: qsTr("Theme")
+                subtitle: names[Theme.mode]
+                onClicked: themeMenu.popup()
+                Menu {
+                    id: themeMenu
+                    Repeater {
+                        model: themeRow.names
+                        MenuItem {
+                            required property string modelData
+                            required property int index
+                            text: modelData
+                            checkable: true
+                            checked: Theme.mode === index
+                            onTriggered: {
+                                Theme.mode = index
+                                checked = Qt.binding(() => Theme.mode === index)
+                            }
+                        }
+                    }
+                }
+            }
+            ListRow {
+                width: parent.width
+                icon: "signout"
+                title: qsTr("Sign out")
+                trailing: ""
+                onClicked: Session.signOut()
+            }
+
+            Item { width: 1; height: 14 }
+            SectionHeader {
+                x: 12
+                width: parent.width - 24
+                text: qsTr("Keyboard")
+            }
+            Item { width: 1; height: 6 }
+            // What Main.qml binds; keep the two in step.
+            Repeater {
+                model: [
+                    ["Space", qsTr("Play or pause")],
+                    ["Ctrl+→  Ctrl+←", qsTr("Next, previous")],
+                    ["→  ←", qsTr("Forward, back 10 seconds")],
+                    ["Ctrl+P", qsTr("Now Playing")],
+                    ["Ctrl+F  /", qsTr("Search")],
+                    ["Ctrl+1 … 4", qsTr("Home, Library, Search, Settings")],
+                    ["Esc", qsTr("Back")],
+                    ["Ctrl+Q", qsTr("Quit")],
+                ]
+                Item {
+                    id: key
+                    required property var modelData
+                    width: parent.width
+                    height: 24
+                    Label {
+                        x: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: key.modelData[0]
+                        color: Theme.text
+                        font.pixelSize: 12
+                    }
+                    Label {
+                        anchors { left: parent.left; leftMargin: 130; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                        text: key.modelData[1]
+                        color: Theme.subtext
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                    }
+                }
+            }
         }
     }
 }

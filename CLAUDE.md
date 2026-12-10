@@ -107,6 +107,7 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 - **Dense album views:** Home rows and the album grid use small covers (about 100 px, three across in the default window) so more albums fit; the large cover belongs to the album page and Now Playing.
 - **Font:** `font` in `settings.json` names the family, Iosevka by default; a family that is not installed, or `system`, leaves the system font. Read at startup, no picker.
 - **Taps:** every `TapHandler` sets `gesturePolicy: TapHandler.ReleaseWithinBounds`. With the default policy a tap also reaches the handlers around and underneath (a button in a row triggered the row too, and Now Playing's buttons pressed the navigation hidden under it).
+- **Keyboard:** `Shortcut` items in `Main.qml` (space, Ctrl+arrows for next and previous, arrows to seek 10 s, Ctrl+P Now Playing, Ctrl+F or / for search, Ctrl+1 to 4 for the places, Esc back, Ctrl+Q quit), listed on the Settings page; keep the two in step. No global hotkey of our own: on Wayland those belong to the compositor, media keys arrive through MPRIS, and a compositor bind that runs `simplex` shows the window (single instance).
 - Animations short (150 to 250 ms), never blocking input. No animation that waits for data.
 - Grid and list views with sort (date added, year, artist, title) and a simple text filter.
 
@@ -146,7 +147,7 @@ Must have, nothing else:
 
 ## Later phases (do not build yet)
 
-- Phase 2, Shoulds: transcoded quality with a separate remote setting (once Duplex transcodes), artist page grouped by release type (once Duplex provides it), soft transitions, loudness leveling (ReplayGain tags computed on the server, e.g. rsgain), sample rate matching, collections, ratings, smart playlists, multiple libraries, font/grid size, keyboard shortcuts and global hotkey, Sweet Fades (needs the engine swap).
+- Phase 2, Shoulds: transcoded quality with a separate remote setting (once Duplex transcodes), artist page grouped by release type (once Duplex provides it), soft transitions, loudness leveling (ReplayGain tags computed on the server, e.g. rsgain), sample rate matching, collections, ratings, smart playlists, multiple libraries, font/grid size, Sweet Fades (needs the engine swap).
 - Phase 2, headphone correction with AutoEq profiles: import a `ParametricEQ.txt` from https://github.com/jaakkopasanen/AutoEq, parse it into a preamp and a list of filters (type, frequency, gain, Q) and store that per output device in settings. `Player` takes the parsed list; `MpvPlayer` turns it into an mpv `af` chain (`volume`, `equalizer`, `lowshelf`, `highshelf`), so a later engine can apply the same data. Off by default; no bundled database, no EQ editor, no other equalizer.
 - Phase 3, mobile: separate SwiftUI iOS app with offline mode, downloads, keep played music, CarPlay. Not part of this repo unless decided otherwise.
 - Phase 4, remote control: control a headless player (initially Plexamp headless on a Raspberry Pi via the Plex Companion protocol) from this app.
