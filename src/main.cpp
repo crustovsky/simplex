@@ -120,6 +120,13 @@ int main(int argc, char *argv[])
     format.setBlueBufferSize(8);
     QSurfaceFormat::setDefaultFormat(format);
 
+#ifdef Q_OS_LINUX
+    // File dialogs come from the desktop portal, in a window of their own. Any other
+    // platform theme (qt6ct, or none) has no dialog to offer an app without QtWidgets,
+    // and Qt then draws a small one of its own inside our window. Nothing else of the
+    // theme is used here: font, colours and icons are our own.
+    qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
+#endif
     QGuiApplication app(argc, argv);
 #ifdef Q_OS_LINUX
     // Vulkan where there is one: about 12 MB less than OpenGL here (Mesa, AMD). Left
