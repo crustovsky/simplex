@@ -1,0 +1,53 @@
+#pragma once
+
+#include <QJsonObject>
+#include <QObject>
+#include <QUrlQuery>
+#include <functional>
+
+class Library;
+class Playback;
+class PlexSession;
+
+// What a remote control can ask of the player, as plain requests and JSON answers.
+// The headless player (simplexd) owns the queue and the playback; the command line, the
+// desktop app and anything else are remote controls that all see the same state.
+//
+//   GET  /status                 what is playing, where, and how
+//   GET  /queue                  the tracks of the queue
+//   GET  /search?q=text          artists, albums and tracks on the server, with their ids
+//   POST /play?album=ID          replace the queue and play; also playlist=ID or track=ID,ID..
+//                                with index=N to start at another track and shuffle=1
+//   POST /add?album=ID           append to the queue (same sources); next=1 puts it after the current track
+//   POST /pause /resume /toggle /next /previous /stop
+//   POST /seek?position=S        or by=S to move relative to where it is
+//   POST /jump?index=N           play that track of the queue
+//   POST /remove?index=N         /move?from=N&to=M
+//   POST /shuffle?on=1  /repeat?mode=off|all|one  /leveling?on=1
+class Control : public QObject
+{
+    Q_OBJECT
+public:
+    using Answer = std::function<void(int status, const QJsonObject &body)>;
+
+    Control(Playback &playback, Library &library, PlexSession &session, QObject *parent = nullptr);
+
+    // Always answers, at once or when the server has: 200 with the result, 400 for a
+    // request that makes no sense, 404 for an unknown path or item, 502 when the music
+    // server could not be asked.
+    void handle(const QByteArray &method, const QString &path, const QUrlQuery &query, const Answer &answer);
+    QJsonObject status() const;
+
+signals:
+    void changed(); // the status is no longer what it was (not for the position ticking on)
+
+private:
+    QJsonObject queue() const;
+    void search(const QString &text, const Answer &answer);
+    // Fetches the tracks a request names (album, playlist or track ids), then calls use.
+    void withTracks(const QUrlQuery &query, const Answer &answer, const std::function<void(const QList<struct Track> &)> &use);
+
+    Playback &m_playback;
+    Library &m_library;
+    PlexSession &m_session;
+};

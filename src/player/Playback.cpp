@@ -471,6 +471,8 @@ void Playback::seek(double seconds)
         return;
     seconds = qBound(0.0, seconds, duration());
     m_player.seek(seconds);
+    m_position = seconds; // at once, not when the player next reports where it is
+    emit positionChanged();
     emit seeked(seconds);
 }
 

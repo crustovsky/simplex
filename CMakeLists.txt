@@ -13,7 +13,8 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
 
 # Logic without QML, so tests can link it.
-add_library(simplexcore STATIC
+# Parsing, models and settings: no window, no images. The headless player builds on this alone.
+add_library(simplexbase STATIC
     src/api/DuplexParse.cpp src/api/DuplexParse.h
     src/api/PlexParse.cpp src/api/PlexParse.h
     src/models/AlbumsModel.cpp src/models/AlbumsModel.h
@@ -22,11 +23,13 @@ add_library(simplexcore STATIC
     src/models/PlaylistsModel.h
     src/models/QueueModel.cpp src/models/QueueModel.h
     src/models/TracksModel.cpp src/models/TracksModel.h
-    src/util/ArtColors.cpp src/util/ArtColors.h
     src/util/Eq.cpp src/util/Eq.h
     src/util/Settings.cpp src/util/Settings.h)
-target_include_directories(simplexcore PUBLIC src/api src/models src/util)
-target_link_libraries(simplexcore PUBLIC Qt6::Core Qt6::Gui)
+target_include_directories(simplexbase PUBLIC src/api src/models src/util)
+target_link_libraries(simplexbase PUBLIC Qt6::Core)
+# With the cover colours, which need images: what the app and its tests build on.
+add_library(simplexcore STATIC src/util/ArtColors.cpp src/util/ArtColors.h)
+target_link_libraries(simplexcore PUBLIC simplexbase Qt6::Gui)
 
 qt_add_executable(simplex src/main.cpp)
 qt_add_qml_module(simplex
@@ -97,6 +100,21 @@ if(UNIX AND NOT APPLE)
     target_link_libraries(simplex PRIVATE Qt6::DBus)
 endif()
 
+# The headless player and its remote control: no graphical Qt at all.
+set(daemon_sources
+    src/daemon/Control.cpp src/daemon/Control.h
+    src/api/ArtNetwork.cpp src/api/ArtNetwork.h
+    src/api/Library.cpp src/api/Library.h
+    src/api/PlexSession.cpp src/api/PlexSession.h
+    src/player/Playback.cpp src/player/Playback.h src/player/Player.h)
+qt_add_executable(simplexd src/daemon/simplexd.cpp src/daemon/HttpServer.cpp src/daemon/HttpServer.h
+    src/player/MpvPlayer.cpp src/player/MpvPlayer.h ${daemon_sources})
+target_compile_definitions(simplexd PRIVATE SIMPLEX_VERSION="${PROJECT_VERSION}")
+target_include_directories(simplexd PRIVATE src/player src/daemon)
+target_link_libraries(simplexd PRIVATE simplexbase PkgConfig::MPV Qt6::Network Qt6::Qml)
+qt_add_executable(simplexctl src/daemon/simplexctl.cpp)
+target_link_libraries(simplexctl PRIVATE Qt6::Core Qt6::Network)
+
 enable_testing()
 qt_add_executable(tst_core tests/tst_core.cpp)
 target_compile_definitions(tst_core PRIVATE FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures")
@@ -117,8 +135,16 @@ target_compile_definitions(tst_library PRIVATE FIXTURES="${CMAKE_SOURCE_DIR}/tes
 target_link_libraries(tst_library PRIVATE simplexcore Qt6::Network Qt6::Qml Qt6::Test)
 add_test(NAME tst_library COMMAND tst_library)
 
+# The remote control's requests against a fake player and a fake music server.
+qt_add_executable(tst_control tests/tst_control.cpp src/daemon/HttpServer.cpp src/daemon/HttpServer.h ${daemon_sources})
+target_compile_definitions(tst_control PRIVATE FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures")
+target_include_directories(tst_control PRIVATE src/player src/daemon)
+target_link_libraries(tst_control PRIVATE simplexbase Qt6::Network Qt6::Qml Qt6::Test)
+add_test(NAME tst_control COMMAND tst_control)
+
 include(GNUInstallDirs)
-install(TARGETS simplex RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS simplex simplexd simplexctl RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES data/simplexd.service DESTINATION lib/systemd/user)
 install(FILES data/simplex.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES data/simplex.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 
