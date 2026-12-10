@@ -45,6 +45,7 @@ qt_add_qml_module(simplex
         qml/components/PageHeader.qml
         qml/components/PlayerBar.qml
         qml/components/SectionHeader.qml
+        qml/components/TrackRow.qml
         qml/components/SeekBar.qml
         qml/views/AlbumView.qml
         qml/views/AlbumsView.qml
@@ -104,6 +105,13 @@ qt_add_executable(tst_session tests/tst_session.cpp src/api/PlexSession.cpp src/
 target_compile_definitions(tst_session PRIVATE FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures")
 target_link_libraries(tst_session PRIVATE simplexcore Qt6::Network Qt6::Qml Qt6::Test)
 add_test(NAME tst_session COMMAND tst_session)
+
+# The library against a fake server on localhost.
+qt_add_executable(tst_library tests/tst_library.cpp src/api/Library.cpp src/api/Library.h
+    src/api/PlexSession.cpp src/api/PlexSession.h src/api/ArtNetwork.cpp src/api/ArtNetwork.h)
+target_compile_definitions(tst_library PRIVATE FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures")
+target_link_libraries(tst_library PRIVATE simplexcore Qt6::Network Qt6::Qml Qt6::Test)
+add_test(NAME tst_library COMMAND tst_library)
 
 include(GNUInstallDirs)
 install(TARGETS simplex RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

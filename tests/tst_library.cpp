@@ -1,0 +1,157 @@
+#include "FakeHttp.h"
+#include "Library.h"
+#include "PlexSession.h"
+#include "Settings.h"
+
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+
+// The library against a fake server on localhost, answering with recorded replies.
+class TestLibrary : public QObject
+{
+    Q_OBJECT
+    QTemporaryDir dir;
+    FakeHttp server;
+    bool hold = false; // keep the album list waiting, as a slow server would
+
+    static int rows(QAbstractItemModel *model) { return model->rowCount(); }
+    QList<QByteArray> changes() const
+    {
+        QList<QByteArray> out;
+        for (const QByteArray &line : server.seen)
+            if (!line.startsWith("GET "))
+                out.append(line);
+        return out;
+    }
+
+    // A signed-in session and its library, loaded.
+    struct Signed {
+        Settings settings;
+        PlexSession session;
+        Library library;
+        Signed(const QString &dir, const QString &url)
+            : settings(dir + "/settings.json"), session(settings, "http://127.0.0.1:9"), library(session, dir + "/cache")
+        {
+            session.connectManually(url, "server-token");
+        }
+    };
+
+private slots:
+    void init()
+    {
+        QFile::remove(dir.path() + "/settings.json");
+        QFile::remove(dir.path() + "/cache/albums.json");
+        server.seen.clear();
+        hold = false;
+        server.handler = [this](auto, auto path, auto) -> FakeHttp::Reply {
+            if (path == "/library/sections")
+                return {200, fixture("sections_duplex.json")};
+            if (path.contains("/all?type=9"))
+                return {hold ? -1 : 200, fixture("albums.json")};
+            if (path.contains("/all?type=8"))
+                return {200, fixture("artists.json")};
+            if (path.startsWith("/playlists?"))
+                return {200, fixture("playlists.json")};
+            if (path.endsWith("/items"))
+                return {200, fixture("playlist_items.json")};
+            if (path.startsWith("/hubs/search"))
+                return {200, fixture("search.json")};
+            return {200, "{}"};
+        };
+    }
+
+    void loadsTheLibraryOnceConnected()
+    {
+        Signed s(dir.path(), server.url());
+        QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.albums()) > 0, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.artists()) > 0, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.playlists()) > 0, 5000);
+        QVERIFY(!s.library.empty());
+        // The token travels in a header, never in the address.
+        for (const QByteArray &line : server.seen)
+            QVERIFY2(!line.contains("server-token"), line.constData());
+    }
+
+    void aLibraryWithoutAlbumsSaysSo()
+    {
+        const auto loaded = server.handler;
+        server.handler = [loaded](auto method, auto path, auto head) -> FakeHttp::Reply {
+            if (path.contains("/all?type=9"))
+                return {200, R"({"MediaContainer":{"size":0,"Metadata":[]}})"};
+            return loaded(method, path, head);
+        };
+        Signed s(dir.path(), server.url());
+        QVERIFY(!s.library.empty()); // not known yet
+        QTRY_VERIFY_WITH_TIMEOUT(s.library.empty(), 5000);
+    }
+
+    void clearingTheSearchKeepsThePlaylists()
+    {
+        Signed s(dir.path(), server.url());
+        QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.playlists()) > 0, 5000);
+        s.library.setQuery("live");
+        QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.results()) > 0, 5000);
+        s.library.setQuery("");
+        QTRY_COMPARE_WITH_TIMEOUT(rows(s.library.results()), 0, 5000);
+        QVERIFY(rows(s.library.playlists()) > 0);
+    }
+
+    void aLateAnswerAfterSignOutIsDropped()
+    {
+        hold = true;
+        Signed s(dir.path(), server.url());
+        QTRY_COMPARE_WITH_TIMEOUT(s.session.state(), PlexSession::Connected, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(!server.held.isEmpty(), 5000); // the album request is waiting
+        s.session.signOut();
+        server.release(); // the answer comes now, for an account that has left
+        QTest::qWait(300);
+        QCOMPARE(rows(s.library.albums()), 0);
+        QVERIFY(!QFile::exists(dir.path() + "/cache/albums.json"));
+    }
+
+    void draggingAPlaylistEntryTellsTheServerOnce()
+    {
+        Signed s(dir.path(), server.url());
+        QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.playlists()) > 0, 5000);
+        s.library.openPlaylist(15491);
+        QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.playlistTracks()) >= 3, 5000);
+        // The first entry (8630) is dragged down past two rows, one at a time.
+        s.library.movePlaylistItem(0, 1);
+        s.library.movePlaylistItem(1, 2);
+        QTest::qWait(200);
+        QVERIFY(changes().isEmpty()); // nothing yet
+        s.library.commitPlaylistMove();
+        QTRY_COMPARE_WITH_TIMEOUT(changes().size(), 1, 5000);
+        QCOMPARE(changes().first(), "PUT /playlists/15491/items/8630/move?after=8632");
+        s.library.commitPlaylistMove(); // a release without a drag sends nothing
+        QTest::qWait(200);
+        QCOMPARE(changes().size(), 1);
+    }
+
+    void aDeletedPlaylistLeavesAtOnce()
+    {
+        Signed s(dir.path(), server.url());
+        QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.playlists()) > 0, 5000);
+        const int before = rows(s.library.playlists());
+        const int id = s.library.playlists()->index(0, 0).data(Qt::UserRole + 1).toInt();
+        s.library.deletePlaylist(id);
+        QCOMPARE(rows(s.library.playlists()), before - 1);
+        QTRY_VERIFY_WITH_TIMEOUT(changes().contains("DELETE /playlists/" + QByteArray::number(id)), 5000);
+    }
+
+    void theFilterNarrowsAlbumsAndArtists()
+    {
+        Signed s(dir.path(), server.url());
+        QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.albums()) > 0 && rows(s.library.artists()) > 0, 5000);
+        const int all = rows(s.library.albums());
+        s.library.setFilter("zzzz no such thing");
+        QCOMPARE(rows(s.library.albums()), 0);
+        QCOMPARE(rows(s.library.artists()), 0);
+        s.library.setFilter("");
+        QCOMPARE(rows(s.library.albums()), all);
+    }
+};
+
+QTEST_GUILESS_MAIN(TestLibrary)
+#include "tst_library.moc"

@@ -38,6 +38,8 @@ void Library::setAllAlbums(const QByteArray &json)
     const QList<Album> albums = parseAlbums(json);
     m_albums.setAlbums(albums);
     m_recentlyAdded.setAlbums(albums);
+    m_albumCount = albums.size();
+    emit emptyChanged();
 }
 
 Library *Library::create(QQmlEngine *, QJSEngine *)
@@ -57,6 +59,7 @@ void Library::connectionChanged()
         // Answers still on their way belong to the account that just left.
         for (QNetworkReply *reply : m_net.findChildren<QNetworkReply *>())
             reply->abort();
+        m_loaded = false;
         setAllAlbums({});
         m_artists.setArtists({});
         m_artistAlbums.setAlbums({});
@@ -84,6 +87,8 @@ void Library::connectionChanged()
                 QTimer::singleShot(15000, this, &Library::connectionChanged);
             return;
         }
+        if (!std::exchange(m_loaded, true))
+            emit emptyChanged();
         if (json == m_albumsJson)
             return;
         setAllAlbums(json);

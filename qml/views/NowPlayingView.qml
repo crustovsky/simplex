@@ -65,92 +65,13 @@ Item {
                 ScrollBar.vertical: ScrollBar {}
                 moveDisplaced: Transition { NumberAnimation { properties: "y"; duration: 150 } }
 
-                delegate: Item {
-                    id: row
-                    required property int index
-                    required property string title
-                    required property string artist
-                    required property string duration
-                    required property string thumb
+                delegate: TrackRow {
                     required property bool current
-                    width: list.width
-                    height: 46
-                    HoverHandler { id: rowHover }
-
-                    // The row lifts out of the list while it is dragged by its grip.
-                    Rectangle {
-                        id: content
-                        width: row.width
-                        height: row.height
-                        radius: 4
-                        color: grip.pressed ? Theme.pressed : "transparent"
-                        Drag.active: grip.pressed
-                        Drag.source: row
-                        Drag.hotSpot.y: height / 2
-                        states: State {
-                            when: grip.pressed
-                            ParentChange { target: content; parent: list }
-                        }
-
-                        RowLayout {
-                            anchors.fill: parent
-                            spacing: 6
-                            Item {
-                                Layout.preferredWidth: 26
-                                Layout.fillHeight: true
-                                Icon { anchors.centerIn: parent; name: "grip"; size: 16; color: Theme.faint }
-                                MouseArea {
-                                    id: grip
-                                    anchors.fill: parent
-                                    cursorShape: Qt.SizeVerCursor
-                                    drag.target: content
-                                    drag.axis: Drag.YAxis
-                                }
-                            }
-                            Cover {
-                                Layout.preferredWidth: 38
-                                Layout.preferredHeight: 38
-                                radius: 3
-                                thumb: row.thumb
-                            }
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 1
-                                Marquee {
-                                    Layout.fillWidth: true
-                                    active: rowHover.hovered
-                                    pause: 600
-                                    text: row.title
-                                    color: row.current ? Theme.accent : Theme.text
-                                    font.pixelSize: 14
-                                }
-                                Marquee {
-                                    Layout.fillWidth: true
-                                    active: rowHover.hovered
-                                    pause: 600
-                                    text: row.artist + " · " + row.duration
-                                    color: Theme.subtext
-                                    font.pixelSize: 12
-                                }
-                                TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Playback.playAt(row.index) }
-                            }
-                            IconButton {
-                                name: "close"
-                                size: 16
-                                color: Theme.subtext
-                                visible: !row.current
-                                onClicked: Playback.remove(row.index)
-                            }
-                        }
-                    }
-
-                    DropArea {
-                        anchors.fill: parent
-                        onEntered: drag => {
-                            if (drag.source !== row)
-                                Playback.move(drag.source.index, row.index)
-                        }
-                    }
+                    highlighted: current
+                    removable: !current
+                    onPlayed: Playback.playAt(index)
+                    onRemoved: Playback.remove(index)
+                    onMovedOnto: from => Playback.move(from, index)
                 }
             }
         }
