@@ -3,6 +3,7 @@
 #include "Player.h"
 
 #include <QFile>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -34,6 +35,8 @@ public:
     void stop() override { calls.append("stop"); }
     QList<AudioDevice> devices() const override { return {{"auto", "Autoselect device"}, {"pipewire/dac", "USB DAC"}}; }
     void setDevice(const QString &name) override { calls.append("device " + name.toUtf8()); }
+    Eq eq;
+    void setEq(const Eq &e) override { eq = e; calls.append("eq " + QByteArray::number(e.filters.size())); }
 };
 
 static QList<Track> album()
@@ -395,6 +398,46 @@ private slots:
         mpv.update(queue, 700);
         // It goes on to the next entry, which shows the position events got through.
         QTRY_VERIFY_WITH_TIMEOUT(index.size() > 0 && index.last()[0].toInt() == 701, 8000);
+    }
+
+    void headphoneCorrection()
+    {
+        QTemporaryDir dir;
+        QFile f(dir.path() + "/ParametricEQ.txt");
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("Preamp: -4 dB\nFilter 1: ON PK Fc 100 Hz Gain 4 dB Q 1.0\nFilter 2: ON HSC Fc 8000 Hz Gain -2 dB Q 0.7\n");
+        f.close();
+        QSignalSpy edited(playback, &Playback::eqEdited);
+        QVERIFY(!playback->hasEq());
+        QVERIFY(!playback->importEq(QUrl::fromLocalFile(dir.path() + "/missing.txt")).isEmpty());
+        QCOMPARE(playback->importEq(QUrl::fromLocalFile(f.fileName())), QString());
+        QVERIFY(playback->hasEq() && playback->eqEnabled());
+        QCOMPARE(player.eq.filters.size(), 2);
+        QCOMPARE(player.eq.preamp, -4.0);
+        playback->setEqEnabled(false); // kept, but not applied
+        QVERIFY(playback->hasEq() && player.eq.isEmpty());
+        QCOMPARE(edited.size(), 2);
+        // Another device comes with what was stored for it.
+        playback->setEq(playback->eqText(), true);
+        QCOMPARE(player.eq.filters.size(), 2);
+        playback->removeEq();
+        QVERIFY(!playback->hasEq() && player.eq.isEmpty());
+    }
+
+    // The real engine takes the filter chain and still plays.
+    void mpvAppliesAnEqualizer()
+    {
+        setlocale(LC_NUMERIC, "C");
+        QTemporaryDir dir;
+        MpvPlayer mpv(dir.path() + "/cache", {{"ao", "null"}});
+        QTest::failOnWarning(QRegularExpression("equalizer")); // mpv turning the chain down
+        mpv.setEq(parseParametricEq("Preamp: -4 dB\nFilter 1: ON LSC Fc 105 Hz Gain 5.5 dB Q 0.70\n"
+                                    "Filter 2: ON PK Fc 2000 Hz Gain -3.0 dB Q 1.41\nFilter 3: ON HSC Fc 10000 Hz Gain -2 dB Q 0.70\n"));
+        QSignalSpy finished(&mpv, &Player::finished), failed(&mpv, &Player::failed);
+        mpv.load({QUrl::fromLocalFile(wav(dir.path() + "/a.wav", 400))}, 0, 0, false);
+        QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 5000);
+        QCOMPARE(failed.size(), 0);
+        mpv.setEq({}); // and off again
     }
 
     void stopEmptiesTheQueue()

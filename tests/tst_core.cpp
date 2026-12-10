@@ -4,6 +4,7 @@
 #include "PlexParse.h"
 #include "QueueModel.h"
 #include "TracksModel.h"
+#include "Eq.h"
 #include "Settings.h"
 
 #include <QFile>
@@ -297,6 +298,23 @@ private slots:
         QCOMPARE(q.currentTrack().id, 3);
         QCOMPARE(q.tracks().last().id, 7);
         QCOMPARE(q.data(q.index(0), QueueModel::CurrentRole).toBool(), true);
+    }
+
+    void autoEqFile()
+    {
+        const Eq eq = parseParametricEq("Preamp: -6.2 dB\n"
+                                        "Filter 1: ON LSC Fc 105 Hz Gain 5.5 dB Q 0.70\r\n"
+                                        "Filter 2: ON PK Fc 2000 Hz Gain -3.0 dB Q 1.41\n"
+                                        "Filter 3: OFF PK Fc 3000 Hz Gain 2.0 dB Q 1.00\n"
+                                        "Filter 4: ON HSC Fc 10000 Hz Gain -2 dB Q 0.70\n"
+                                        "Filter 5: ON NO Fc 50 Hz Gain 0 dB Q 30\n");
+        QCOMPARE(eq.preamp, -6.2);
+        QCOMPARE(eq.filters.size(), 3); // not the one switched off, nor the notch
+        QCOMPARE(eq.filters[0], (EqFilter{EqFilter::LowShelf, 105, 5.5, 0.7}));
+        QCOMPARE(eq.filters[1], (EqFilter{EqFilter::Peak, 2000, -3, 1.41}));
+        QCOMPARE(eq.filters[2], (EqFilter{EqFilter::HighShelf, 10000, -2, 0.7}));
+        QVERIFY(parseParametricEq("some other text file\nPreamp: -3 dB\n").isEmpty());
+        QVERIFY(parseParametricEq({}).isEmpty());
     }
 
     void settingsRoundTrip()

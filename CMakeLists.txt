@@ -23,6 +23,7 @@ add_library(simplexcore STATIC
     src/models/QueueModel.cpp src/models/QueueModel.h
     src/models/TracksModel.cpp src/models/TracksModel.h
     src/util/ArtColors.cpp src/util/ArtColors.h
+    src/util/Eq.cpp src/util/Eq.h
     src/util/Settings.cpp src/util/Settings.h)
 target_include_directories(simplexcore PUBLIC src/api src/models src/util)
 target_link_libraries(simplexcore PUBLIC Qt6::Core Qt6::Gui)

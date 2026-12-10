@@ -169,8 +169,19 @@ int main(int argc, char *argv[])
         QObject::connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
     });
     playback.setDevice(settings.get("audioDevice"));
-    QObject::connect(&playback, &Playback::deviceChanged, &app, [&] {
+    // Headphone correction is kept per output device: the file's text and whether it is on.
+    const auto useEq = [&] {
+        playback.setEq(settings.get("eq:" + playback.device()), settings.get("eqOn:" + playback.device()) == "1");
+    };
+    useEq();
+    QObject::connect(&playback, &Playback::deviceChanged, &app, [&, useEq] {
         settings.set("audioDevice", playback.device());
+        settings.save();
+        useEq();
+    });
+    QObject::connect(&playback, &Playback::eqEdited, &app, [&] {
+        settings.set("eq:" + playback.device(), playback.eqText());
+        settings.set("eqOn:" + playback.device(), playback.eqEnabled() ? "1" : "");
         settings.save();
     });
     const auto useServer = [&] { playback.setServer(session.serverUrl(), session.serverToken()); };

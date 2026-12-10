@@ -2,6 +2,7 @@
 
 #include "Player.h"
 
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QQmlEngine>
@@ -261,6 +262,53 @@ void Playback::setDevice(const QString &name)
     m_device = device;
     m_player.setDevice(device);
     emit deviceChanged();
+}
+
+void Playback::setEq(const QString &text, bool enabled)
+{
+    m_eqText = text;
+    m_eq = parseParametricEq(text);
+    m_eqEnabled = enabled && !m_eq.isEmpty();
+    m_player.setEq(m_eqEnabled ? m_eq : Eq());
+    emit eqChanged();
+}
+
+void Playback::setEqEnabled(bool enabled)
+{
+    if (enabled == m_eqEnabled || m_eq.isEmpty())
+        return;
+    setEq(m_eqText, enabled);
+    emit eqEdited();
+}
+
+QString Playback::eqSummary() const
+{
+    if (m_eq.isEmpty())
+        return {};
+    return tr("%n filter(s), preamp %1 dB", nullptr, m_eq.filters.size()).arg(m_eq.preamp, 0, 'f', 1);
+}
+
+QString Playback::importEq(const QUrl &file)
+{
+    QFile f(file.toLocalFile());
+    if (!f.open(QIODevice::ReadOnly))
+        return tr("Could not open the file.");
+    if (f.size() > 64 * 1024)
+        return tr("That is not a ParametricEQ.txt file.");
+    const QString text = QString::fromUtf8(f.readAll());
+    if (parseParametricEq(text).isEmpty())
+        return tr("No filters found. Pick the ParametricEQ.txt of your headphones from AutoEq.");
+    setEq(text, true);
+    emit eqEdited();
+    return {};
+}
+
+void Playback::removeEq()
+{
+    if (m_eqText.isEmpty())
+        return;
+    setEq({}, false);
+    emit eqEdited();
 }
 
 QVariantList Playback::devices() const
