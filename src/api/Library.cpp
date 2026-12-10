@@ -134,6 +134,21 @@ void Library::refreshRecentlyPlayed()
     });
 }
 
+void Library::showArtistOfAlbum(int albumId)
+{
+    for (const Album &a : m_albums.all()) {
+        if (a.id != albumId)
+            continue;
+        QString thumb;
+        for (const Artist &artist : m_artists.all()) {
+            if (artist.id == a.artistId)
+                thumb = artist.thumb;
+        }
+        emit artistRequested(a.artistId, a.artist, thumb);
+        return;
+    }
+}
+
 void Library::openArtist(int artistId)
 {
     QList<Album> theirs;

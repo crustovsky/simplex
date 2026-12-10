@@ -89,6 +89,7 @@ public:
     QNetworkReply *send(const QByteArray &verb, const QString &pathAndQuery);
 
     Q_INVOKABLE void openAlbum(int albumId);
+    Q_INVOKABLE void showArtistOfAlbum(int albumId); // artistRequested follows, if the album is known
     Q_INVOKABLE void openArtist(int artistId); // fills artistAlbums, from what is already loaded
     Q_INVOKABLE void playResult(int row);       // a track among the search results
     void refreshRecentlyPlayed();
@@ -118,6 +119,7 @@ public:
 
 signals:
     void levelsChanged();
+    void artistRequested(int artistId, const QString &name, const QString &thumb);
     void tracksFetched(const QList<Track> &tracks); // the answer to fetchTracks, a part at a time
     void emptyChanged();
     void sortChanged();

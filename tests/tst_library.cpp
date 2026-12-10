@@ -142,6 +142,20 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(changes().contains("DELETE /playlists/" + QByteArray::number(id)), 5000);
     }
 
+    void anAlbumLeadsToItsArtist()
+    {
+        Signed s(dir.path(), server.url());
+        QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.albums()) > 0 && rows(s.library.artists()) > 0, 5000);
+        QSignalSpy requested(&s.library, &Library::artistRequested);
+        s.library.showArtistOfAlbum(-1); // unknown: nothing
+        QCOMPARE(requested.size(), 0);
+        const QModelIndex album = s.library.albums()->index(0, 0);
+        s.library.showArtistOfAlbum(album.data(AlbumsModel::IdRole).toInt());
+        QCOMPARE(requested.size(), 1);
+        QVERIFY(requested[0][0].toInt() > 0);
+        QCOMPARE(requested[0][1].toString(), album.data(AlbumsModel::ArtistRole).toString());
+    }
+
     // A long playlist is read in parts of 500, each added to what is there.
     void aLongPlaylistComesInParts()
     {
