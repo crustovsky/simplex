@@ -198,8 +198,9 @@ private slots:
         server.handler = [](auto, auto path, auto) -> FakeHttp::Reply {
             if (path == "/results/INDEX.md")
                 return {200, "# Index\nSome words.\n\n"
-                             "- [Sennheiser HD 600](./oratory1990/over-ear/Sennheiser%20HD%20600) by oratory1990\n"
+                             "- [Sennheiser HD 600](./Rtings/over-ear/Sennheiser%20HD%20600) by Rtings\n"
                              "- [Sennheiser HD 600](./crinacle/GRAS%2043AG-7%20over-ear/Sennheiser%20HD%20600) by crinacle on GRAS 43AG-7\n"
+                             "- [Sennheiser HD 600](./oratory1990/over-ear/Sennheiser%20HD%20600) by oratory1990\n"
                              "- [Evil](../../../etc/passwd) by nobody\n"
                              "- [1MORE Aero (ANC Off)](./HypetheSonics/GRAS%20RA0045%20in-ear/1MORE%20Aero%20(ANC%20Off)) by HypetheSonics on GRAS RA0045\n"};
             if (path == "/results/crinacle/GRAS%2043AG-7%20over-ear/Sennheiser%20HD%20600/Sennheiser%20HD%20600%20ParametricEQ.txt")
@@ -210,7 +211,13 @@ private slots:
         QSignalSpy picked(&headphones, &Headphones::picked);
         headphones.load();
         QVERIFY(headphones.loading());
-        QTRY_COMPARE_WITH_TIMEOUT(headphones.total(), 3, 5000); // not the one pointing outside
+        QTRY_COMPARE_WITH_TIMEOUT(headphones.total(), 4, 5000); // not the one pointing outside
+        // The recommended sources of a model come first.
+        headphones.setQuery("hd 600");
+        QCOMPARE(headphones.rowCount(), 3);
+        QCOMPARE(headphones.index(0).data(Headphones::SourceRole).toString(), "oratory1990");
+        QCOMPARE(headphones.index(2).data(Headphones::SourceRole).toString(), "Rtings");
+        headphones.setQuery("");
         QCOMPARE(headphones.rowCount(), 0); // nothing typed, nothing listed
         headphones.setQuery("hd 600 crin");
         QCOMPARE(headphones.rowCount(), 1);

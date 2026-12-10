@@ -3,6 +3,7 @@
 #include <QNetworkDiskCache>
 #include <QNetworkReply>
 #include <QQmlEngine>
+#include <algorithm>
 
 static Headphones *s_instance = nullptr;
 
@@ -87,6 +88,14 @@ void Headphones::load()
             return;
         }
         m_all = parseIndex(reply->readAll());
+        // A model measured by several people: the sources AutoEq itself recommends come
+        // first (oratory1990, then crinacle), the rest stay in the index's order.
+        const auto rank = [](const Entry &e) { return e.source.startsWith("oratory1990") ? 0 : e.source.startsWith("crinacle") ? 1 : 2; };
+        for (auto from = m_all.begin(); from != m_all.end();) {
+            auto to = std::find_if(from, m_all.end(), [from](const Entry &e) { return e.name != from->name; });
+            std::stable_sort(from, to, [rank](const Entry &a, const Entry &b) { return rank(a) < rank(b); });
+            from = to;
+        }
         setState(false, m_all.isEmpty() ? tr("The list of headphones could not be read.") : QString());
         filter();
     });
