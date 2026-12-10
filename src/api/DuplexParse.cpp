@@ -137,7 +137,7 @@ QList<SearchHit> parseSearch(const QByteArray &json)
     return artists + albums + tracks;
 }
 
-QByteArray tracksToJson(const QList<Track> &tracks, int index, double position)
+QByteArray tracksToJson(const QList<Track> &tracks, int index, double position, const QJsonObject &extra)
 {
     QJsonArray items;
     for (const Track &t : tracks) {
@@ -146,10 +146,14 @@ QByteArray tracksToJson(const QList<Track> &tracks, int index, double position)
                                  {"durationMs", t.durationMs}, {"partKey", t.partKey}, {"thumb", t.thumb},
                                  {"format", t.format}});
     }
-    return QJsonDocument(QJsonObject{{"index", index}, {"position", position}, {"tracks", items}}).toJson(QJsonDocument::Compact);
+    QJsonObject root = extra;
+    root["index"] = index;
+    root["position"] = position;
+    root["tracks"] = items;
+    return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 
-QList<Track> tracksFromJson(const QByteArray &json, int *index, double *position)
+QList<Track> tracksFromJson(const QByteArray &json, int *index, double *position, QJsonObject *extra)
 {
     const QJsonObject root = QJsonDocument::fromJson(json).object();
     QList<Track> tracks;
@@ -159,6 +163,8 @@ QList<Track> tracksFromJson(const QByteArray &json, int *index, double *position
                        o["albumId"].toInt(), o["disc"].toInt(1), o["index"].toInt(), o["durationMs"].toInt(),
                        o["partKey"].toString(), o["thumb"].toString(), 0, o["format"].toString()});
     }
+    if (extra)
+        *extra = root;
     *index = root["index"].toInt();
     *position = root["position"].toDouble();
     if (*index < 0 || *index >= tracks.size())

@@ -18,6 +18,14 @@
 #include <QTimer>
 #include <QQuickWindow>
 #include <QGuiApplication>
+#ifdef SIMPLEX_MPRIS
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusServiceWatcher>
+#endif
+#include <QCryptographicHash>
+#include <QLocalServer>
+#include <QLocalSocket>
 #include <QFontDatabase>
 #include <QIcon>
 #include <QQmlApplicationEngine>
@@ -119,6 +127,21 @@ int main(int argc, char *argv[])
     QQuickStyle::setFallbackStyle("Basic");
     setlocale(LC_NUMERIC, "C"); // libmpv insists; Qt set the user's locale above
 
+    // One instance per data folder (so a run with its own XDG_DATA_HOME stands apart).
+    // A second launch tells the first to show its window, and leaves.
+    const QString instanceName = "simplex-" + QString::fromLatin1(QCryptographicHash::hash(
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation).toUtf8(), QCryptographicHash::Sha1).toHex().left(12));
+    {
+        QLocalSocket running;
+        running.connectToServer(instanceName);
+        if (running.waitForConnected(500))
+            return 0;
+    }
+    QLocalServer instance;
+    instance.setSocketOptions(QLocalServer::UserAccessOption);
+    QLocalServer::removeServer(instanceName); // what a crashed run left behind
+    instance.listen(instanceName);
+
     Settings settings(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/settings.json");
     PlexSession session(settings);
     QObject::connect(&session, &PlexSession::openBrowser, &app, [](const QUrl &url) { QDesktopServices::openUrl(url); });
@@ -213,35 +236,55 @@ int main(int argc, char *argv[])
         window->installEventFilter(&ratioWatcher);
     }
 
+    const auto showWindow = [&engine] {
+        if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0))) {
+            window->show();
+            window->raise();
+            window->requestActivate();
+        }
+    };
+
 #ifdef SIMPLEX_MPRIS
     Mpris mpris(playback, cacheDir + "/mpris", [&library](const QString &path) { return library.get(path); });
     QObject::connect(&mpris, &Mpris::quitRequested, &app, &QCoreApplication::quit);
-    QObject::connect(&mpris, &Mpris::raiseRequested, &app, [&engine] {
-        if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0))) {
-            window->show();
-            window->requestActivate();
-        }
-    });
+    QObject::connect(&mpris, &Mpris::raiseRequested, &app, showWindow);
 #endif
 
     // With a tray icon, closing the window only hides it and the music goes on.
     // Without a tray host there is no way back to a hidden window, so closing quits.
     Tray tray(playback, app.windowIcon());
-    if (tray.available()) {
+    const auto useTray = [&] {
+        if (!tray.start())
+            return;
         app.setQuitOnLastWindowClosed(false);
         QObject::connect(&tray, &Tray::quitRequested, &app, &QCoreApplication::quit);
-        QObject::connect(&tray, &Tray::toggleWindowRequested, &app, [&engine] {
+        QObject::connect(&tray, &Tray::toggleWindowRequested, &app, [&engine, showWindow] {
             auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
             if (!window)
                 return;
-            if (window->isVisible()) {
+            if (window->isVisible())
                 window->hide();
-            } else {
-                window->show();
-                window->requestActivate();
-            }
+            else
+                showWindow();
         });
-    }
+    };
+#ifdef SIMPLEX_MPRIS
+    // Started together with the desktop, the bar that hosts the tray may not be up yet:
+    // wait for it to appear on the bus.
+    const QString trayHost = "org.kde.StatusNotifierWatcher";
+    QDBusServiceWatcher trayWatcher(trayHost, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration);
+    QObject::connect(&trayWatcher, &QDBusServiceWatcher::serviceRegistered, &app, useTray);
+    if (QDBusConnectionInterface *bus = QDBusConnection::sessionBus().interface(); bus && bus->isServiceRegistered(trayHost))
+        useTray();
+#else
+    useTray();
+#endif
+    // A second launch asks this one to show its window.
+    QObject::connect(&instance, &QLocalServer::newConnection, &app, [&] {
+        while (QLocalSocket *asker = instance.nextPendingConnection())
+            asker->deleteLater();
+        showWindow();
+    });
     session.start();
 
     if (const QString shots = qEnvironmentVariable("SIMPLEX_SCREENSHOT"); !shots.isEmpty())

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QByteArray>
 #include <QList>
 #include <QString>
@@ -61,5 +62,6 @@ QList<Album> parseAlbums(const QByteArray &json);
 QList<Track> parseTracks(const QByteArray &json);
 
 // The play queue as it is saved between runs.
-QByteArray tracksToJson(const QList<Track> &tracks, int index, double position);
-QList<Track> tracksFromJson(const QByteArray &json, int *index, double *position);
+// extra holds whatever else the caller keeps with the queue; it comes back from tracksFromJson.
+QByteArray tracksToJson(const QList<Track> &tracks, int index, double position, const QJsonObject &extra = {});
+QList<Track> tracksFromJson(const QByteArray &json, int *index, double *position, QJsonObject *extra = nullptr);

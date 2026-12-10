@@ -125,6 +125,7 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 - Baseline to beat: Plexamp 4.50 (Tauri, Flatpak) measured on 2026-12-08, 27 minutes after start, playing an album: about 840 MB PSS summed over its processes (web process 546 MB, main process 224 MB, network process 46 MB), 1.07 GB summed RSS.
 - Where it goes, measured 2026-12-09 in a window tiled to 1261x1396 at 1.5 scale, 117 MB PSS in all: about 50 MB is the Qt Quick window itself, about 30 MB is libmpv idle, about 20 MB more once a stream is loaded (the cache is on disk; in memory it would be 40 MB more), and about 15 MB is the library and its covers. The renderer makes little difference (software rendering saves about 15 MB).
 - The window size turned out not to be a lever. The compact window (380x640, same scale, same day, with the art-tinted look) measured 101 MB PSS with nothing queued and about 125 MB paused with a track loaded, against about 133 MB tiled large. Software rendering (`QT_QUICK_BACKEND=software`) brought the compact window with nothing queued down to 76 MB, so the GPU driver is the largest single part that could still be cut.
+- Measured 2026-12-10 with the Plexamp-style screens, default window (340x580 at 1.25): 97 MB PSS with nothing queued (74 MB with software rendering), 146 MB with a restored queue paused on a loaded track. The screens did not get heavier; the loaded track costs about 50 MB, more than the 20 MB measured the day before, and why is not yet known.
 - Qt writes its warnings to the system journal when stderr is not a terminal, so a piped or redirected run looks clean when it is not. Set `QT_FORCE_STDERR_LOGGING=1` when checking a run for QML warnings.
 - Measure with `scripts/memcheck.sh`, which launches the app, samples `/proc/<pid>/smaps_rollup` while it is used (or for a given number of seconds) and prints peak PSS and peak RSS.
 - Every phase ends with a memory check. A regression over budget is a bug.
@@ -140,6 +141,7 @@ Must have, nothing else:
 - Queue and playlists: play next, add to queue, reorder, remove, shuffle, repeat one/all, playlists create/edit/reorder.
 - Look and feel: UltraBlur, art-tinted controls, dark/light themes, Now Playing view, compact window.
 - Integration: MPRIS on Linux (metadata, art, play/pause/next/prev/seek), media keys. macOS Now Playing once Linux is solid.
+- One instance: a second launch asks the running one to show its window and exits (a local socket named after the data folder, so a run with its own `XDG_DATA_HOME` stands apart).
 - Tray icon: click shows or hides the window, closing the window hides to tray while playback continues, menu with play/pause, next, previous and quit, tooltip with the current track. Built on the tray of Qt's platform theme (`QPlatformSystemTrayIcon` through the QPA headers, `Qt6::GuiPrivate`), which is a StatusNotifierItem over D-Bus on Linux and needs no QtWidgets; `SystemTrayIcon` from `Qt.labs.platform` links QtWidgets and was not used. Without a tray host, closing the window quits as usual.
 
 ## Later phases (do not build yet)

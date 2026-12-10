@@ -1,9 +1,9 @@
 #pragma once
 
+#include <QIcon>
 #include <QObject>
 
 class Playback;
-class QIcon;
 class QPlatformMenu;
 class QPlatformMenuItem;
 class QPlatformSystemTrayIcon;
@@ -18,8 +18,10 @@ public:
     Tray(Playback &playback, const QIcon &icon, QObject *parent = nullptr);
     ~Tray() override;
 
-    // False when the desktop has nowhere to show a tray icon.
-    bool available() const { return m_tray != nullptr; }
+    // Puts the icon up. False when the desktop has nowhere to show one. Qt's Linux
+    // theme decides that the first time it is asked and never looks again, so on Linux
+    // call this only once the tray's host is known to be there.
+    bool start();
 
 signals:
     void toggleWindowRequested();
@@ -29,6 +31,7 @@ private:
     void refresh();
 
     Playback &m_playback;
+    QIcon m_icon;
     QPlatformSystemTrayIcon *m_tray = nullptr;
     QPlatformMenu *m_menu = nullptr;
     QPlatformMenuItem *m_playPause = nullptr;
