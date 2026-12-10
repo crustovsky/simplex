@@ -37,6 +37,8 @@ public:
     void setDevice(const QString &name) override { calls.append("device " + name.toUtf8()); }
     Eq eq;
     void setEq(const Eq &e) override { eq = e; calls.append("eq " + QByteArray::number(e.filters.size())); }
+    double gain = 0;
+    void setGain(double decibels) override { gain = decibels; }
 };
 
 static QList<Track> album()
@@ -424,13 +426,36 @@ private slots:
         QVERIFY(!playback->hasEq() && player.eq.isEmpty());
     }
 
-    // The real engine takes the filter chain and still plays.
+    // Leveling gives the player the current track's gain, and nothing when it is off.
+    void loudnessLeveling()
+    {
+        QList<Track> tracks = album();
+        tracks[0].hasGain = true;
+        tracks[0].gain = -7.5;
+        tracks[1].hasGain = true; // a quiet track whose gain would clip it: held at its headroom
+        tracks[1].gain = 9;
+        tracks[1].peak = 0.5;
+        playback->play(tracks, 0);
+        QCOMPARE(player.gain, 0.0);
+        playback->setLeveling(true);
+        QCOMPARE(player.gain, -7.5);
+        playback->next();
+        QVERIFY(qAbs(player.gain - 6.0206) < 0.001);
+        playback->next(); // not measured
+        QCOMPARE(player.gain, 0.0);
+        playback->previous();
+        playback->setLeveling(false);
+        QCOMPARE(player.gain, 0.0);
+    }
+
+    // The real engine takes the filter chain and a leveling gain, and still plays.
     void mpvAppliesAnEqualizer()
     {
         setlocale(LC_NUMERIC, "C");
         QTemporaryDir dir;
         MpvPlayer mpv(dir.path() + "/cache", {{"ao", "null"}});
-        QTest::failOnWarning(QRegularExpression("equalizer")); // mpv turning the chain down
+        QTest::failOnWarning(QRegularExpression("equalizer|gain")); // mpv turning either down
+        mpv.setGain(-7.5);
         mpv.setEq(parseParametricEq("Preamp: -4 dB\nFilter 1: ON LSC Fc 105 Hz Gain 5.5 dB Q 0.70\n"
                                     "Filter 2: ON PK Fc 2000 Hz Gain -3.0 dB Q 1.41\nFilter 3: ON HSC Fc 10000 Hz Gain -2 dB Q 0.70\n"));
         QSignalSpy finished(&mpv, &Player::finished), failed(&mpv, &Player::failed);

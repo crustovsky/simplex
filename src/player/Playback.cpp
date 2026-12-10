@@ -16,6 +16,7 @@ Playback::Playback(Player &player, std::function<void(const QString &)> report, 
     : QObject(parent), m_player(player), m_report(std::move(report))
 {
     s_instance = this;
+    connect(this, &Playback::trackChanged, this, &Playback::applyGain);
     connect(&player, &Player::indexChanged, this, [this](int index) {
         if (index == this->index() || index < 0 || index >= tracks().size())
             return;
@@ -263,6 +264,27 @@ void Playback::setDevice(const QString &name)
     m_device = device;
     m_player.setDevice(device);
     emit deviceChanged();
+}
+
+void Playback::setLeveling(bool on)
+{
+    if (on == m_leveling)
+        return;
+    m_leveling = on;
+    applyGain();
+    emit levelingChanged();
+}
+
+// The gain follows the current track. Within an album it is the album's and does not
+// change; between albums it changes as the new track is reported, a moment after the
+// seam when the two play gaplessly.
+void Playback::applyGain()
+{
+    const double gain = m_leveling && active() ? levelingGain(m_queue.currentTrack()) : 0;
+    if (gain == m_gain)
+        return;
+    m_gain = gain;
+    m_player.setGain(gain);
 }
 
 void Playback::setEq(const QString &text, bool enabled, const QString &name)

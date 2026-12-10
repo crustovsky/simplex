@@ -205,6 +205,12 @@ void MpvPlayer::setEq(const Eq &eq)
         qWarning("mpv: the equalizer was not accepted");
 }
 
+void MpvPlayer::setGain(double decibels)
+{
+    if (mpv_set_property(m_mpv, "volume-gain", MPV_FORMAT_DOUBLE, &decibels) < 0)
+        qWarning("mpv: the leveling gain was not accepted");
+}
+
 void MpvPlayer::drain()
 {
     while (true) {
