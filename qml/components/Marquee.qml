@@ -1,26 +1,41 @@
 import QtQuick
 import Simplex
 
-// One line of text. When it fits it is centred and still; when it is too long it
-// waits a moment, slides to the left until it has come round again, and repeats.
+// One line of text. When it fits it stands still. When it is too long it is cut off
+// with an ellipsis until it is "active", and then it waits a moment, slides to the
+// left until it has come round again, and repeats.
 Item {
     id: root
     property alias text: first.text
     property alias color: first.color
     property alias font: first.font
-    readonly property bool overflowing: first.implicitWidth > width
-    readonly property real gap: 48
+    property bool centered: false
+    property bool active: true   // lists pass "hovered" here, so only one row moves
+    property int pause: 2500     // before each round
+    readonly property bool overflowing: first.implicitWidth > width + 0.5
+    readonly property bool scrolling: overflowing && active && visible
+    readonly property real gap: 40
     implicitHeight: first.implicitHeight
+    implicitWidth: first.implicitWidth
     clip: true
 
+    // At rest: the plain line, cut off if it must be.
+    Text {
+        visible: !root.scrolling
+        width: root.width
+        text: first.text
+        color: first.color
+        font: first.font
+        elide: Text.ElideRight
+        horizontalAlignment: root.centered ? Text.AlignHCenter : Text.AlignLeft
+    }
     Row {
         id: strip
-        x: root.overflowing ? 0 : (root.width - first.implicitWidth) / 2
+        visible: root.scrolling
         spacing: root.gap
         Text { id: first }
         Text {
             // The second copy follows the first, so the loop has no jump.
-            visible: root.overflowing
             text: first.text
             color: first.color
             font: first.font
@@ -29,9 +44,9 @@ Item {
 
     SequentialAnimation {
         id: slide
-        running: root.overflowing && root.visible
+        running: root.scrolling
         loops: Animation.Infinite
-        PauseAnimation { duration: 2500 }
+        PauseAnimation { duration: root.pause }
         NumberAnimation {
             target: strip
             property: "x"
@@ -40,13 +55,7 @@ Item {
             duration: (first.implicitWidth + root.gap) * 28 // about 36 px a second
         }
     }
-    // A new text, or a text that now fits, starts from the left edge again.
-    onTextChanged: restart()
-    onOverflowingChanged: restart()
-    function restart() {
-        slide.stop()
-        strip.x = Qt.binding(() => root.overflowing ? 0 : (root.width - first.implicitWidth) / 2)
-        if (root.overflowing && root.visible)
-            slide.start()
-    }
+    // A new text, or a stop, starts from the left edge again.
+    onTextChanged: if (scrolling) slide.restart()
+    onScrollingChanged: strip.x = 0
 }

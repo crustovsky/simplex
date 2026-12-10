@@ -1,41 +1,59 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 import Simplex
 
+// An artist: a round picture, then the albums as a list with their years.
 Item {
     id: root
     property int artistId
     property string name
+    property string thumb
     signal back()
     signal albumPicked(int albumId, string title, string artist, int year, string thumb)
 
     // Coming back from an album, the list must be this artist's again.
     StackView.onActivating: Library.openArtist(artistId)
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 12
-        spacing: 6
+    PageHeader {
+        id: header
+        width: parent.width
+        title: root.name
+        onBack: root.back()
+    }
+    ListView {
+        id: list
+        anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: parent.bottom }
+        clip: true
+        model: Library.artistAlbums
+        ScrollBar.vertical: ScrollBar {}
 
-        Button {
-            text: qsTr("‹ Back")
-            flat: true
-            onClicked: root.back()
+        header: Item {
+            width: list.width
+            height: picture.height + 52
+            Cover {
+                id: picture
+                x: 12
+                width: Math.min(Math.round(list.width * 0.46), 240)
+                height: width
+                radius: width / 2
+                thumb: root.thumb
+            }
+            SectionHeader {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 12; rightMargin: 12; bottomMargin: 6 }
+                text: qsTr("Albums")
+                note: list.count > 0 ? list.count : ""
+            }
         }
-        Label {
-            Layout.fillWidth: true
-            text: root.name
-            color: Theme.text
-            font.pixelSize: 22
-            elide: Text.ElideRight
-        }
-        AlbumGrid {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            model: Library.artistAlbums
-            showArtist: false
-            onAlbumPicked: (albumId, title, artist, year, thumb) => root.albumPicked(albumId, title, artist, year, thumb)
+        delegate: ListRow {
+            required property int albumId
+            required property string artist
+            required property int year
+            required title // from the model, into the row's own properties
+            required thumb
+            width: list.width
+            subtitle: year > 0 ? year : ""
+            trailing: ""
+            onClicked: root.albumPicked(albumId, title, artist, year, thumb)
         }
     }
 }

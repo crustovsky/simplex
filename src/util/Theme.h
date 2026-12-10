@@ -29,10 +29,14 @@ class Theme : public QObject
     // The size the window opens at, from windowWidth and windowHeight in the settings file.
     Q_PROPERTY(int windowWidth READ windowWidth CONSTANT)
     Q_PROPERTY(int windowHeight READ windowHeight CONSTANT)
+    // Device pixels per logical pixel of the window, fractions included (1.25, 1.5).
+    Q_PROPERTY(qreal pixelRatio READ pixelRatio NOTIFY pixelRatioChanged)
     Q_PROPERTY(bool dark READ dark NOTIFY colorsChanged)
     Q_PROPERTY(QColor window READ window NOTIFY colorsChanged)   // behind everything
     Q_PROPERTY(QColor surface READ surface NOTIFY colorsChanged) // bars and rows that stand out
     Q_PROPERTY(QColor field READ field NOTIFY colorsChanged)     // buttons and text fields
+    Q_PROPERTY(QColor bar READ bar NOTIFY colorsChanged)         // the player strip, in the cover's colour
+    Q_PROPERTY(QColor navigation READ navigation NOTIFY colorsChanged) // the strip under it
     Q_PROPERTY(QColor pressed READ pressed NOTIFY colorsChanged)
     Q_PROPERTY(QColor text READ text NOTIFY colorsChanged)
     Q_PROPERTY(QColor subtext READ subtext NOTIFY colorsChanged)
@@ -50,6 +54,8 @@ public:
 
     int mode() const { return m_mode; }
     void setMode(int mode);
+    qreal pixelRatio() const { return m_pixelRatio; }
+    void setPixelRatio(qreal ratio);
     int windowWidth() const { return m_windowWidth; }
     int windowHeight() const { return m_windowHeight; }
     bool dark() const;
@@ -57,6 +63,8 @@ public:
     QColor window() const { return m_window; }
     QColor surface() const { return shade(0.06); }
     QColor field() const { return shade(0.12); }
+    QColor bar() const { return shade(0.2); }
+    QColor navigation() const;
     QColor pressed() const { return shade(0.22); }
     QColor text() const { return dark() ? QColor("#ffffff") : QColor("#101010"); }
     QColor subtext() const { return shade(0.62); }
@@ -74,6 +82,7 @@ public:
 
 signals:
     void modeChanged();
+    void pixelRatioChanged();
     void colorsChanged();
     void backdropChanged();
 
@@ -84,6 +93,7 @@ private:
     Settings &m_settings;
     std::function<QNetworkReply *(const QString &)> m_fetch;
     int m_mode = 0;
+    qreal m_pixelRatio = 1;
     int m_windowWidth = 340, m_windowHeight = 580;
     QString m_thumb;
     QPointer<QNetworkReply> m_reply;

@@ -94,6 +94,7 @@ private slots:
         QCOMPARE(tracks.size(), 10);
         QCOMPARE(tracks[0].id, 4738);
         QCOMPARE(tracks[0].title, "Cauldron");
+        QCOMPARE(tracks[0].format, "FLAC 44.1/16");
         QCOMPARE(tracks[0].artist, "1349");
         QCOMPARE(tracks[0].albumId, 4728);
         QCOMPARE(tracks[0].disc, 1);
@@ -108,6 +109,7 @@ private slots:
         QCOMPARE(artists.size(), 3);
         QCOMPARE(artists[0].id, 4727);
         QCOMPARE(artists[0].title, "1349");
+        QCOMPARE(artists[0].albums, 1);
         QVERIFY(!artists[0].thumb.isEmpty());
     }
 

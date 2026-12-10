@@ -42,37 +42,79 @@ ApplicationWindow {
     readonly property bool signedIn: Session.state === Session.Connected
                                      || (Session.state === Session.Connecting && Session.hasServer)
 
+    // One stack of pages. The navigation bar swaps the page at its bottom; albums,
+    // artists and playlists are pushed on top of it.
     StackView {
         id: stack
         objectName: "stack"
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: bar.top }
         visible: window.signedIn
-        initialItem: LibraryView {
-            objectName: "library"
-            onAlbumPicked: (albumId, title, artist, year, thumb) => window.showAlbum(albumId, title, artist, year, thumb)
-            onArtistPicked: (artistId, name) => {
-                Library.openArtist(artistId)
-                stack.push(artistView, {artistId: artistId, name: name})
-            }
-            onPlaylistPicked: (playlistId, title) => {
-                Library.openPlaylist(playlistId)
-                stack.push(playlistView, {playlistId: playlistId, title: title})
-            }
-        }
+        initialItem: homeView
     }
-
-    Component {
-        id: playlistView
-        PlaylistView {
-            onBack: stack.pop()
-        }
+    function go(place) {
+        nav.current = place
+        stack.replace(null, [homeView, libraryView, searchView, settingsView][place], StackView.Immediate)
     }
-
+    function openSection(name) {
+        stack.push({artists: artistsView, albums: albumsView, playlists: playlistsView}[name])
+    }
     function showAlbum(albumId, title, artist, year, thumb) {
         Library.openAlbum(albumId)
         stack.push(albumView, {albumId: albumId, title: title, artist: artist, year: year, thumb: thumb})
     }
+    function showArtist(artistId, name, thumb) {
+        Library.openArtist(artistId)
+        stack.push(artistView, {artistId: artistId, name: name, thumb: thumb})
+    }
+    function showPlaylist(playlistId, title) {
+        Library.openPlaylist(playlistId)
+        stack.push(playlistView, {playlistId: playlistId, title: title})
+    }
 
+    Component {
+        id: homeView
+        HomeView { onAlbumPicked: (albumId, title, artist, year, thumb) => window.showAlbum(albumId, title, artist, year, thumb) }
+    }
+    Component {
+        id: libraryView
+        LibraryView { onSectionPicked: name => window.openSection(name) }
+    }
+    Component {
+        id: searchView
+        SearchView {
+            onAlbumPicked: (albumId, title, artist, year, thumb) => window.showAlbum(albumId, title, artist, year, thumb)
+            onArtistPicked: (artistId, name, thumb) => window.showArtist(artistId, name, thumb)
+        }
+    }
+    Component {
+        id: settingsView
+        SettingsView {}
+    }
+    Component {
+        id: albumsView
+        AlbumsView {
+            onBack: stack.pop()
+            onAlbumPicked: (albumId, title, artist, year, thumb) => window.showAlbum(albumId, title, artist, year, thumb)
+        }
+    }
+    Component {
+        id: artistsView
+        ArtistsView {
+            onBack: stack.pop()
+            onArtistPicked: (artistId, name, thumb) => window.showArtist(artistId, name, thumb)
+        }
+    }
+    Component {
+        id: playlistsView
+        PlaylistsView {
+            onBack: stack.pop()
+            onPlaylistPicked: (playlistId, title) => window.showPlaylist(playlistId, title)
+        }
+    }
+    Component {
+        id: albumView
+        AlbumView { onBack: stack.pop() }
+    }
     Component {
         id: artistView
         ArtistView {
@@ -80,13 +122,17 @@ ApplicationWindow {
             onAlbumPicked: (albumId, title, artist, year, thumb) => window.showAlbum(albumId, title, artist, year, thumb)
         }
     }
+    Component {
+        id: playlistView
+        PlaylistView { onBack: stack.pop() }
+    }
 
-    // Tapping the bar opens Now Playing over the library; tapping again closes it.
+    // Tapping the player strip opens Now Playing over everything.
     property bool queueOpen: false
     NowPlayingView {
         anchors { left: parent.left; right: parent.right }
         height: window.height
-        z: 2 // over the player bar too: this view has the controls itself
+        z: 2
         y: window.queueOpen && Playback.active ? 0 : window.height
         visible: y < window.height
         Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
@@ -94,24 +140,24 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Escape"
-        enabled: window.queueOpen
-        onActivated: window.queueOpen = false
+        onActivated: window.queueOpen ? window.queueOpen = false : stack.depth > 1 ? stack.pop() : undefined
     }
 
     PlayerBar {
         id: bar
         z: 1
-        onExpandRequested: window.queueOpen = !window.queueOpen
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        onExpandRequested: window.queueOpen = true
+        anchors { left: parent.left; right: parent.right; bottom: nav.top }
         visible: window.signedIn && Playback.active
         height: visible ? implicitHeight : 0
     }
-
-    Component {
-        id: albumView
-        AlbumView {
-            onBack: stack.pop()
-        }
+    NavBar {
+        id: nav
+        z: 1
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        visible: window.signedIn
+        height: visible ? implicitHeight : 0
+        onPicked: index => window.go(index)
     }
 
     SignIn {

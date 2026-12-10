@@ -1,0 +1,83 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Simplex
+
+// All artists as a grid of round pictures.
+Item {
+    id: root
+    signal back()
+    signal artistPicked(int artistId, string name, string thumb)
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+        PageHeader {
+            Layout.fillWidth: true
+            title: qsTr("Artists")
+            onBack: root.back()
+        }
+        TextField {
+            Layout.fillWidth: true
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Layout.bottomMargin: 8
+            placeholderText: qsTr("Filter artists")
+            text: Library.filter
+            onTextEdited: Library.filter = text
+        }
+        GridView {
+            id: grid
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.leftMargin: 4
+            Layout.rightMargin: 4
+            clip: true
+            readonly property int columns: Math.max(3, Math.floor(width / 120))
+            cellWidth: Math.floor(width / columns)
+            cellHeight: cellWidth + 38
+            reuseItems: true
+            model: Library.artists
+            ScrollBar.vertical: ScrollBar {}
+
+            delegate: Item {
+                id: cell
+                required property int artistId
+                required property string title
+                required property string thumb
+                required property int albums
+                width: grid.cellWidth
+                height: grid.cellHeight
+
+                Cover {
+                    id: picture
+                    x: 4
+                    y: 4
+                    width: parent.width - 8
+                    height: width
+                    radius: width / 2
+                    thumb: cell.thumb
+                }
+                HoverHandler { id: cellHover }
+                Marquee {
+                    anchors { top: picture.bottom; left: parent.left; right: parent.right; topMargin: 5; leftMargin: 2; rightMargin: 2 }
+                    centered: true
+                    active: cellHover.hovered
+                    pause: 600
+                    text: cell.title
+                    color: Theme.text
+                    font.pixelSize: 12
+                }
+                Label {
+                    anchors { top: picture.bottom; left: parent.left; right: parent.right; topMargin: 21 }
+                    visible: cell.albums > 0
+                    text: cell.albums === 1 ? qsTr("1 album") : qsTr("%1 albums").arg(cell.albums)
+                    color: Theme.subtext
+                    font.pixelSize: 11
+                    horizontalAlignment: Text.AlignHCenter
+                }
+                TapHandler { onTapped: root.artistPicked(cell.artistId, cell.title, cell.thumb) }
+            }
+        }
+    }
+}

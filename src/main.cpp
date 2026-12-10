@@ -18,6 +18,7 @@
 #include <QTimer>
 #include <QQuickWindow>
 #include <QGuiApplication>
+#include <QFontDatabase>
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
@@ -40,8 +41,13 @@ static void captureScreens(const QString &folder, QQmlApplicationEngine &engine,
     const auto first = [](QAbstractItemModel *model, const char *role) {
         return model->index(0, 0).data(model->roleNames().key(role));
     };
-    const auto tab = [=](int index) { return [=] { child("tabs")->setProperty("currentIndex", index); }; };
-    const auto back = [=] { QMetaObject::invokeMethod(child("stack"), "pop"); };
+    const auto go = [=](int place) { return [=] { QMetaObject::invokeMethod(window, "go", Q_ARG(QVariant, place)); }; };
+    const auto section = [=](const char *name) {
+        return [=] {
+            QMetaObject::invokeMethod(window, "go", Q_ARG(QVariant, 1));
+            QMetaObject::invokeMethod(window, "openSection", Q_ARG(QVariant, QString(name)));
+        };
+    };
     const auto album = [=, &library] {
         QAbstractItemModel *m = library.albums();
         QMetaObject::invokeMethod(window, "showAlbum", Q_ARG(QVariant, first(m, "albumId")),
@@ -53,24 +59,26 @@ static void captureScreens(const QString &folder, QQmlApplicationEngine &engine,
     struct Step { QString name; std::function<void()> before; };
     auto *steps = new QList<Step>{
         {"home", [] {}},
-        {"albums", tab(1)},
-        {"artists", tab(2)},
-        {"playlists", tab(3)},
-        {"search", [=, &library] { tab(4)(); library.setQuery("live"); }},
-        {"album", album},
+        {"library", go(1)},
+        {"albums", section("albums")},
+        {"artists", section("artists")},
+        {"playlists", section("playlists")},
+        {"search", [=, &library] { go(2)(); library.setQuery("live"); }},
+        {"settings", go(3)},
+        {"album", [=] { go(0)(); album(); }},
         {"artist", [=, &library] {
-             back();
+             go(0)();
              QAbstractItemModel *m = library.artists();
-             QMetaObject::invokeMethod(child("library"), "artistPicked", Q_ARG(int, first(m, "artistId").toInt()),
-                                       Q_ARG(QString, first(m, "title").toString()));
+             QMetaObject::invokeMethod(window, "showArtist", Q_ARG(QVariant, first(m, "artistId")),
+                                       Q_ARG(QVariant, first(m, "title")), Q_ARG(QVariant, first(m, "thumb")));
          }},
         {"playlist", [=, &library] {
-             back();
+             go(0)();
              QAbstractItemModel *m = library.playlists();
-             QMetaObject::invokeMethod(child("library"), "playlistPicked", Q_ARG(int, first(m, "playlistId").toInt()),
-                                       Q_ARG(QString, first(m, "title").toString()));
+             QMetaObject::invokeMethod(window, "showPlaylist", Q_ARG(QVariant, first(m, "playlistId")),
+                                       Q_ARG(QVariant, first(m, "title")));
          }},
-        {"nowplaying", [=] { back(); tab(0)(); window->setProperty("queueOpen", true); }},
+        {"nowplaying", [=] { go(0)(); window->setProperty("queueOpen", true); }},
         {"queue", [=] { child("nowPlaying")->setProperty("showQueue", true); }},
         {"light-queue", [&theme] { theme.setMode(2); }},
         {"light-nowplaying", [=] { child("nowPlaying")->setProperty("showQueue", false); }},
@@ -157,6 +165,18 @@ int main(int argc, char *argv[])
     });
 
     // The interface takes its tint from the cover that is playing.
+    // The typeface is "font" in the settings file, written out the first time to be
+    // found. A family that is not installed (or "system") leaves the system's font.
+    if (settings.get("font").isEmpty()) {
+        settings.set("font", "Iosevka");
+        settings.save();
+    }
+    if (const QString family = settings.get("font"); QFontDatabase::hasFamily(family)) {
+        QFont font = app.font();
+        font.setFamily(family);
+        app.setFont(font);
+    }
+
     Theme theme(settings, [&library](const QString &path) { return library.get(path); });
     const auto tint = [&] { theme.setArt(playback.thumb()); };
     QObject::connect(&playback, &Playback::trackChanged, &theme, tint);
@@ -168,6 +188,23 @@ int main(int argc, char *argv[])
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("Simplex", "Main");
+
+    // The window's real scale, for loading pictures at the pixels they cover. It is only
+    // known once the window is on a screen, and changes when it moves to another one.
+    struct RatioWatcher : QObject {
+        Theme &theme;
+        explicit RatioWatcher(Theme &t) : theme(t) {}
+        bool eventFilter(QObject *object, QEvent *event) override
+        {
+            if (event->type() == QEvent::DevicePixelRatioChange || event->type() == QEvent::Expose)
+                theme.setPixelRatio(static_cast<QWindow *>(object)->devicePixelRatio());
+            return false;
+        }
+    } ratioWatcher(theme);
+    if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0))) {
+        theme.setPixelRatio(window->devicePixelRatio());
+        window->installEventFilter(&ratioWatcher);
+    }
 
 #ifdef SIMPLEX_MPRIS
     Mpris mpris(playback, cacheDir + "/mpris", [&library](const QString &path) { return library.get(path); });

@@ -11,40 +11,38 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 12
         spacing: 6
 
-        Button {
-            text: qsTr("‹ Back")
-            flat: true
-            onClicked: root.back()
-        }
-        // The title is a text field: change it and press Enter to rename.
-        TextField {
-            id: name
+        PageHeader {
             Layout.fillWidth: true
-            text: root.title
-            font.pixelSize: 20
-            onAccepted: {
-                Library.renamePlaylist(root.playlistId, text)
-                root.title = text
-                focus = false
-            }
+            title: root.title
+            onBack: root.back()
         }
-        Flow {
+        RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            Layout.leftMargin: 12
+            Layout.rightMargin: 4
+            spacing: 8
             Button { text: qsTr("Play"); highlighted: true; enabled: list.count > 0; onClicked: Library.playPlaylist(0, false) }
             Button { text: qsTr("Shuffle"); enabled: list.count > 0; onClicked: Library.playPlaylist(0, true) }
-            Button {
-                text: qsTr("Delete playlist")
-                onClicked: confirm.open()
+            Item { Layout.fillWidth: true }
+            IconButton {
+                name: "more-vertical"
+                size: 20
+                onClicked: playlistMenu.popup()
+                Menu {
+                    id: playlistMenu
+                    MenuItem { text: qsTr("Rename…"); onTriggered: rename.open() }
+                    MenuItem { text: qsTr("Delete playlist"); onTriggered: confirm.open() }
+                }
             }
         }
 
         ListView {
             id: list
             Layout.fillWidth: true
+            Layout.leftMargin: 6
+            Layout.rightMargin: 6
             Layout.fillHeight: true
             clip: true
             model: Library.playlistTracks
@@ -58,8 +56,10 @@ Item {
                 required property string title
                 required property string artist
                 required property string duration
+                required property string thumb
                 width: list.width
-                height: 44
+                height: 46
+                HoverHandler { id: rowHover }
 
                 // The row lifts out of the list while it is dragged by its grip.
                 Rectangle {
@@ -77,15 +77,11 @@ Item {
 
                     RowLayout {
                         anchors.fill: parent
-                        spacing: 8
-                        Label {
-                            Layout.preferredWidth: 28
+                        spacing: 6
+                        Item {
+                            Layout.preferredWidth: 26
                             Layout.fillHeight: true
-                            text: "≡"
-                            color: Theme.faint
-                            font.pixelSize: 18
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
+                            Icon { anchors.centerIn: parent; name: "grip"; size: 16; color: Theme.faint }
                             MouseArea {
                                 id: grip
                                 anchors.fill: parent
@@ -94,30 +90,36 @@ Item {
                                 drag.axis: Drag.YAxis
                             }
                         }
+                        Cover {
+                            Layout.preferredWidth: 38
+                            Layout.preferredHeight: 38
+                            radius: 3
+                            thumb: row.thumb
+                        }
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 0
-                            Label {
+                            spacing: 1
+                            Marquee {
                                 Layout.fillWidth: true
+                                active: rowHover.hovered
+                                pause: 600
                                 text: row.title
                                 color: row.trackId === Playback.trackId ? Theme.accent : Theme.text
-                                elide: Text.ElideRight
+                                font.pixelSize: 14
                             }
                             Label {
                                 Layout.fillWidth: true
-                                text: row.artist
-                                color: Theme.faint
-                                font.pixelSize: 11
+                                text: row.artist + " · " + row.duration
+                                color: Theme.subtext
+                                font.pixelSize: 12
                                 elide: Text.ElideRight
                             }
                             TapHandler { onTapped: Library.playPlaylist(row.index, false) }
                         }
-                        Label {
-                            text: row.duration
-                            color: Theme.faint
-                        }
-                        ToolButton {
-                            text: "✕"
+                        IconButton {
+                            name: "close"
+                            size: 16
+                            color: Theme.subtext
                             onClicked: Library.removeFromPlaylist(row.index)
                         }
                     }
@@ -134,6 +136,29 @@ Item {
         }
     }
 
+    Dialog {
+        id: rename
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 320)
+        modal: true
+        title: qsTr("Rename playlist")
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAboutToShow: {
+            newName.text = root.title
+            newName.forceActiveFocus()
+        }
+        onAccepted: {
+            if (newName.text.trim().length === 0)
+                return
+            Library.renamePlaylist(root.playlistId, newName.text)
+            root.title = newName.text.trim()
+        }
+        TextField {
+            id: newName
+            width: parent.width
+            onAccepted: rename.accept()
+        }
+    }
     Dialog {
         id: confirm
         anchors.centerIn: parent

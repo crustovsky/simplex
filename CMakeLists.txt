@@ -37,14 +37,26 @@ qt_add_qml_module(simplex
         qml/components/AlbumRow.qml
         qml/components/Backdrop.qml
         qml/components/Cover.qml
+        qml/components/Icon.qml
+        qml/components/IconButton.qml
+        qml/components/ListRow.qml
         qml/components/Marquee.qml
+        qml/components/NavBar.qml
+        qml/components/PageHeader.qml
         qml/components/PlayerBar.qml
+        qml/components/SectionHeader.qml
         qml/components/SeekBar.qml
         qml/views/AlbumView.qml
+        qml/views/AlbumsView.qml
         qml/views/ArtistView.qml
+        qml/views/ArtistsView.qml
+        qml/views/HomeView.qml
         qml/views/LibraryView.qml
-        qml/views/PlaylistView.qml
         qml/views/NowPlayingView.qml
+        qml/views/PlaylistView.qml
+        qml/views/PlaylistsView.qml
+        qml/views/SearchView.qml
+        qml/views/SettingsView.qml
         qml/views/SignIn.qml
     SOURCES
         src/api/ArtNetwork.cpp src/api/ArtNetwork.h
@@ -65,7 +77,8 @@ endforeach()
 qt_add_qml_module(simplexstyle URI SimplexStyle VERSION 1.0 STATIC QML_FILES ${style_files})
 target_link_libraries(simplex PRIVATE simplexstyleplugin)
 
-qt_add_resources(simplex "icon" PREFIX "/" BASE data FILES data/simplex.svg)
+file(GLOB icon_files CONFIGURE_DEPENDS data/icons/*.svg)
+qt_add_resources(simplex "icon" PREFIX "/" BASE data FILES data/simplex.svg ${icon_files})
 target_compile_definitions(simplex PRIVATE SIMPLEX_VERSION="${PROJECT_VERSION}")
 target_include_directories(simplex PRIVATE src/player src/platform)
 target_link_libraries(simplex PRIVATE simplexcore PkgConfig::MPV

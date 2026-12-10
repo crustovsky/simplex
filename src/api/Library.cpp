@@ -183,6 +183,20 @@ void Library::setFilter(const QString &text)
     emit filterChanged();
 }
 
+QString Library::albumSummary() const
+{
+    const auto &tracks = m_tracks.tracks();
+    if (tracks.isEmpty())
+        return {};
+    qint64 ms = 0;
+    for (const Track &t : tracks)
+        ms += t.durationMs;
+    const int minutes = int((ms + 30000) / 60000);
+    const QString count = tracks.size() == 1 ? tr("1 track") : tr("%1 tracks").arg(tracks.size());
+    const QString length = minutes >= 60 ? tr("%1 hr %2 min").arg(minutes / 60).arg(minutes % 60) : tr("%1 min").arg(minutes);
+    return count + " · " + length;
+}
+
 int Library::discCount() const
 {
     QSet<int> discs;
