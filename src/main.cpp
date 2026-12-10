@@ -218,6 +218,16 @@ int main(int argc, char *argv[])
     const auto useServer = [&] { playback.setServer(session.serverUrl(), session.serverToken()); };
     QObject::connect(&session, &PlexSession::stateChanged, &playback, useServer);
     useServer();
+    // How the albums are sorted is kept: the key, and the direction when it was chosen.
+    if (settings.get("albumSort").length() > 0) {
+        library.setSort(settings.get("albumSort").toInt());
+        library.setDescending(settings.get("albumSortDescending") == "1");
+    }
+    QObject::connect(&library, &Library::sortChanged, &app, [&] {
+        settings.set("albumSort", QString::number(library.sort()));
+        settings.set("albumSortDescending", library.descending() ? "1" : "0");
+        settings.save();
+    });
     // The heart is a rating on the server (Plex's /:/rate; 10 is five stars, 0 none).
     QObject::connect(&playback, &Playback::rated, &app, [&library, &playback](int trackId, int rating) {
         QNetworkReply *reply = library.send("PUT", QString("/:/rate?key=%1&identifier=com.plexapp.plugins.library&rating=%2")

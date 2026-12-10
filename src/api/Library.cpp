@@ -192,6 +192,14 @@ void Library::setSort(int sort)
     emit sortChanged();
 }
 
+void Library::setDescending(bool descending)
+{
+    if (descending == m_albums.descending())
+        return;
+    m_albums.setDescending(descending);
+    emit sortChanged();
+}
+
 void Library::setFilter(const QString &text)
 {
     if (text == m_albums.filter())

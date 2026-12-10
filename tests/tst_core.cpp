@@ -265,8 +265,17 @@ private slots:
         QCOMPARE(ids(), QList<int>({4, 1, 3, 2})); // date added, newest first
         model.setSort(AlbumsModel::Year);
         QCOMPARE(ids(), QList<int>({1, 2, 3, 4})); // newest first, undated last
+        QVERIFY(model.descending());
+        model.setDescending(false);
+        QCOMPARE(ids(), QList<int>({3, 2, 1, 4})); // oldest first, undated still last
         model.setSort(AlbumsModel::Artist);
+        QVERIFY(!model.descending()); // each key starts in the order that suits it
         QCOMPARE(ids(), QList<int>({3, 2, 4, 1})); // artist, then year
+        model.setDescending(true);
+        QCOMPARE(ids(), QList<int>({1, 4, 3, 2})); // Z to A, an artist's albums still by year
+        model.setSort(AlbumsModel::Added);
+        model.setDescending(false);
+        QCOMPARE(ids(), QList<int>({2, 3, 1, 4})); // oldest additions first
         model.setSort(AlbumsModel::Title);
         QCOMPARE(ids(), QList<int>({2, 1, 4, 3})); // case does not matter
         model.setFilter(" ABE ");

@@ -110,7 +110,7 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 - **Taps:** every `TapHandler` sets `gesturePolicy: TapHandler.ReleaseWithinBounds`. With the default policy a tap also reaches the handlers around and underneath (a button in a row triggered the row too, and Now Playing's buttons pressed the navigation hidden under it).
 - **Keyboard:** `Shortcut` items in `Main.qml` (space, Ctrl+arrows for next and previous, arrows to seek 10 s, Ctrl+P Now Playing, Ctrl+L the heart, Ctrl+F or / for search, Ctrl+1 to 4 for the places, Esc back, Ctrl+Q quit), listed on the Settings page; keep the two in step. No global hotkey of our own: on Wayland those belong to the compositor, media keys arrive through MPRIS, and a compositor bind that runs `simplex` shows the window (single instance).
 - Animations short (150 to 250 ms), never blocking input. No animation that waits for data.
-- Grid and list views with sort (date added, year, artist, title) and a simple text filter.
+- Grid and list views with sort (date added, year, artist, title; ascending or descending, each key starting in the order that suits it) and a simple text filter. The album sort is kept in settings (`albumSort`, `albumSortDescending`).
 
 ## Snappiness rules
 

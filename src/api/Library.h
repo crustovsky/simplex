@@ -43,6 +43,7 @@ class Library : public QObject
     Q_PROPERTY(QList<qreal> levels READ levels NOTIFY levelsChanged)
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
     Q_PROPERTY(int sort READ sort WRITE setSort NOTIFY sortChanged)
+    Q_PROPERTY(bool descending READ descending WRITE setDescending NOTIFY sortChanged)
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
     Q_PROPERTY(int discCount READ discCount NOTIFY tracksChanged)
     // The open album in a line: "12 tracks · 52 min".
@@ -73,6 +74,8 @@ public:
     const TracksModel &trackList() const { return m_tracks; }
     int sort() const { return m_albums.sort(); }
     void setSort(int sort);
+    bool descending() const { return m_albums.descending(); }
+    void setDescending(bool descending);
     QString filter() const { return m_albums.filter(); }
     void setFilter(const QString &text);
     int discCount() const;

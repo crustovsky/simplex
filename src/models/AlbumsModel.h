@@ -20,7 +20,9 @@ public:
     QHash<int, QByteArray> roleNames() const override;
 
     void setAlbums(const QList<Album> &albums);
-    void setSort(Sort sort);
+    void setSort(Sort sort); // in the order that suits it: newest first by date and year, A to Z by name
+    void setDescending(bool descending);
+    bool descending() const { return m_descending; }
     void setFilter(const QString &text);
     void setLimit(int rows); // 0 shows everything
     const QList<Album> &all() const { return m_all; }
@@ -34,6 +36,7 @@ private:
     QList<Album> m_all;
     QList<int> m_rows; // indexes into m_all, in view order
     Sort m_sort = Added;
+    bool m_descending = true;
     QString m_filter;
     int m_limit = 0;
 };

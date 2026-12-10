@@ -46,6 +46,21 @@ Item {
                             }
                         }
                     }
+                    MenuSeparator {}
+                    Repeater {
+                        model: [qsTr("Ascending"), qsTr("Descending")]
+                        MenuItem {
+                            required property string modelData
+                            required property int index
+                            text: modelData
+                            checkable: true
+                            checked: Library.descending === (index === 1)
+                            onTriggered: {
+                                Library.descending = index === 1
+                                checked = Qt.binding(() => Library.descending === (index === 1))
+                            }
+                        }
+                    }
                 }
             }
         }
