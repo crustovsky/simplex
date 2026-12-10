@@ -42,12 +42,24 @@ the server over its HTTP API.
 
 ## Install
 
-Each [release](https://github.com/crustovsky/simplex/releases) carries
-a pacman package built on Arch:
+On Arch it is in the AUR as
+[simplex-player](https://aur.archlinux.org/packages/simplex-player):
+
+```sh
+yay -S simplex-player
+```
+
+Each [release](https://github.com/crustovsky/simplex/releases) also
+carries the package built on Arch:
 
 ```sh
 sudo pacman -U simplex-player-*.pkg.tar.zst
 ```
+
+The tray icon uses a part of Qt that is free to change between Qt's
+minor versions (6.12 to 6.13). When Qt moves to a new one, build the
+package again (`yay -S --rebuild simplex-player`) or take the next
+release.
 
 Anywhere else, [build it from source](#building-from-source).
 
