@@ -266,6 +266,16 @@ void Playback::setDevice(const QString &name)
     emit deviceChanged();
 }
 
+void Playback::setLoved(bool loved)
+{
+    if (!active() || loved == this->loved())
+        return;
+    m_queue.setLoved(loved);
+    emit rated(trackId(), loved ? 10 : 0);
+    emit trackChanged();
+    emit changed(); // kept with the queue
+}
+
 void Playback::setLeveling(bool on)
 {
     if (on == m_leveling)

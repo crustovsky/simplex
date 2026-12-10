@@ -34,6 +34,7 @@ struct Track {
     // ReplayGain as the server has it: the album's values when it knows them, so that an
     // album keeps its quiet tracks quiet, else the track's own. Peak is linear, 1 is full
     // scale, 0 when unknown.
+    bool loved = false; // rated at the top (10): the heart
     bool hasGain = false;
     double gain = 0; // dB
     double peak = 0;

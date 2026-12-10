@@ -316,6 +316,9 @@ private slots:
         QCOMPARE(own.gain, -3.5);
         QCOMPARE(levelingGain(own), -3.5);
         QVERIFY(!one(R"("codec":"flac")").hasGain);
+        // The heart is the top rating on the track.
+        QVERIFY(parseTracks(R"({"MediaContainer":{"Metadata":[{"ratingKey":"1","userRating":10.0}]}})")[0].loved);
+        QVERIFY(!parseTracks(R"({"MediaContainer":{"Metadata":[{"ratingKey":"1","userRating":6.0}]}})")[0].loved);
         QCOMPARE(levelingGain(one(R"("codec":"flac")")), 0.0);
         // Kept with the queue.
         int index = 0;
