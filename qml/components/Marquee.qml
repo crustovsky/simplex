@@ -14,7 +14,7 @@ Item {
     property int pause: 2500     // before each round
     readonly property bool overflowing: first.implicitWidth > width + 0.5
     // Not while the window is hidden to the tray.
-    readonly property bool scrolling: overflowing && active && visible && Window.visible === true
+    readonly property bool scrolling: overflowing && active && visible && Window.window !== null && Window.window.visible
     readonly property real gap: 40
     implicitHeight: first.implicitHeight
     implicitWidth: first.implicitWidth
