@@ -87,12 +87,20 @@ void MpvPlayer::update(const QList<QUrl> &urls, int index)
     // Drop everything but the playing entry, then put the new neighbours around it.
     // The playlist position jumps about while this runs; those values are skipped
     // until mpv confirms the last command.
+    // Each side goes in as one list: mpv takes at most 1000 unanswered commands, so
+    // one command per track dropped the rest of a long queue and the marker with it.
+    const auto list = [&urls](int from, int to) {
+        QByteArray list = "memory://#EXTM3U\n";
+        for (int i = from; i < to; ++i)
+            list += urls[i].toEncoded() + '\n';
+        return list;
+    };
     ++m_updates;
     command({"playlist-clear"});
-    for (int i = 0; i < index; ++i)
-        command({"loadfile", urls[i].toEncoded(), "insert-at", QByteArray::number(i)});
-    for (int i = index + 1; i < urls.size(); ++i)
-        command({"loadfile", urls[i].toEncoded(), "append"});
+    if (index > 0)
+        command({"loadlist", list(0, index), "insert-at", "0"});
+    if (index + 1 < urls.size())
+        command({"loadlist", list(index + 1, urls.size()), "append"});
     command({"ignore"}, 1);
 }
 
@@ -114,6 +122,11 @@ void MpvPlayer::seek(double seconds)
 
 void MpvPlayer::jump(int index)
 {
+    // A restored position belongs to the track it was saved with, not to this one.
+    if (m_resetStart) {
+        m_resetStart = false;
+        mpv_set_property_string(m_mpv, "start", "none");
+    }
     mpv_set_property_string(m_mpv, "playlist-pos", QByteArray::number(index));
 }
 

@@ -248,8 +248,12 @@ private slots:
         const QUrl c = QUrl::fromLocalFile(wav(dir.path() + "/c.wav", 700));
         QSignalSpy index(&mpv, &Player::indexChanged), finished(&mpv, &Player::finished);
         QSignalSpy duration(&mpv, &Player::durationChanged);
+        QSignalSpy position(&mpv, &Player::positionChanged);
         mpv.load({a, b}, 1, 0, false); // playing b, the last one
         QTRY_VERIFY_WITH_TIMEOUT(!index.isEmpty(), 5000);
+        // Wait until b really plays. Right after its first event mpv applies the start
+        // index once more, and an update sent before that made it play another file.
+        QTRY_VERIFY_WITH_TIMEOUT(!position.isEmpty(), 5000);
         index.clear();
         duration.clear();
         mpv.update({c, a, b, c}, 2); // b is now third, c follows it
@@ -325,6 +329,55 @@ private slots:
         QCOMPARE(player.calls.last(), "load 1");
         QVERIFY(!playback->failed());
         QCOMPARE(playback->position(), 30.0);
+    }
+
+    void nextAfterAFailureLoadsTheQueueAgain()
+    {
+        playback->play(album(), 0);
+        emit player.failed(); // the player has dropped its queue by now
+        playback->next();
+        QCOMPARE(player.calls.last(), "load 1");
+        QCOMPARE(playback->title(), "Track 2");
+        QVERIFY(!playback->failed() && !playback->paused());
+    }
+
+    void signOutStopsPlayback()
+    {
+        playback->play(album(), 0);
+        playback->setServer({}, {});
+        QVERIFY(!playback->active());
+        QCOMPARE(player.calls.last(), "stop");
+    }
+
+    void aNewAddressReachesThePlayer()
+    {
+        playback->play(album(), 1);
+        emit player.positionChanged(12);
+        playback->setServer(QUrl("https://server.example:32500"), "token"); // the same: nothing to do
+        QCOMPARE(player.calls.count("load 1"), 1);
+        playback->setServer(QUrl("https://other.example:32500"), "token");
+        QCOMPARE(player.calls.count("load 1"), 2);
+        QCOMPARE(player.urls[1].host(), "other.example");
+        QCOMPARE(playback->position(), 12.0);
+    }
+
+    // The real engine: a queue longer than mpv's limit of unanswered commands.
+    void mpvTakesALongQueue()
+    {
+        setlocale(LC_NUMERIC, "C");
+        QTemporaryDir dir;
+        MpvPlayer mpv(dir.path() + "/cache", {{"ao", "null"}});
+        const QUrl a = QUrl::fromLocalFile(wav(dir.path() + "/a.wav", 800));
+        const QUrl b = QUrl::fromLocalFile(wav(dir.path() + "/b.wav", 300));
+        QSignalSpy index(&mpv, &Player::indexChanged), position(&mpv, &Player::positionChanged);
+        mpv.load({a}, 0, 0, false);
+        QTRY_VERIFY_WITH_TIMEOUT(!position.isEmpty(), 5000);
+        index.clear();
+        QList<QUrl> queue(1500, b);
+        queue[700] = a; // the playing one, in the middle
+        mpv.update(queue, 700);
+        // It goes on to the next entry, which shows the position events got through.
+        QTRY_VERIFY_WITH_TIMEOUT(index.size() > 0 && index.last()[0].toInt() == 701, 8000);
     }
 
     void stopEmptiesTheQueue()
