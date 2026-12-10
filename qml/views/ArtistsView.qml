@@ -3,20 +3,14 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Simplex
 
-// All artists as a grid of round pictures.
+// All artists as a grid of round pictures. A part of the Library page.
 Item {
     id: root
-    signal back()
     signal artistPicked(int artistId, string name, string thumb)
 
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
-        PageHeader {
-            Layout.fillWidth: true
-            title: qsTr("Artists")
-            onBack: root.back()
-        }
         TextField {
             Layout.fillWidth: true
             Layout.leftMargin: 12

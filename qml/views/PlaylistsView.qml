@@ -3,20 +3,14 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Simplex
 
-// Playlists: make one, or open one.
+// Playlists: make one, or open one. A part of the Library page.
 Item {
     id: root
-    signal back()
     signal playlistPicked(int playlistId, string title)
 
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
-        PageHeader {
-            Layout.fillWidth: true
-            title: qsTr("Playlists")
-            onBack: root.back()
-        }
         RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: 12
