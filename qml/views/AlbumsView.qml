@@ -28,6 +28,7 @@ Item {
             IconButton {
                 name: "settings"
                 size: 20
+                color: Library.source !== 0 ? Theme.accent : Theme.text // lit while only one source shows
                 onClicked: sortMenu.popup()
                 Menu {
                     id: sortMenu

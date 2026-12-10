@@ -1,5 +1,6 @@
 #include "AlbumsModel.h"
 
+#include <QCollator>
 #include <algorithm>
 
 int AlbumsModel::rowCount(const QModelIndex &parent) const
@@ -88,7 +89,11 @@ void AlbumsModel::rebuild()
             || a.artist.contains(needle, Qt::CaseInsensitive))
             m_rows.append(i);
     }
-    const auto text = [](const QString &x, const QString &y) { return x.localeAwareCompare(y); };
+    // Names in the order of the user's language, capitals aside. In the "C" locale (a bare
+    // container, LANG unset) this still ignores case, where localeAwareCompare goes by bytes.
+    QCollator collator;
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    const auto text = [&collator](const QString &x, const QString &y) { return collator.compare(x, y); };
     // The direction turns the key round; ties are settled the same way either way.
     const auto ordered = [this](int c) { return m_descending ? c > 0 : c < 0; };
     const auto number = [](qint64 x, qint64 y) { return x < y ? -1 : x > y ? 1 : 0; };

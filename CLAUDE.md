@@ -50,6 +50,8 @@ qml/
   style/      the Basic style, customised: our own Button and TextField; everything else falls back to Basic
 tests/        Qt Test: API parsing, session flow and the library against fake servers (FakeHttp.h), queue logic, player state machine (fake backend)
 tests/fixtures/  recorded JSON responses from Duplex
+packaging/aur/   the AUR PKGBUILD
+scripts/         memcheck.sh, mkpkg.sh (pacman package from the checkout), release.sh
 ```
 
 Keep C++ for logic and data; QML for layout and animation only. No business logic in QML JavaScript. Never load the whole library into JS arrays.
@@ -99,7 +101,7 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 - **8-bit window surface:** `main.cpp` asks for 8 bits per colour channel through `QSurfaceFormat`. Left to its default, Qt on Wayland with OpenGL (Hyprland, AMD) got a 16-bit 5-6-5 window, which banded every gradient and was the real cause of the bad-looking backdrop. When a gradient looks wrong, check what is actually rendered first: `SIMPLEX_SCREENSHOT=<folder>` without `QT_QPA_PLATFORM=offscreen` saves the GPU-rendered frames.
 - **Art-tinted controls:** `ArtColors` takes the same small copy of the cover, picks a dominant and an accent colour, and `Theme` exposes them to QML. Seek bar and buttons use them. Colour changes are animated (around 300 ms).
 - Dark and light themes; both follow the art tint.
-- **Structure follows Plexamp** (the user's reference screenshots, 2026-12-10): four places along the bottom (Home, Library, Search, Settings), a player strip above them tinted by the cover with artist over a bold title, pages with a centred title and a back chevron, section headings in capitals over a thin rule. Album page: cover on the left, one round play button, shuffle and a more menu, tracks with the length under the title. The artist's name on it leads to the artist page (back to it, if the album was opened from there). Artist page: square picture like a cover (round ones were dropped at the user's word, 2026-12-10), releases as a list with years, grouped into albums, EPs, singles, live and compilations. Left out on purpose: stations, sonic features, downloads, star ratings (there is only the heart on Now Playing), visualizer.
+- **Structure follows Plexamp** (the user's reference screenshots, 2026-12-10): four places along the bottom (Home, Library, Search, Settings), a player strip above them tinted by the cover with artist over a bold title, pages with a centred title and a back chevron, section headings in capitals over a thin rule. Album page: cover on the left, one round play button, shuffle and a more menu, tracks with the length under the title. The artist's name on it leads to the artist page (back to it, if the album was opened from there). So does the artist's name on Now Playing, which closes over the page. Artist page: square picture like a cover (round ones were dropped at the user's word, 2026-12-10), releases as a list with years, grouped into albums, EPs, singles, live and compilations. Left out on purpose: stations, sonic features, downloads, star ratings (there is only the heart on Now Playing), visualizer.
 - **Library page:** opens on the album grid, with a switch along the top (Artists, Albums, Playlists) that swaps the part shown in place; the last part looked at is kept for the session. A page of three rows that each opened their own page was dropped: it put two taps between the user and their albums.
 - **Icons** are our own line drawings in `data/icons/*.svg`, shown in one colour by `Icon` (Qt's `ColorImage`). No icon font, no icon library.
 - **Covers are loaded at the pixels they cover**, using `Theme.pixelRatio` (the window's real scale). `Screen.devicePixelRatio` says 2 under fractional scaling, which loaded covers with 2.5 times the pixels needed at 1.25. Round corners come from a `Shape` filled with the picture (`fillItem`), which also depends on that exact size; a `Rectangle`'s radius does not clip its children.
@@ -110,7 +112,7 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 - **Taps:** every `TapHandler` sets `gesturePolicy: TapHandler.ReleaseWithinBounds`. With the default policy a tap also reaches the handlers around and underneath (a button in a row triggered the row too, and Now Playing's buttons pressed the navigation hidden under it).
 - **Keyboard:** `Shortcut` items in `Main.qml` (space, Ctrl+arrows for next and previous, arrows to seek 10 s, Ctrl+P Now Playing, Ctrl+L the heart, Ctrl+F or / for search, Ctrl+1 to 4 for the places, Esc back, Ctrl+Q quit), listed on the Settings page; keep the two in step. No global hotkey of our own: on Wayland those belong to the compositor, media keys arrive through MPRIS, and a compositor bind that runs `simplex` shows the window (single instance).
 - Animations short (150 to 250 ms), never blocking input. No animation that waits for data.
-- Grid and list views with sort (date added, year, artist, title; ascending or descending, each key starting in the order that suits it) and a simple text filter. The same menu narrows the albums to one source (all, local only, Tidal only). Sort and source are kept in settings (`albumSort`, `albumSortDescending`, `albumSource`).
+- Grid and list views with sort (date added, year, artist, title; ascending or descending, each key starting in the order that suits it) and a simple text filter. The same menu narrows the albums to one source (all, local only, Tidal only). Sort and source are kept in settings (`albumSort`, `albumSortDescending`, `albumSource`). The menu button is lit while only one source shows. Artists go A to Z or, with the button beside their filter lit, Z to A (`artistsDescending`).
 
 ## Snappiness rules
 
@@ -164,6 +166,16 @@ Must have, nothing else:
 ## Out of scope (Won't)
 
 Popular tracks, artist bios/photos/reviews, genre/style/mood browsing, mixes and mix builders, Guest DJ, sonic analysis features (similar, Sonic Adventure), LLM playlists (Duplex CLI already does this), autoplay, lyrics, NFC, scrobbling. Do not add them, do not leave hooks for them.
+
+## Packaging and releases
+
+Same pattern as the user's superfar and C64UV. MIT (`LICENSE`). MIT is allowed by what the app links: Qt is used under LGPL-3.0 (dynamically linked, which puts no condition on our licence) and libmpv as Arch builds it is GPL-2.0-or-later, with which MIT is compatible. The built binary, linked against a GPL libmpv, is in effect under GPL-3.0-or-later as a whole; the source stays MIT. Checked against the package licences on 2026-12-10; not legal advice.
+
+- `packaging/aur/PKGBUILD` is the canonical copy of the AUR package; its README says how to publish. The AUR needs the tag tarball from GitHub, so publishing waits for the repository to go public; until then the checksum is `SKIP`.
+- `scripts/mkpkg.sh` builds the pacman package from the checkout (works untagged and private); install with `sudo pacman -U packaging/aur/simplex-*.pkg.tar.zst`. The package's `check()` runs the tests offscreen.
+- `scripts/release.sh X.Y.Z` bumps `CMakeLists.txt` (the one source of the version) and the PKGBUILD, commits and tags; `git push --follow-tags` starts the Release workflow, which attaches the package to a GitHub release.
+- CI (`.github/workflows/ci.yml`) builds and tests in an Arch container and builds the package, on pushes to main and on pull requests.
+- namcap's remaining warnings are expected: `qt6-svg` is used through Qt's image plugin, not linked.
 
 ## Working style
 

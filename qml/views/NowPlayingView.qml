@@ -106,8 +106,11 @@ Item {
             Layout.topMargin: 4
             centered: true
             text: Playback.artist
-            color: Theme.text
+            color: artistHover.hovered ? Theme.accent : Theme.text
             font.pixelSize: 14
+            // To the artist of the album that is playing.
+            HoverHandler { id: artistHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Library.showArtistOfAlbum(Playback.albumId) }
         }
         Marquee {
             Layout.fillWidth: true
