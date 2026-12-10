@@ -40,11 +40,14 @@ Item {
             Column {
                 anchors { left: art.right; leftMargin: 14; right: parent.right; rightMargin: 12; top: art.top }
                 spacing: 2
+                // The artist's name leads to the artist.
                 Marquee {
                     width: parent.width
                     text: root.artist
-                    color: Theme.text
+                    color: artistHover.hovered ? Theme.accent : Theme.text
                     font.pixelSize: 14
+                    HoverHandler { id: artistHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Library.showArtistOfAlbum(root.albumId) }
                 }
                 Label {
                     visible: root.year > 0

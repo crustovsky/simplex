@@ -68,6 +68,18 @@ ApplicationWindow {
         Library.openArtist(artistId)
         stack.push(artistView, {artistId: artistId, name: name, thumb: thumb})
     }
+    Connections {
+        target: Library
+        // From an album to its artist: back to the artist's page if the album was opened
+        // from there, a new page otherwise.
+        function onArtistRequested(artistId, name, thumb) {
+            const under = stack.depth > 1 ? stack.get(stack.depth - 2) : null
+            if (under && under.artistId === artistId)
+                stack.pop()
+            else
+                window.showArtist(artistId, name, thumb)
+        }
+    }
     function showHeadphones() {
         stack.push(headphonesView)
     }

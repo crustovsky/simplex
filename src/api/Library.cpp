@@ -30,7 +30,7 @@ Library::Library(PlexSession &session, const QString &cacheDir, QObject *parent)
     QFile f(snapshotPath());
     if (session.serverUrl().isValid() && f.open(QIODevice::ReadOnly))
         setAllAlbums(f.readAll());
-    m_artistAlbums.setSort(AlbumsModel::Year);
+    m_artistAlbums.setSort(AlbumsModel::ByKind);
     m_recentlyAdded.setLimit(20);
     m_recentlyPlayed.setSort(AlbumsModel::AsGiven);
     m_searchTimer.setSingleShot(true);
@@ -134,6 +134,21 @@ void Library::refreshRecentlyPlayed()
     });
 }
 
+void Library::showArtistOfAlbum(int albumId)
+{
+    for (const Album &a : m_albums.all()) {
+        if (a.id != albumId)
+            continue;
+        QString thumb;
+        for (const Artist &artist : m_artists.all()) {
+            if (artist.id == a.artistId)
+                thumb = artist.thumb;
+        }
+        emit artistRequested(a.artistId, a.artist, thumb);
+        return;
+    }
+}
+
 void Library::openArtist(int artistId)
 {
     QList<Album> theirs;
@@ -196,6 +211,14 @@ void Library::setSort(int sort)
     emit sortChanged();
 }
 
+void Library::setSource(int source)
+{
+    if (source == m_albums.source() || source < AlbumsModel::AnySource || source > AlbumsModel::TidalOnly)
+        return;
+    m_albums.setSource(AlbumsModel::Source(source));
+    emit sortChanged();
+}
+
 void Library::setDescending(bool descending)
 {
     if (descending == m_albums.descending())
@@ -224,7 +247,8 @@ QString Library::albumSummary() const
     const int minutes = int((ms + 30000) / 60000);
     const QString count = tracks.size() == 1 ? tr("1 track") : tr("%1 tracks").arg(tracks.size());
     const QString length = minutes >= 60 ? tr("%1 hr %2 min").arg(minutes / 60).arg(minutes % 60) : tr("%1 min").arg(minutes);
-    return count + " · " + length;
+    // Where it comes from is only said when that is not a file of our own.
+    return count + " · " + length + (tracks.first().tidal ? QString(" · Tidal") : QString());
 }
 
 int Library::discCount() const

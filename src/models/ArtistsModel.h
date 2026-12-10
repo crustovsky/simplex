@@ -19,6 +19,7 @@ public:
 
     void setArtists(const QList<Artist> &artists);
     void setFilter(const QString &text);
+    const QList<Artist> &all() const { return m_all; }
 
 private:
     void rebuild();

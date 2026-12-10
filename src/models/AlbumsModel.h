@@ -10,8 +10,10 @@ class AlbumsModel : public QAbstractListModel
 {
     Q_OBJECT
 public:
-    enum Role { IdRole = Qt::UserRole + 1, TitleRole, ArtistRole, YearRole, ThumbRole };
-    enum Sort { Added, Year, Artist, Title, AsGiven }; // AsGiven keeps the server's order
+    enum Role { IdRole = Qt::UserRole + 1, TitleRole, ArtistRole, YearRole, ThumbRole, KindRole, TidalRole };
+    // AsGiven keeps the server's order. ByKind is the artist page: albums, EPs, singles,
+    // live, compilations, each newest first.
+    enum Sort { Added, Year, Artist, Title, AsGiven, ByKind };
 
     using QAbstractListModel::QAbstractListModel;
 
@@ -24,6 +26,9 @@ public:
     void setDescending(bool descending);
     bool descending() const { return m_descending; }
     void setFilter(const QString &text);
+    enum Source { AnySource, LocalOnly, TidalOnly };
+    void setSource(Source source); // only albums from there
+    Source source() const { return m_source; }
     void setLimit(int rows); // 0 shows everything
     const QList<Album> &all() const { return m_all; }
     Sort sort() const { return m_sort; }
@@ -37,6 +42,7 @@ private:
     QList<int> m_rows; // indexes into m_all, in view order
     Sort m_sort = Added;
     bool m_descending = true;
+    Source m_source = AnySource;
     QString m_filter;
     int m_limit = 0;
 };
