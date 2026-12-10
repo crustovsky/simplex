@@ -1,7 +1,7 @@
 # Maintainer: Michal Skorupka <michal@skorupka.me>
 pkgname=simplex-player
 _name=simplex
-pkgver=0.5.2
+pkgver=0.5.3
 pkgrel=1
 pkgdesc="Small desktop music player for Plex Media Server and compatible servers: albums first, gapless, light"
 arch=('x86_64' 'aarch64')
