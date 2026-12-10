@@ -4,6 +4,11 @@
 # PSS is the number the budget is about. RSS also counts shared libraries in full
 # (Mesa and LLVM alone are about 50 MB) that other programs have loaded anyway.
 bin="$(dirname "$0")/../build/simplex"
+# Only one Simplex runs at a time: a second launch just shows the first and exits.
+if pgrep -x simplex >/dev/null; then
+    echo "Simplex is already running. Quit it first." >&2
+    exit 1
+fi
 "$bin" &
 pid=$!
 [ -n "$1" ] && (sleep "$1"; kill "$pid" 2>/dev/null) &
