@@ -28,6 +28,7 @@ protected:
         }
         // Art URLs carry a timestamp and a size, so a cached copy is never stale.
         r.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::PreferCache);
+        r.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
         return QNetworkAccessManager::createRequest(op, r, data);
     }
 };

@@ -186,6 +186,7 @@ int main(int argc, char *argv[])
     Theme theme(settings, [&library](const QString &path) { return library.get(path); });
     const auto tint = [&] { theme.setArt(playback.thumb()); };
     QObject::connect(&playback, &Playback::trackChanged, &theme, tint);
+    QObject::connect(&session, &PlexSession::stateChanged, &theme, tint); // again once connected
     tint();
 
     QQmlApplicationEngine engine;

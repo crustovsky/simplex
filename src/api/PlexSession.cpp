@@ -1,5 +1,7 @@
 #include "PlexSession.h"
 
+#include <QHostAddress>
+
 #include "Settings.h"
 
 #include <QCoreApplication>
@@ -58,6 +60,9 @@ QNetworkRequest PlexSession::request(const QUrl &url, const QString &token) cons
     r.setRawHeader("X-Plex-Client-Identifier", m_settings.get("clientId").toUtf8());
     if (!token.isEmpty())
         r.setRawHeader("X-Plex-Token", token.toUtf8());
+    // The token goes to the host it belongs to and nowhere a redirect points.
+    r.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
+    r.setTransferTimeout(15000); // a connection that never answers must end in an error
     return r;
 }
 
@@ -170,8 +175,8 @@ void PlexSession::pollPin()
 
 void PlexSession::cancel()
 {
-    abortAll();
-    setState(SignedOut);
+    // Back on the sign-in screen means signed out: nothing may sign in by itself later.
+    signOut();
 }
 
 // --- discovery -------------------------------------------------------------------
@@ -189,9 +194,7 @@ void PlexSession::discover()
         reply->deleteLater();
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (status == 401) {
-            m_settings.set("accountToken", {});
-            m_settings.save();
-            setState(SignedOut, tr("Plex no longer accepts this sign-in. Sign in again."));
+            signOut(tr("Plex no longer accepts this sign-in. Sign in again."));
             return;
         }
         if (reply->error() != QNetworkReply::NoError) {
@@ -223,9 +226,15 @@ void PlexSession::pickServer(int index)
 
 void PlexSession::connectManually(const QString &url, const QString &token)
 {
-    const QUrl u = QUrl::fromUserInput(url.trimmed());
+    // An address without a scheme means https: the token must not travel in the clear.
+    const QString text = url.trimmed();
+    const QUrl u(text.contains("://") ? text : "https://" + text);
     if (!u.isValid() || u.host().isEmpty() || token.trimmed().isEmpty()) {
         setState(SignedOut, tr("Enter both a server address and a token."));
+        return;
+    }
+    if (u.scheme() != "https" && u.host() != "localhost" && !QHostAddress(u.host()).isLoopback()) {
+        setState(SignedOut, tr("The address must start with https://, or the token would be sent unencrypted."));
         return;
     }
     m_rediscover = false;
@@ -303,7 +312,7 @@ void PlexSession::probeFinished(QNetworkReply *reply, const PlexServer &server)
     setState(Unreachable, tr("Could not connect to %1.\n%2").arg(server.name, m_probeErrors.join('\n')));
 }
 
-void PlexSession::signOut()
+void PlexSession::signOut(const QString &reason)
 {
     abortAll();
     for (const char *key : {"accountToken", "serverToken", "serverUrl", "serverName", "serverId", "libraryKey"})
@@ -312,5 +321,5 @@ void PlexSession::signOut()
     m_servers.clear();
     m_libraryTitle.clear();
     emit serversChanged();
-    setState(SignedOut);
+    setState(SignedOut, reason);
 }

@@ -88,6 +88,9 @@ Item {
                                 cursorShape: Qt.SizeVerCursor
                                 drag.target: content
                                 drag.axis: Drag.YAxis
+                                // Rows move as the drag passes them; the server hears once, at the end.
+                                onReleased: Library.commitPlaylistMove()
+                                onCanceled: Library.commitPlaylistMove()
                             }
                         }
                         Cover {

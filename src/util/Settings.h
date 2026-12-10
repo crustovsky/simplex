@@ -16,4 +16,5 @@ public:
 private:
     QString m_path;
     QJsonObject m_data;
+    mutable bool m_dirty = false; // changed since the last save
 };

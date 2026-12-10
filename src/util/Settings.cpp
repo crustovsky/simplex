@@ -17,24 +17,34 @@ Settings::Settings(const QString &path) : m_path(path)
 
 QString Settings::get(const QString &key) const
 {
-    return m_data[key].toString();
+    // A number written by hand ("windowWidth": 400) counts as well.
+    const QJsonValue value = m_data[key];
+    return value.isDouble() ? QString::number(value.toDouble()) : value.toString();
 }
 
 void Settings::set(const QString &key, const QString &value)
 {
+    if (get(key) == value && !m_data[key].isDouble())
+        return;
     if (value.isEmpty())
         m_data.remove(key);
     else
         m_data[key] = value;
+    m_dirty = true;
 }
 
 bool Settings::save() const
 {
+    if (!m_dirty)
+        return true; // nothing to write, and this runs on the interface's thread
     QDir().mkpath(QFileInfo(m_path).absolutePath());
     QSaveFile f(m_path);
     if (!f.open(QIODevice::WriteOnly))
         return false;
     f.setPermissions(OwnerOnly); // before any token is written
     f.write(QJsonDocument(m_data).toJson());
-    return f.commit() && QFile::setPermissions(m_path, OwnerOnly);
+    if (!f.commit())
+        return false;
+    m_dirty = false;
+    return true;
 }

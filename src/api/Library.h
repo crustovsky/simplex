@@ -84,7 +84,9 @@ public:
     Q_INVOKABLE void addAlbumToPlaylist(int playlistId);          // the open album
     Q_INVOKABLE void addTrackToPlaylist(int playlistId, int row); // a track of the open album
     Q_INVOKABLE void removeFromPlaylist(int row);                 // of the open playlist
+    // Moves a row on screen while it is dragged; the server is told once, on release.
     Q_INVOKABLE void movePlaylistItem(int from, int to);
+    Q_INVOKABLE void commitPlaylistMove();
     Q_INVOKABLE void playPlaylist(int row, bool shuffle) { emit playRequested(m_playlistTracks.tracks(), row, shuffle); }
     // Play the open album from this row of its tracklist.
     Q_INVOKABLE void playTrack(int row) { emit playRequested(m_tracks.tracks(), row, false); }
@@ -126,6 +128,7 @@ private:
     PlaylistsModel m_playlists;
     TracksModel m_playlistTracks;
     int m_openPlaylist = 0;
+    int m_movedItem = 0; // the playlist entry being dragged
     QString m_query;
     QTimer m_searchTimer;
     QPointer<QNetworkReply> m_searchReply;

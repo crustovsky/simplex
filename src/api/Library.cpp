@@ -54,6 +54,9 @@ QString Library::snapshotPath() const
 void Library::connectionChanged()
 {
     if (m_session.state() == PlexSession::SignedOut) {
+        // Answers still on their way belong to the account that just left.
+        for (QNetworkReply *reply : m_net.findChildren<QNetworkReply *>())
+            reply->abort();
         setAllAlbums({});
         m_artists.setArtists({});
         m_artistAlbums.setAlbums({});
@@ -75,8 +78,14 @@ void Library::connectionChanged()
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();
         const QByteArray json = reply->readAll();
-        if (reply->error() != QNetworkReply::NoError || json == m_albumsJson)
-            return; // keep showing what we have
+        if (reply->error() != QNetworkReply::NoError) {
+            // Keep showing what we have, and ask again in a while.
+            if (reply->error() != QNetworkReply::OperationCanceledError)
+                QTimer::singleShot(15000, this, &Library::connectionChanged);
+            return;
+        }
+        if (json == m_albumsJson)
+            return;
         setAllAlbums(json);
         QThreadPool::globalInstance()->start([path = snapshotPath(), json] {
             QDir().mkpath(QFileInfo(path).absolutePath());
@@ -137,8 +146,6 @@ void Library::search()
     const QString text = m_query.trimmed();
     if (text.isEmpty()) {
         m_results.setHits({});
-        m_playlists.setPlaylists({});
-        m_playlistTracks.setTracks({});
         return;
     }
     QNetworkReply *reply = get(QString("/hubs/search?query=%1&limit=10&sectionId=%2")
@@ -163,6 +170,7 @@ QNetworkReply *Library::send(const QByteArray &verb, const QString &pathAndQuery
     r.setRawHeader("Accept", "application/json");
     r.setRawHeader("X-Plex-Token", m_session.serverToken().toUtf8());
     r.setTransferTimeout(20000);
+    r.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
     return m_net.sendCustomRequest(r, verb);
 }
 
@@ -287,6 +295,8 @@ void Library::change(const QByteArray &verb, const QString &path, bool reloadTra
     QNetworkReply *reply = send(verb, path);
     connect(reply, &QNetworkReply::finished, this, [this, reply, reloadTracks] {
         reply->deleteLater();
+        if (m_session.state() != PlexSession::Connected)
+            return;
         loadPlaylists();
         if ((reloadTracks || reply->error() != QNetworkReply::NoError) && m_openPlaylist)
             openPlaylist(m_openPlaylist);
@@ -321,6 +331,7 @@ void Library::deletePlaylist(int playlistId)
         m_openPlaylist = 0;
         m_playlistTracks.setTracks({});
     }
+    m_playlists.remove(playlistId); // gone from the list at once, not when the server answers
     change("DELETE", QString("/playlists/%1").arg(playlistId));
 }
 
@@ -352,11 +363,22 @@ void Library::movePlaylistItem(int from, int to)
     const auto &tracks = m_playlistTracks.tracks();
     if (from == to || from < 0 || to < 0 || from >= tracks.size() || to >= tracks.size())
         return;
-    const int item = tracks[from].itemId;
+    m_movedItem = tracks[from].itemId;
     m_playlistTracks.move(from, to);
-    // The server wants the entry it now follows; none means the top.
-    QString path = QString("/playlists/%1/items/%2/move").arg(m_openPlaylist).arg(item);
-    if (to > 0)
-        path += QString("?after=%1").arg(m_playlistTracks.tracks()[to - 1].itemId);
-    change("PUT", path);
+}
+
+void Library::commitPlaylistMove()
+{
+    const auto &tracks = m_playlistTracks.tracks();
+    const int item = std::exchange(m_movedItem, 0);
+    for (int row = 0; item && row < tracks.size(); ++row) {
+        if (tracks[row].itemId != item)
+            continue;
+        // The server wants the entry it now follows; none means the top.
+        QString path = QString("/playlists/%1/items/%2/move").arg(m_openPlaylist).arg(item);
+        if (row > 0)
+            path += QString("?after=%1").arg(tracks[row - 1].itemId);
+        change("PUT", path);
+        return;
+    }
 }
