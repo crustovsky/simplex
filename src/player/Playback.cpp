@@ -276,6 +276,15 @@ void Playback::setLoved(bool loved)
     emit changed(); // kept with the queue
 }
 
+void Playback::refresh(const QList<Track> &fresh)
+{
+    if (tracks().isEmpty() || fresh.isEmpty())
+        return;
+    m_queue.refresh(fresh);
+    emit trackChanged(); // the heart, the gain and the stream of the current one
+    emit changed();
+}
+
 void Playback::setLeveling(bool on)
 {
     if (on == m_leveling)

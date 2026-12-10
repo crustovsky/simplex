@@ -231,6 +231,21 @@ int main(int argc, char *argv[])
     QDir().mkpath(dataDir);
     if (QFile f(queuePath); f.open(QIODevice::ReadOnly))
         playback.restore(f.readAll());
+    // The restored queue is as old as its file: once there is a connection, ask what the
+    // server knows about its tracks now (loved, measured loudness, the stream for the waveform).
+    QObject::connect(&library, &Library::tracksFetched, &playback, &Playback::refresh);
+    const auto refreshQueue = [&session, &library, &playback] {
+        static bool asked = false;
+        if (asked || session.state() != PlexSession::Connected)
+            return;
+        asked = true;
+        QList<int> ids;
+        for (const Track &t : playback.tracks())
+            ids.append(t.id);
+        library.fetchTracks(ids);
+    };
+    QObject::connect(&session, &PlexSession::stateChanged, &app, refreshQueue);
+    refreshQueue();
     const auto saveQueue = [queuePath](const QByteArray &json) {
         QSaveFile f(queuePath);
         if (f.open(QIODevice::WriteOnly) && f.write(json) == json.size())

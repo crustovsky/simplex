@@ -1,5 +1,7 @@
 #include "QueueModel.h"
 
+#include <QHash>
+
 #include "TracksModel.h"
 
 int QueueModel::rowCount(const QModelIndex &parent) const
@@ -86,4 +88,21 @@ void QueueModel::move(int from, int to)
     else if (from > m_current && to <= m_current)
         ++m_current;
     endMoveRows();
+}
+
+void QueueModel::refresh(const QList<Track> &fresh)
+{
+    QHash<int, const Track *> byId;
+    for (const Track &t : fresh)
+        byId.insert(t.id, &t);
+    for (Track &t : m_tracks) {
+        if (const Track *now = byId.value(t.id)) {
+            t.loved = now->loved;
+            t.hasGain = now->hasGain;
+            t.gain = now->gain;
+            t.peak = now->peak;
+            t.streamId = now->streamId;
+            t.format = now->format;
+        }
+    }
 }

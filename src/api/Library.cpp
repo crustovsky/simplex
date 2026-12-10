@@ -274,6 +274,24 @@ QUrl Library::artAt(const QString &thumb, int size) const
 
 // --- playlists -------------------------------------------------------------------
 
+void Library::fetchTracks(const QList<int> &ids)
+{
+    if (m_session.state() != PlexSession::Connected)
+        return;
+    // A hundred to a request keeps the address short.
+    for (int from = 0; from < ids.size(); from += 100) {
+        QStringList part;
+        for (int id : ids.mid(from, 100))
+            part.append(QString::number(id));
+        QNetworkReply *reply = get("/library/metadata/" + part.join(','));
+        connect(reply, &QNetworkReply::finished, this, [this, reply] {
+            reply->deleteLater();
+            if (reply->error() == QNetworkReply::NoError)
+                emit tracksFetched(parseTracks(reply->readAll()));
+        });
+    }
+}
+
 void Library::showLevels(int streamId, int attempt)
 {
     if (attempt == 0) {

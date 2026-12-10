@@ -61,6 +61,8 @@ public:
     QAbstractItemModel *results() { return &m_results; }
     QAbstractItemModel *playlists() { return &m_playlists; }
     QAbstractItemModel *playlistTracks() { return &m_playlistTracks; }
+    // Ask the server for these tracks as they are now; tracksFetched follows.
+    void fetchTracks(const QList<int> &ids);
     QList<qreal> levels() const { return m_levels; }
     // Fetch the levels of this audio stream (0 for none). The server works them out when
     // first asked, so an empty answer is asked again a few times.
@@ -109,6 +111,7 @@ public:
 
 signals:
     void levelsChanged();
+    void tracksFetched(const QList<Track> &tracks); // the answer to fetchTracks, a part at a time
     void emptyChanged();
     void sortChanged();
     void filterChanged();

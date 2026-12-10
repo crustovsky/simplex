@@ -141,6 +141,30 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(changes().contains("DELETE /playlists/" + QByteArray::number(id)), 5000);
     }
 
+    // Tracks asked for by id come back a hundred to a request.
+    void tracksAreFetchedInParts()
+    {
+        QList<QByteArray> asked;
+        const auto loaded = server.handler;
+        server.handler = [loaded, &asked](auto method, auto path, auto head) -> FakeHttp::Reply {
+            if (path.startsWith("/library/metadata/") && path.contains(',')) {
+                asked.append(path);
+                return {200, R"({"MediaContainer":{"Metadata":[{"ratingKey":"5","type":"track","userRating":10}]}})"};
+            }
+            return loaded(method, path, head);
+        };
+        Signed s(dir.path(), server.url());
+        QTRY_COMPARE_WITH_TIMEOUT(s.session.state(), PlexSession::Connected, 5000);
+        QSignalSpy fetched(&s.library, &Library::tracksFetched);
+        QList<int> ids;
+        for (int i = 1; i <= 150; ++i)
+            ids.append(i);
+        s.library.fetchTracks(ids);
+        QTRY_COMPARE_WITH_TIMEOUT(fetched.size(), 2, 5000);
+        QCOMPARE(asked.size(), 2);
+        QVERIFY(fetched[0][0].value<QList<Track>>()[0].loved);
+    }
+
     // The server works the levels out when first asked: nothing at first, then the values.
     void levelsAreAskedAgainUntilTheyAreThere()
     {
