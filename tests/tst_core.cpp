@@ -96,6 +96,7 @@ private slots:
         QCOMPARE(tracks[0].id, 4738);
         QCOMPARE(tracks[0].title, "Cauldron");
         QCOMPARE(tracks[0].format, "FLAC 44.1/16");
+        QCOMPARE(tracks[0].streamId, 4738);
         QCOMPARE(tracks[0].artist, "1349");
         QCOMPARE(tracks[0].albumId, 4728);
         QCOMPARE(tracks[0].disc, 1);
@@ -298,6 +299,13 @@ private slots:
         QCOMPARE(q.currentTrack().id, 3);
         QCOMPARE(q.tracks().last().id, 7);
         QCOMPARE(q.data(q.index(0), QueueModel::CurrentRole).toBool(), true);
+    }
+
+    void levels()
+    {
+        QCOMPARE(parseLevels(R"({"MediaContainer":{"size":2,"totalSamples":"9","Level":[{"v":-58.7},{"v":-6.9}]}})"),
+                 QList<double>({-58.7, -6.9}));
+        QVERIFY(parseLevels(R"({"MediaContainer":{"size":0,"totalSamples":"0"}})").isEmpty());
     }
 
     void autoEqFile()

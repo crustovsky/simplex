@@ -287,7 +287,9 @@ QString Playback::eqSummary() const
 {
     if (m_eq.isEmpty())
         return {};
-    return tr("%n filter(s), preamp %1 dB", nullptr, m_eq.filters.size()).arg(m_eq.preamp, 0, 'f', 1);
+    const int n = m_eq.filters.size();
+    const QString preamp = QString::number(m_eq.preamp, 'f', 1);
+    return n == 1 ? tr("1 filter, preamp %1 dB").arg(preamp) : tr("%1 filters, preamp %2 dB").arg(n).arg(preamp);
 }
 
 QString Playback::importEq(const QUrl &file)

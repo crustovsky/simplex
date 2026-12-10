@@ -56,6 +56,7 @@ public:
     bool active() const { return m_queue.current() >= 0; }
     int index() const { return m_queue.current(); }
     int trackId() const { return active() ? m_queue.currentTrack().id : 0; }
+    int streamId() const { return active() ? m_queue.currentTrack().streamId : 0; }
     QString title() const { return active() ? m_queue.currentTrack().title : QString(); }
     QString artist() const { return active() ? m_queue.currentTrack().artist : QString(); }
     QString album() const { return active() ? m_queue.currentTrack().album : QString(); }
@@ -73,7 +74,8 @@ public:
     void setEq(const QString &text, bool enabled, const QString &name = {});
     // A correction the user just chose: applied, switched on and kept. False if it holds no filters.
     bool useEq(const QString &text, const QString &name);
-    QString eqName() const { return m_eqName; }
+    // A correction kept before names existed is called by what it holds.
+    QString eqName() const { return m_eqName.isEmpty() ? eqSummary() : m_eqName; }
     QString eqText() const { return m_eqText; }
     bool hasEq() const { return !m_eq.isEmpty(); }
     bool eqEnabled() const { return m_eqEnabled; }
