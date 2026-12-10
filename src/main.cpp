@@ -18,6 +18,8 @@
 #include <QTimer>
 #include <QQuickWindow>
 #include <QGuiApplication>
+#include <QLibrary>
+#include <QProcess>
 #ifdef SIMPLEX_MPRIS
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -119,6 +121,17 @@ int main(int argc, char *argv[])
     QSurfaceFormat::setDefaultFormat(format);
 
     QGuiApplication app(argc, argv);
+#ifdef Q_OS_LINUX
+    // Vulkan where there is one: about 12 MB less than OpenGL here (Mesa, AMD). Left
+    // alone when the user chose a renderer through Qt's own variables. Whether it
+    // really works shows only when the window is drawn; see the fallback further down.
+    const bool tryVulkan = !qEnvironmentVariableIsSet("QSG_RHI_BACKEND") && !qEnvironmentVariableIsSet("QT_QUICK_BACKEND")
+                           && QLibrary("vulkan", 1).load();
+    if (tryVulkan)
+        QQuickWindow::setGraphicsApi(QSGRendererInterface::Vulkan);
+#else
+    const bool tryVulkan = false;
+#endif
     app.setApplicationName("simplex");
     app.setApplicationVersion(SIMPLEX_VERSION);
     app.setDesktopFileName("simplex");
@@ -203,6 +216,7 @@ int main(int argc, char *argv[])
     if (const QString family = settings.get("font"); QFontDatabase::hasFamily(family)) {
         QFont font = app.font();
         font.setFamily(family);
+        font.setStyleName({}); // the system font may name a style ("Regular"), which would rule out bold
         app.setFont(font);
     }
 
@@ -234,6 +248,22 @@ int main(int argc, char *argv[])
     if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0))) {
         theme.setPixelRatio(window->devicePixelRatio());
         window->installEventFilter(&ratioWatcher);
+        // Vulkan was there but could not draw (no usable device): start again on OpenGL.
+        // Without this connection Qt ends the program with an error box.
+        QObject::connect(window, &QQuickWindow::sceneGraphError, &app, [&](QQuickWindow::SceneGraphError, const QString &message) {
+            qWarning("%s", qPrintable(message));
+            if (!tryVulkan)
+                QCoreApplication::exit(1);
+            instance.close(); // or the new run would take this one for the running instance
+            QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+            env.insert("QSG_RHI_BACKEND", "opengl");
+            QProcess next;
+            next.setProgram(QCoreApplication::applicationFilePath());
+            next.setArguments(QCoreApplication::arguments().mid(1));
+            next.setProcessEnvironment(env);
+            next.startDetached();
+            std::_Exit(0); // at once: nothing here may save over what the new run reads
+        });
     }
 
     const auto showWindow = [&engine] {

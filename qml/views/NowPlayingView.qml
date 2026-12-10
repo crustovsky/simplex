@@ -124,12 +124,13 @@ Item {
                                     color: row.current ? Theme.accent : Theme.text
                                     font.pixelSize: 14
                                 }
-                                Label {
+                                Marquee {
                                     Layout.fillWidth: true
+                                    active: rowHover.hovered
+                                    pause: 600
                                     text: row.artist + " · " + row.duration
                                     color: Theme.subtext
                                     font.pixelSize: 12
-                                    elide: Text.ElideRight
                                 }
                                 TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Playback.playAt(row.index) }
                             }
