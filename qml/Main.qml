@@ -153,6 +153,20 @@ ApplicationWindow {
         sequence: "Escape"
         onActivated: window.queueOpen ? window.queueOpen = false : stack.depth > 1 ? stack.pop() : undefined
     }
+    // The keyboard. Keys that type (space, arrows) go to a text field first when one
+    // has the focus. The list on the Settings page says the same; keep them in step.
+    Shortcut { sequence: "Space"; enabled: window.signedIn; onActivated: Playback.toggle() }
+    Shortcut { sequence: "Ctrl+Right"; enabled: window.signedIn; onActivated: Playback.next() }
+    Shortcut { sequence: "Ctrl+Left"; enabled: window.signedIn; onActivated: Playback.previous() }
+    Shortcut { sequence: "Right"; enabled: window.signedIn; onActivated: Playback.seek(Playback.position + 10) }
+    Shortcut { sequence: "Left"; enabled: window.signedIn; onActivated: Playback.seek(Playback.position - 10) }
+    Shortcut { sequences: ["Ctrl+F", "/"]; enabled: window.signedIn; onActivated: { window.queueOpen = false; window.go(2) } }
+    Shortcut { sequence: "Ctrl+1"; enabled: window.signedIn; onActivated: { window.queueOpen = false; window.go(0) } }
+    Shortcut { sequence: "Ctrl+2"; enabled: window.signedIn; onActivated: { window.queueOpen = false; window.go(1) } }
+    Shortcut { sequence: "Ctrl+3"; enabled: window.signedIn; onActivated: { window.queueOpen = false; window.go(2) } }
+    Shortcut { sequence: "Ctrl+4"; enabled: window.signedIn; onActivated: { window.queueOpen = false; window.go(3) } }
+    Shortcut { sequence: "Ctrl+P"; enabled: window.signedIn && Playback.active; onActivated: window.queueOpen = !window.queueOpen }
+    Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
 
     PlayerBar {
         id: bar
