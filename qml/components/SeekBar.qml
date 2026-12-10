@@ -1,10 +1,11 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Shapes
 import Simplex
 
 // The seek bar, in the cover's accent colour. Follows playback except while dragged.
-// When the server has the track's loudness levels it is drawn as a waveform: one bar
-// per value, the played part in the accent colour. Without them it is a plain line.
+// When the server has the track's loudness levels it is drawn as a waveform: a filled
+// outline, the played part in the accent colour. Without them it is a plain line.
 Slider {
     id: root
     from: 0
@@ -35,35 +36,46 @@ Slider {
                 color: Theme.accent
             }
         }
-        // The bars twice: all of them faint, and over that the played part, cut off at
-        // the position, in the accent colour. Nothing is bound per bar to the position.
+        // The outline twice, as one filled shape mirrored about the middle: all of it
+        // faint, and over that the played part, cut off at the position, in the accent
+        // colour. A thin line runs through the middle, so silence is still a line.
         Repeater {
             model: root.wave ? 2 : 0
             Item {
                 id: band
                 required property int index
+                readonly property color tone: index === 0 ? Theme.faint : Theme.accent
                 height: parent.height
                 width: index === 0 ? parent.width : root.visualPosition * parent.width
                 clip: true
-                Row {
+                Shape {
+                    id: outline
                     width: root.availableWidth
                     height: parent.height
-                    Repeater {
-                        model: Library.levels
-                        Item {
-                            id: slot
-                            required property real modelData
-                            width: root.availableWidth / Library.levels.length
-                            height: parent.height
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: Math.max(1, slot.width - 1)
-                                height: Math.max(2, slot.modelData * slot.height)
-                                radius: width / 2
-                                color: band.index === 0 ? Theme.field : Theme.accent
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        strokeColor: "transparent"
+                        fillColor: band.tone
+                        PathPolyline {
+                            path: {
+                                const levels = Library.levels, n = levels.length
+                                const w = outline.width, mid = outline.height / 2, top = [], bottom = []
+                                for (let i = 0; i < n; ++i) {
+                                    const x = n > 1 ? i * w / (n - 1) : 0, half = levels[i] * mid
+                                    top.push(Qt.point(x, mid - half))
+                                    bottom.unshift(Qt.point(x, mid + half))
+                                }
+                                return n > 0 ? top.concat(bottom, [top[0]]) : []
                             }
                         }
                     }
+                }
+                Rectangle {
+                    y: parent.height / 2 - 1
+                    width: root.availableWidth
+                    height: 2
+                    radius: 1
+                    color: band.tone
                 }
             }
         }

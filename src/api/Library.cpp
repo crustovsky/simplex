@@ -1,5 +1,7 @@
 #include "Library.h"
 
+#include <cmath>
+
 #include "ArtNetwork.h"
 #include "PlexSession.h"
 
@@ -285,7 +287,7 @@ void Library::showLevels(int streamId, int attempt)
     }
     if (streamId == 0 || streamId != m_levelsStream || m_session.state() != PlexSession::Connected)
         return;
-    QNetworkReply *reply = get(QString("/library/streams/%1/levels?subsample=120").arg(streamId));
+    QNetworkReply *reply = get(QString("/library/streams/%1/levels?subsample=240").arg(streamId));
     connect(reply, &QNetworkReply::finished, this, [this, reply, streamId, attempt] {
         reply->deleteLater();
         if (streamId != m_levelsStream)
@@ -297,11 +299,12 @@ void Library::showLevels(int streamId, int attempt)
                 QTimer::singleShot(3000 << attempt, this, [this, streamId, attempt] { showLevels(streamId, attempt + 1); });
             return;
         }
-        // Heights relative to the track's own loudest moment, over a range of 24 dB.
+        // Heights as amplitude relative to the track's own loudest moment: 6 dB less is half
+        // the height. (Height in step with the dB made loud tracks a solid block.)
         const double top = *std::max_element(decibels.cbegin(), decibels.cend());
         m_levels.clear();
         for (double v : decibels)
-            m_levels.append(qBound(0.04, 1 + (v - top) / 24, 1.0));
+            m_levels.append(std::pow(10.0, (v - top) / 20));
         emit levelsChanged();
     });
 }

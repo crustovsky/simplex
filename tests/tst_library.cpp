@@ -158,10 +158,10 @@ private slots:
         QVERIFY(s.library.levels().isEmpty());
         QTRY_COMPARE_WITH_TIMEOUT(s.library.levels().size(), 3, 8000);
         QCOMPARE(asked, 2);
-        // Relative to the loudest: full height, and the quiet one at the floor.
+        // Amplitude relative to the loudest: 12 dB less is a quarter of the height.
         QCOMPARE(s.library.levels()[1], 1.0);
-        QCOMPARE(s.library.levels()[0], 0.04);
-        QCOMPARE(s.library.levels()[2], 0.5);
+        QVERIFY(qAbs(s.library.levels()[2] - 0.251) < 0.001);
+        QVERIFY(s.library.levels()[0] < 0.02);
         s.library.showLevels(0); // another track, without any
         QVERIFY(s.library.levels().isEmpty());
         QCOMPARE(changed.size(), 2);
