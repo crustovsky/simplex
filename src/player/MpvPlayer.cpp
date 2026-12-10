@@ -189,6 +189,22 @@ void MpvPlayer::setDevice(const QString &name)
     mpv_set_property_string(m_mpv, "audio-device", name.isEmpty() ? "auto" : name.toUtf8().constData());
 }
 
+void MpvPlayer::setEq(const Eq &eq)
+{
+    // One chain of ffmpeg filters: the preamp first, then each filter in turn.
+    QByteArrayList chain;
+    const auto number = [](double v) { return QByteArray::number(v, 'f', 3); };
+    if (!eq.isEmpty() && eq.preamp != 0)
+        chain.append("volume=" + number(eq.preamp) + "dB");
+    for (const EqFilter &f : eq.filters) {
+        const char *name = f.type == EqFilter::LowShelf ? "lowshelf" : f.type == EqFilter::HighShelf ? "highshelf" : "equalizer";
+        chain.append(QByteArray(name) + "=f=" + number(f.frequency) + ":t=q:w=" + number(f.q) + ":g=" + number(f.gain));
+    }
+    const QByteArray af = chain.isEmpty() ? QByteArray() : "lavfi=[" + chain.join(',') + "]";
+    if (mpv_set_property_string(m_mpv, "af", af) < 0)
+        qWarning("mpv: the equalizer was not accepted");
+}
+
 void MpvPlayer::drain()
 {
     while (true) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "DuplexParse.h"
+#include "Eq.h"
 #include "QueueModel.h"
 
 #include <QHash>
@@ -38,6 +39,10 @@ class Playback : public QObject
     Q_PROPERTY(int index READ index NOTIFY trackChanged)
     Q_PROPERTY(bool shuffled READ shuffled WRITE setShuffled NOTIFY shuffledChanged)
     Q_PROPERTY(QString device READ device WRITE setDevice NOTIFY deviceChanged)
+    // Headphone correction for the current output device, from an AutoEq ParametricEQ.txt.
+    Q_PROPERTY(bool hasEq READ hasEq NOTIFY eqChanged)
+    Q_PROPERTY(bool eqEnabled READ eqEnabled WRITE setEqEnabled NOTIFY eqChanged)
+    Q_PROPERTY(QString eqSummary READ eqSummary NOTIFY eqChanged) // "10 filters, preamp -6.2 dB"
     Q_PROPERTY(int repeat READ repeat WRITE setRepeat NOTIFY repeatChanged) // 0 off, 1 all, 2 one
 
 public:
@@ -63,6 +68,16 @@ public:
     void setDevice(const QString &name);
     // The output devices right now, as {name, description}; asked each time a menu opens.
     Q_INVOKABLE QVariantList devices() const;
+    // What is kept for the device: the file's text, and whether it is switched on.
+    void setEq(const QString &text, bool enabled);
+    QString eqText() const { return m_eqText; }
+    bool hasEq() const { return !m_eq.isEmpty(); }
+    bool eqEnabled() const { return m_eqEnabled; }
+    void setEqEnabled(bool enabled);
+    QString eqSummary() const;
+    // Reads a ParametricEQ.txt and switches it on. Returns what went wrong, or nothing.
+    Q_INVOKABLE QString importEq(const QUrl &file);
+    Q_INVOKABLE void removeEq();
     int repeat() const { return m_repeat; }
     void setRepeat(int repeat);
     double position() const { return m_position; }
@@ -101,6 +116,8 @@ signals:
     void shuffledChanged();
     void repeatChanged();
     void deviceChanged();
+    void eqChanged();
+    void eqEdited(); // by the user: worth keeping
 
 private:
     void sendTimeline(const char *state);
@@ -118,6 +135,9 @@ private:
     bool m_shuffled = false;
     int m_repeat = 0;
     QString m_device = "auto";
+    QString m_eqText;
+    Eq m_eq;
+    bool m_eqEnabled = false;
     double m_position = 0;
     double m_playerDuration = 0;
     bool m_paused = false;

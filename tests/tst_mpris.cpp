@@ -22,6 +22,7 @@ public:
     void stop() override {}
     QList<AudioDevice> devices() const override { return {}; }
     void setDevice(const QString &) override {}
+    void setEq(const Eq &) override {}
 };
 
 // Talks to the service over the real session bus, under a name of its own.

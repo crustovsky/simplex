@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import Simplex
 
 // The few settings there are.
@@ -55,6 +56,33 @@ Item {
                             onTriggered: Playback.device = modelData.name
                         }
                     }
+                }
+            }
+            ListRow {
+                width: parent.width
+                icon: "headphones"
+                title: qsTr("Headphone correction")
+                // For the output device above; each device keeps its own.
+                subtitle: eqError.length > 0 ? eqError
+                          : !Playback.hasEq ? qsTr("Off. Import an AutoEq ParametricEQ.txt")
+                          : Playback.eqEnabled ? Playback.eqSummary : qsTr("Off (%1)").arg(Playback.eqSummary)
+                property string eqError
+                onClicked: eqMenu.popup()
+                Menu {
+                    id: eqMenu
+                    MenuItem {
+                        text: Playback.eqEnabled ? qsTr("Switch off") : qsTr("Switch on")
+                        enabled: Playback.hasEq
+                        onTriggered: Playback.eqEnabled = !Playback.eqEnabled
+                    }
+                    MenuItem { text: qsTr("Import ParametricEQ.txt…"); onTriggered: eqFile.open() }
+                    MenuItem { text: qsTr("Remove"); enabled: Playback.hasEq; onTriggered: Playback.removeEq() }
+                }
+                FileDialog {
+                    id: eqFile
+                    title: qsTr("AutoEq ParametricEQ.txt")
+                    nameFilters: [qsTr("Text files (*.txt)"), qsTr("All files (*)")]
+                    onAccepted: parent.eqError = Playback.importEq(selectedFile)
                 }
             }
             ListRow {
