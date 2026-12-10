@@ -1,0 +1,61 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Simplex
+
+// All albums, sorted and filtered locally.
+Item {
+    id: root
+    signal back()
+    signal albumPicked(int albumId, string title, string artist, int year, string thumb)
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+        PageHeader {
+            Layout.fillWidth: true
+            title: qsTr("Albums")
+            onBack: root.back()
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 12
+            Layout.rightMargin: 4
+            Layout.bottomMargin: 8
+            spacing: 4
+            TextField {
+                Layout.fillWidth: true
+                placeholderText: qsTr("Filter albums")
+                text: Library.filter
+                onTextEdited: Library.filter = text
+            }
+            IconButton {
+                name: "settings"
+                size: 20
+                onClicked: sortMenu.popup()
+                Menu {
+                    id: sortMenu
+                    Repeater {
+                        model: [qsTr("Date added"), qsTr("Year"), qsTr("Artist"), qsTr("Title")]
+                        MenuItem {
+                            required property string modelData
+                            required property int index
+                            text: modelData
+                            checkable: true
+                            checked: Library.sort === index
+                            onTriggered: Library.sort = index
+                        }
+                    }
+                }
+            }
+        }
+        AlbumGrid {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.leftMargin: 7
+            Layout.rightMargin: 7
+            model: Library.albums
+            onAlbumPicked: (albumId, title, artist, year, thumb) => root.albumPicked(albumId, title, artist, year, thumb)
+        }
+    }
+}

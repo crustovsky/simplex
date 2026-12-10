@@ -14,13 +14,14 @@ QVariant ArtistsModel::data(const QModelIndex &index, int role) const
     case IdRole: return a.id;
     case TitleRole: return a.title;
     case ThumbRole: return a.thumb;
+    case AlbumsRole: return a.albums;
     }
     return {};
 }
 
 QHash<int, QByteArray> ArtistsModel::roleNames() const
 {
-    return {{IdRole, "artistId"}, {TitleRole, "title"}, {ThumbRole, "thumb"}};
+    return {{IdRole, "artistId"}, {TitleRole, "title"}, {ThumbRole, "thumb"}, {AlbumsRole, "albums"}};
 }
 
 void ArtistsModel::setArtists(const QList<Artist> &artists)

@@ -40,6 +40,8 @@ class Library : public QObject
     Q_PROPERTY(int sort READ sort WRITE setSort NOTIFY sortChanged)
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
     Q_PROPERTY(int discCount READ discCount NOTIFY tracksChanged)
+    // The open album in a line: "12 tracks · 52 min".
+    Q_PROPERTY(QString albumSummary READ albumSummary NOTIFY tracksChanged)
 
 public:
     Library(PlexSession &session, const QString &cacheDir, QObject *parent = nullptr);
@@ -62,6 +64,7 @@ public:
     QString filter() const { return m_albums.filter(); }
     void setFilter(const QString &text);
     int discCount() const;
+    QString albumSummary() const;
 
     // A request to the server with the token header. The caller owns the reply.
     QNetworkReply *get(const QString &pathAndQuery) { return send("GET", pathAndQuery); }

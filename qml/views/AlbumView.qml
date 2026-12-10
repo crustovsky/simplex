@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Simplex
 
+// An album: its cover and what to do with it, then the tracks.
 Item {
     id: root
     property int albumId
@@ -12,75 +13,87 @@ Item {
     property string thumb
     signal back()
 
+    PageHeader {
+        id: header
+        width: parent.width
+        title: root.title
+        onBack: root.back()
+    }
     ListView {
         id: list
-        anchors.fill: parent
-        anchors.margins: 12
+        anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: parent.bottom }
         clip: true
         model: Library.tracks
         ScrollBar.vertical: ScrollBar {}
 
-        header: ColumnLayout {
+        header: Item {
             width: list.width
-            spacing: 6
+            height: art.height + 58
 
-            Button {
-                text: qsTr("‹ Back")
-                flat: true
-                onClicked: root.back()
-            }
             Cover {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: Math.min(list.width, 300)
-                Layout.preferredHeight: Layout.preferredWidth
+                id: art
+                x: 12
+                width: Math.min(Math.round(list.width * 0.4), 220)
+                height: width
                 thumb: root.thumb
             }
-            Label {
-                Layout.fillWidth: true
-                text: root.title
-                color: Theme.text
-                font.pixelSize: 20
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
+            Column {
+                anchors { left: art.right; leftMargin: 14; right: parent.right; rightMargin: 12; top: art.top }
+                spacing: 2
+                Label {
+                    width: parent.width
+                    text: root.artist
+                    color: Theme.text
+                    font.pixelSize: 14
+                    elide: Text.ElideRight
+                }
+                Label {
+                    visible: root.year > 0
+                    text: root.year
+                    color: Theme.subtext
+                    font.pixelSize: 13
+                }
             }
-            Label {
-                Layout.fillWidth: true
-                text: root.year > 0 ? root.artist + " · " + root.year : root.artist
-                color: Theme.subtext
-                horizontalAlignment: Text.AlignHCenter
+            // Play is the one big button; shuffle and the rest sit under it.
+            Rectangle {
+                id: play
+                anchors { right: parent.right; rightMargin: 34; bottom: actions.top; bottomMargin: 2 }
+                width: 46
+                height: 46
+                radius: 23
+                color: playTap.pressed ? Theme.pressed : Theme.navigation
+                Icon { anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; name: "play"; size: 22 }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                TapHandler { id: playTap; onTapped: Library.playAlbum(false) }
             }
-            // Two buttons for what an album is for, and the rest behind "more".
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: 4
-                Layout.bottomMargin: 10
-                spacing: 8
-                Button {
-                    text: "▶  " + qsTr("Play")
-                    highlighted: true
-                    onClicked: Library.playAlbum(false)
-                }
-                Button {
-                    text: "⇄  " + qsTr("Shuffle")
-                    onClicked: Library.playAlbum(true)
-                }
-                ToolButton {
-                    text: "⋯"
-                    font.pixelSize: 18
-                    onClicked: albumMenu.popup()
-                }
+            Row {
+                id: actions
+                anchors { right: parent.right; rightMargin: 6; bottom: art.bottom; bottomMargin: -8 }
+                IconButton { name: "shuffle"; size: 20; onClicked: Library.playAlbum(true) }
+                IconButton { name: "more-vertical"; size: 20; onClicked: albumMenu.popup() }
+            }
+            SectionHeader {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 12; rightMargin: 12; bottomMargin: 8 }
+                note: Library.albumSummary
             }
         }
 
         section.property: "disc"
-        section.delegate: Label {
+        // Disc headings, only when the album has more than one disc.
+        section.delegate: Item {
+            id: disc
             required property string section
-            visible: Library.discCount > 1
-            height: visible ? implicitHeight : 0
-            text: qsTr("Disc %1").arg(section)
-            color: Theme.subtext
-            topPadding: 10
-            bottomPadding: 4
+            width: list.width
+            height: Library.discCount > 1 ? 32 : 0
+            Label {
+                x: 14
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 4
+                visible: Library.discCount > 1
+                text: qsTr("Disc %1").arg(disc.section)
+                color: Theme.subtext
+                font.pixelSize: 12
+            }
         }
 
         delegate: Item {
@@ -91,32 +104,50 @@ Item {
             required property string title
             required property string duration
             width: list.width
-            height: 36
+            height: 48
 
-            RowLayout {
+            Rectangle {
                 anchors.fill: parent
-                spacing: 10
-                Label {
-                    Layout.preferredWidth: 22
-                    text: row.number
-                    color: Theme.faint
-                    horizontalAlignment: Text.AlignRight
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: row.title
-                    color: row.trackId === Playback.trackId ? Theme.accent : Theme.text
-                    elide: Text.ElideRight
-                }
-                Label {
-                    text: row.duration
-                    color: Theme.faint
-                }
+                color: Theme.text
+                opacity: hover.hovered ? 0.05 : 0
             }
+            Label {
+                id: position
+                x: 8
+                width: 26
+                anchors.top: name.top
+                text: row.number
+                color: Theme.subtext
+                font.pixelSize: 13
+                horizontalAlignment: Text.AlignRight
+            }
+            Label {
+                id: name
+                anchors { left: position.right; leftMargin: 10; right: more.left; top: parent.top; topMargin: 7 }
+                text: row.title
+                color: row.trackId === Playback.trackId ? Theme.accent : Theme.text
+                font.pixelSize: 14
+                elide: Text.ElideRight
+            }
+            Label {
+                anchors { left: name.left; top: name.bottom; topMargin: 1 }
+                text: row.duration
+                color: Theme.subtext
+                font.pixelSize: 12
+            }
+            HoverHandler { id: hover }
             TapHandler { onTapped: Library.playTrack(row.index) }
             TapHandler {
                 acceptedButtons: Qt.RightButton
-                onTapped: {
+                onTapped: more.clicked()
+            }
+            IconButton {
+                id: more
+                anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                name: "more-vertical"
+                size: 18
+                color: Theme.subtext
+                onClicked: {
                     trackMenu.row = row.index
                     trackMenu.popup()
                 }

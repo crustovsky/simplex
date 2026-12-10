@@ -71,6 +71,20 @@ void Theme::setMode(int mode)
     retarget();
 }
 
+void Theme::setPixelRatio(qreal ratio)
+{
+    if (ratio <= 0 || qFuzzyCompare(ratio, m_pixelRatio))
+        return;
+    m_pixelRatio = ratio;
+    emit pixelRatioChanged();
+}
+
+QColor Theme::navigation() const
+{
+    // A step away from the text colour: darker than the window when dark, lighter when light.
+    return dark() ? m_window.darker(135) : m_window.lighter(104);
+}
+
 QColor Theme::shade(double towardsText) const
 {
     return mix(m_window, text(), towardsText);

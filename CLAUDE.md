@@ -45,8 +45,8 @@ src/
   util/       Settings (JSON file, user-only), ArtColors (dominant colours and the blurred backdrop from cover art), Theme (colours, dark or light, window size), small helpers
 qml/
   Main.qml
-  views/      Library, Artist, Album, Search, Playlists, NowPlaying, Queue
-  components/ reusable controls
+  views/      Home, Library (its parts), Albums, Artists, Playlists, Search, Settings, Album, Artist, Playlist, NowPlaying (with the queue), SignIn
+  components/ reusable controls: Cover, Icon and IconButton, PageHeader, SectionHeader, ListRow, PlayerBar, NavBar, Marquee, Backdrop
   style/      the Basic style, customised: our own Button, ToolButton, TextField and TabButton; everything else falls back to Basic
 tests/        Qt Test: API parsing, session flow against fake servers, queue logic, player state machine (fake backend)
 tests/fixtures/  recorded JSON responses from Duplex
@@ -99,6 +99,9 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 - **8-bit window surface:** `main.cpp` asks for 8 bits per colour channel through `QSurfaceFormat`. Left to its default, Qt on Wayland with OpenGL (Hyprland, AMD) got a 16-bit 5-6-5 window, which banded every gradient and was the real cause of the bad-looking backdrop. When a gradient looks wrong, check what is actually rendered first: `SIMPLEX_SCREENSHOT=<folder>` without `QT_QPA_PLATFORM=offscreen` saves the GPU-rendered frames.
 - **Art-tinted controls:** `ArtColors` takes the same small copy of the cover, picks a dominant and an accent colour, and `Theme` exposes them to QML. Seek bar and buttons use them. Colour changes are animated (around 300 ms).
 - Dark and light themes; both follow the art tint.
+- **Structure follows Plexamp** (the user's reference screenshots, 2026-12-10): four places along the bottom (Home, Library, Search, Settings), a player strip above them tinted by the cover with artist over a bold title, pages with a centred title and a back chevron, section headings in capitals over a thin rule. Album page: cover on the left, one round play button, shuffle and a more menu, tracks with the length under the title. Artist page: round picture, albums as a list with years. Left out on purpose: stations, sonic features, downloads, ratings, visualizer.
+- **Icons** are our own line drawings in `data/icons/*.svg`, shown in one colour by `Icon` (Qt's `ColorImage`). No icon font, no icon library.
+- **Covers are loaded at the pixels they cover**, using `Theme.pixelRatio` (the window's real scale). `Screen.devicePixelRatio` says 2 under fractional scaling, which loaded covers with 2.5 times the pixels needed at 1.25. Round corners and round artist pictures come from a `Shape` filled with the picture (`fillItem`), which also depends on that exact size; a `Rectangle`'s radius does not clip its children.
 - Now Playing view: large art, minimal controls, nothing else competing for attention. A title or artist line that is too long scrolls round (`Marquee`) instead of being cut off.
 - **Small window:** the window opens small (340x580 by default; `windowWidth` and `windowHeight` in `settings.json` change it), like Plexamp, and is resizable. There is no compact switch: a fixed-size mode was tried and dropped as redundant. A tiling window manager tiles it unless told otherwise, so floating is a window rule on the user's side (class `simplex`), as with Plexamp. A larger library layout is optional, not required in phase 1.
 - Animations short (150 to 250 ms), never blocking input. No animation that waits for data.
@@ -119,6 +122,7 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 - Baseline to beat: Plexamp 4.50 (Tauri, Flatpak) measured on 2026-12-08, 27 minutes after start, playing an album: about 840 MB PSS summed over its processes (web process 546 MB, main process 224 MB, network process 46 MB), 1.07 GB summed RSS.
 - Where it goes, measured 2026-12-09 in a window tiled to 1261x1396 at 1.5 scale, 117 MB PSS in all: about 50 MB is the Qt Quick window itself, about 30 MB is libmpv idle, about 20 MB more once a stream is loaded (the cache is on disk; in memory it would be 40 MB more), and about 15 MB is the library and its covers. The renderer makes little difference (software rendering saves about 15 MB).
 - The window size turned out not to be a lever. The compact window (380x640, same scale, same day, with the art-tinted look) measured 101 MB PSS with nothing queued and about 125 MB paused with a track loaded, against about 133 MB tiled large. Software rendering (`QT_QUICK_BACKEND=software`) brought the compact window with nothing queued down to 76 MB, so the GPU driver is the largest single part that could still be cut.
+- Qt writes its warnings to the system journal when stderr is not a terminal, so a piped or redirected run looks clean when it is not. Set `QT_FORCE_STDERR_LOGGING=1` when checking a run for QML warnings.
 - Measure with `scripts/memcheck.sh`, which launches the app, samples `/proc/<pid>/smaps_rollup` while it is used (or for a given number of seconds) and prints peak PSS and peak RSS.
 - Every phase ends with a memory check. A regression over budget is a bug.
 - Levers: cap `QQuickImageProvider`/pixmap cache, small `sourceSize`, page lists, keep mpv cache moderate, no duplicate copies of model data in QML.

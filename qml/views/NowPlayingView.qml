@@ -3,7 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Simplex
 
-// The expanded player: large art and the controls, or the queue in place of the art.
+// The expanded player: large art, then the track, then the controls. The queue can
+// take the art's place.
 Item {
     id: root
     objectName: "nowPlaying"
@@ -15,30 +16,30 @@ Item {
         return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
     }
 
-    Backdrop {
-        anchors.fill: parent
-    }
+    Backdrop { anchors.fill: parent }
     // Nothing underneath reacts while this is open.
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: wheel => wheel.accepted = true }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 16
-        spacing: 10
+        anchors.topMargin: 4
+        spacing: 6
 
-        RowLayout {
-            ToolButton {
-                text: "⌄"
-                font.pixelSize: 18
-                onClicked: root.closeRequested()
+        // A handle to close it with.
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 22
+            Rectangle {
+                anchors.centerIn: parent
+                width: 34
+                height: 4
+                radius: 2
+                color: Theme.text
+                opacity: handle.hovered ? 0.6 : 0.3
             }
-            Item { Layout.fillWidth: true }
-            Button {
-                text: qsTr("Queue")
-                checkable: true
-                checked: root.showQueue
-                onClicked: root.showQueue = checked
-            }
+            HoverHandler { id: handle; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: root.closeRequested() }
         }
 
         // Large art, or the queue.
@@ -50,7 +51,7 @@ Item {
                 anchors.centerIn: parent
                 width: Math.min(parent.width, parent.height)
                 height: width
-                radius: 8
+                radius: 6
                 thumb: Playback.thumb
                 visible: !root.showQueue
             }
@@ -72,7 +73,7 @@ Item {
                     required property string duration
                     required property bool current
                     width: list.width
-                    height: 44
+                    height: 46
 
                     // The row lifts out of the list while it is dragged by its grip.
                     Rectangle {
@@ -91,15 +92,11 @@ Item {
 
                         RowLayout {
                             anchors.fill: parent
-                            spacing: 8
-                            Label {
-                                Layout.preferredWidth: 28
+                            spacing: 6
+                            Item {
+                                Layout.preferredWidth: 26
                                 Layout.fillHeight: true
-                                text: "≡"
-                                color: Theme.faint
-                                font.pixelSize: 18
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
+                                Icon { anchors.centerIn: parent; name: "grip"; size: 16; color: Theme.faint }
                                 MouseArea {
                                     id: grip
                                     anchors.fill: parent
@@ -110,28 +107,27 @@ Item {
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 0
+                                spacing: 1
                                 Label {
                                     Layout.fillWidth: true
                                     text: row.title
                                     color: row.current ? Theme.accent : Theme.text
+                                    font.pixelSize: 14
                                     elide: Text.ElideRight
                                 }
                                 Label {
                                     Layout.fillWidth: true
-                                    text: row.artist
-                                    color: Theme.faint
-                                    font.pixelSize: 11
+                                    text: row.artist + " · " + row.duration
+                                    color: Theme.subtext
+                                    font.pixelSize: 12
                                     elide: Text.ElideRight
                                 }
                                 TapHandler { onTapped: Playback.playAt(row.index) }
                             }
-                            Label {
-                                text: row.duration
-                                color: Theme.faint
-                            }
-                            ToolButton {
-                                text: "✕"
+                            IconButton {
+                                name: "close"
+                                size: 16
+                                color: Theme.subtext
                                 visible: !row.current
                                 onClicked: Playback.remove(row.index)
                             }
@@ -149,61 +145,92 @@ Item {
             }
         }
 
-        // Long titles scroll instead of being cut off.
-        Marquee {
+        // Elapsed, the bar, and the length, on one line.
+        RowLayout {
             Layout.fillWidth: true
-            text: Playback.failed ? qsTr("Could not play. Press play to try again.") : Playback.title
-            color: Theme.text
-            font.pixelSize: 20
-        }
-        Marquee {
-            Layout.fillWidth: true
-            text: Playback.artist + (Playback.album ? " · " + Playback.album : "")
-            color: Theme.subtext
+            Layout.topMargin: 6
+            spacing: 8
+            Label {
+                Layout.preferredWidth: 34
+                text: root.time(seek.pressed ? seek.value : Playback.position)
+                color: Theme.text
+                font.pixelSize: 11
+            }
+            SeekBar {
+                id: seek
+                Layout.fillWidth: true
+            }
+            Label {
+                Layout.preferredWidth: 34
+                text: root.time(Playback.duration)
+                color: Theme.text
+                font.pixelSize: 11
+                horizontalAlignment: Text.AlignRight
+            }
         }
 
-        SeekBar {
-            id: seek
+        // Artist, title, album. Lines that are too long scroll instead of being cut off.
+        Marquee {
             Layout.fillWidth: true
+            Layout.topMargin: 4
+            text: Playback.artist
+            color: Theme.text
+            font.pixelSize: 14
         }
-        RowLayout {
-            Label {
-                text: root.time(seek.pressed ? seek.value : Playback.position)
-                color: Theme.faint
-                font.pixelSize: 11
-            }
-            Item { Layout.fillWidth: true }
-            Label {
-                text: Playback.buffering ? qsTr("Buffering…") : root.time(Playback.duration)
-                color: Theme.faint
-                font.pixelSize: 11
-            }
+        Marquee {
+            Layout.fillWidth: true
+            text: Playback.failed ? qsTr("Could not play. Press play to try again.")
+                                 : Playback.buffering ? qsTr("Buffering…") : Playback.title
+            color: Theme.text
+            font.pixelSize: 15
+            font.weight: Font.Bold
+        }
+        Marquee {
+            Layout.fillWidth: true
+            text: Playback.album
+            color: Theme.subtext
+            font.pixelSize: 14
+        }
+        Label {
+            Layout.fillWidth: true
+            Layout.topMargin: 2
+            text: Playback.format
+            color: Theme.faint
+            font.pixelSize: 11
+            font.letterSpacing: 0.5
+            horizontalAlignment: Text.AlignHCenter
         }
 
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
-            spacing: 14
-            ToolButton {
-                text: "⇄"
-                font.pixelSize: 18
-                opacity: Playback.shuffled ? 1 : 0.4
+            Layout.topMargin: 2
+            spacing: 34
+            IconButton { name: "previous"; size: 28; onClicked: Playback.previous() }
+            IconButton { name: Playback.paused ? "play" : "pause"; size: 34; onClicked: Playback.toggle() }
+            IconButton { name: "next"; size: 28; onClicked: Playback.next() }
+        }
+
+        // The quieter controls along the bottom edge.
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 2
+            IconButton {
+                name: "queue"
+                size: 20
+                dim: !root.showQueue
+                onClicked: root.showQueue = !root.showQueue
+            }
+            IconButton {
+                name: "shuffle"
+                size: 20
+                dim: !Playback.shuffled
                 onClicked: Playback.shuffled = !Playback.shuffled
             }
-            ToolButton { text: "⏮"; font.pixelSize: 20; onClicked: Playback.previous() }
-            RoundButton {
-                implicitWidth: 56
-                implicitHeight: 56
-                text: Playback.paused ? "▶" : "⏸"
-                font.pixelSize: 22
-                palette.button: Theme.accent
-                palette.buttonText: Theme.onAccent
-                onClicked: Playback.toggle()
-            }
-            ToolButton { text: "⏭"; font.pixelSize: 20; onClicked: Playback.next() }
-            ToolButton {
-                text: Playback.repeat === 2 ? "↻¹" : "↻"
-                font.pixelSize: 18
-                opacity: Playback.repeat > 0 ? 1 : 0.4
+            Item { Layout.fillWidth: true }
+            IconButton {
+                name: Playback.repeat === 2 ? "repeat-one" : "repeat"
+                size: 20
+                dim: Playback.repeat === 0
                 onClicked: Playback.repeat = (Playback.repeat + 1) % 3
             }
         }

@@ -11,40 +11,38 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 12
         spacing: 6
 
-        Button {
-            text: qsTr("‹ Back")
-            flat: true
-            onClicked: root.back()
-        }
-        // The title is a text field: change it and press Enter to rename.
-        TextField {
-            id: name
+        PageHeader {
             Layout.fillWidth: true
-            text: root.title
-            font.pixelSize: 20
-            onAccepted: {
-                Library.renamePlaylist(root.playlistId, text)
-                root.title = text
-                focus = false
-            }
+            title: root.title
+            onBack: root.back()
         }
-        Flow {
+        RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            Layout.leftMargin: 12
+            Layout.rightMargin: 4
+            spacing: 8
             Button { text: qsTr("Play"); highlighted: true; enabled: list.count > 0; onClicked: Library.playPlaylist(0, false) }
             Button { text: qsTr("Shuffle"); enabled: list.count > 0; onClicked: Library.playPlaylist(0, true) }
-            Button {
-                text: qsTr("Delete playlist")
-                onClicked: confirm.open()
+            Item { Layout.fillWidth: true }
+            IconButton {
+                name: "more-vertical"
+                size: 20
+                onClicked: playlistMenu.popup()
+                Menu {
+                    id: playlistMenu
+                    MenuItem { text: qsTr("Rename…"); onTriggered: rename.open() }
+                    MenuItem { text: qsTr("Delete playlist"); onTriggered: confirm.open() }
+                }
             }
         }
 
         ListView {
             id: list
             Layout.fillWidth: true
+            Layout.leftMargin: 6
+            Layout.rightMargin: 6
             Layout.fillHeight: true
             clip: true
             model: Library.playlistTracks
@@ -134,6 +132,29 @@ Item {
         }
     }
 
+    Dialog {
+        id: rename
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 320)
+        modal: true
+        title: qsTr("Rename playlist")
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAboutToShow: {
+            newName.text = root.title
+            newName.forceActiveFocus()
+        }
+        onAccepted: {
+            if (newName.text.trim().length === 0)
+                return
+            Library.renamePlaylist(root.playlistId, newName.text)
+            root.title = newName.text.trim()
+        }
+        TextField {
+            id: newName
+            width: parent.width
+            onAccepted: rename.accept()
+        }
+    }
     Dialog {
         id: confirm
         anchors.centerIn: parent

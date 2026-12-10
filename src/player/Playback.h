@@ -27,6 +27,7 @@ class Playback : public QObject
     Q_PROPERTY(QString title READ title NOTIFY trackChanged)
     Q_PROPERTY(QString artist READ artist NOTIFY trackChanged)
     Q_PROPERTY(QString album READ album NOTIFY trackChanged)
+    Q_PROPERTY(QString format READ format NOTIFY trackChanged) // "FLAC 44.1/16"
     Q_PROPERTY(QString thumb READ thumb NOTIFY trackChanged)
     Q_PROPERTY(double position READ position NOTIFY positionChanged)
     Q_PROPERTY(double duration READ duration NOTIFY durationChanged)
@@ -52,6 +53,7 @@ public:
     QString title() const { return active() ? m_queue.currentTrack().title : QString(); }
     QString artist() const { return active() ? m_queue.currentTrack().artist : QString(); }
     QString album() const { return active() ? m_queue.currentTrack().album : QString(); }
+    QString format() const { return active() ? m_queue.currentTrack().format : QString(); }
     QString thumb() const { return active() ? m_queue.currentTrack().thumb : QString(); }
     QAbstractItemModel *queue() { return &m_queue; }
     const QList<Track> &tracks() const { return m_queue.tracks(); }

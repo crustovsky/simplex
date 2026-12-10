@@ -28,6 +28,7 @@ struct Track {
     QString partKey; // server path of the audio file
     QString thumb;
     int itemId = 0; // its entry in a playlist, when it was read from one
+    QString format; // "FLAC 44.1/16" or "MP3 276", for display; empty when unknown
 };
 
 struct Playlist {
@@ -41,6 +42,7 @@ struct Artist {
     int id = 0;
     QString title;
     QString thumb;
+    int albums = 0;
 };
 
 // One search result: an artist, an album or a track.

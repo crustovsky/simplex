@@ -3,50 +3,62 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Simplex
 
-// What is playing, with the basic controls. The Now Playing view will grow out of this.
+// What is playing, in a strip tinted by its cover. Tapping it opens Now Playing.
 Rectangle {
     id: root
-    implicitHeight: 76
-    color: Theme.surface
+    implicitHeight: 58
+    color: Theme.bar
     signal expandRequested()
 
-    SeekBar {
-        id: seek
-        anchors { left: parent.left; right: parent.right; top: parent.top }
+    // How far the track is, as a line along the top edge.
+    Rectangle {
+        z: 1
+        width: parent.width
+        height: 2
+        color: Theme.text
+        opacity: 0.12
+    }
+    Rectangle {
+        z: 1
+        width: Playback.duration > 0 ? parent.width * Math.min(1, Playback.position / Playback.duration) : 0
+        height: 2
+        color: Theme.accent
     }
 
     RowLayout {
-        anchors { left: parent.left; right: parent.right; top: seek.bottom; bottom: parent.bottom; margins: 8 }
-        spacing: 10
+        anchors.fill: parent
+        spacing: 12
 
         Cover {
-            Layout.preferredWidth: 44
-            Layout.preferredHeight: 44
+            Layout.preferredWidth: root.height
+            Layout.preferredHeight: root.height
+            radius: 0
             thumb: Playback.thumb
-            TapHandler { onTapped: root.expandRequested() }
         }
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 0
-            TapHandler { onTapped: root.expandRequested() }
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            spacing: 1
+            Label {
+                Layout.fillWidth: true
+                text: Playback.artist
+                color: Theme.text
+                opacity: 0.8
+                elide: Text.ElideRight
+                font.pixelSize: 12
+            }
             Label {
                 Layout.fillWidth: true
                 text: Playback.failed ? qsTr("Could not play. Press play to try again.")
                                      : Playback.buffering ? qsTr("Buffering…") : Playback.title
                 color: Theme.text
                 elide: Text.ElideRight
-            }
-            Label {
-                Layout.fillWidth: true
-                text: Playback.artist
-                color: Theme.subtext
-                elide: Text.ElideRight
-                font.pixelSize: 11
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
             }
         }
-        ToolButton { text: "⏮"; onClicked: Playback.previous() }
-        ToolButton { text: Playback.paused ? "▶" : "⏸"; onClicked: Playback.toggle() }
-        ToolButton { text: "⏭"; onClicked: Playback.next() }
+        IconButton { name: Playback.paused ? "play" : "pause"; onClicked: Playback.toggle() }
+        IconButton { Layout.rightMargin: 6; name: "next"; onClicked: Playback.next() }
     }
+    HoverHandler { cursorShape: Qt.PointingHandCursor }
+    TapHandler { onTapped: root.expandRequested() }
 }
