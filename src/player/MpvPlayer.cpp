@@ -77,6 +77,10 @@ void MpvPlayer::load(const QList<QUrl> &urls, int index, double position, bool p
     mpv_set_property_string(m_mpv, "pause", paused ? "yes" : "no");
     m_stopped = false;
     m_updates = 0;
+    ++m_batch; // answers to updates of the queue before this one no longer count
+    m_reported = -1;
+    m_index = index;
+    m_urls = urls;
     m_loaded = false; // true once the first file has started
     m_lastPosition = -1;
     command({"loadlist", list, "replace"});
@@ -86,7 +90,7 @@ void MpvPlayer::update(const QList<QUrl> &urls, int index)
 {
     // Drop everything but the playing entry, then put the new neighbours around it.
     // The playlist position jumps about while this runs; those values are skipped
-    // until mpv confirms the last command.
+    // until mpv has answered every command of the update.
     // Each side goes in as one list: mpv takes at most 1000 unanswered commands, so
     // one command per track dropped the rest of a long queue and the marker with it.
     const auto list = [&urls](int from, int to) {
@@ -95,13 +99,45 @@ void MpvPlayer::update(const QList<QUrl> &urls, int index)
             list += urls[i].toEncoded() + '\n';
         return list;
     };
-    ++m_updates;
+    // mpv may have moved on to another entry and not said so yet (a track ended this
+    // instant). Then what plays is not the track the caller built the new queue around:
+    // find where that one is now and build around it; its position is reported once
+    // the update is through. Not while a load or an update is still on its way: then
+    // what mpv holds is not m_urls yet.
+    if (m_loaded && !m_stopped && m_updates == 0) {
+        int64_t actual = -1;
+        if (mpv_get_property(m_mpv, "playlist-pos", MPV_FORMAT_INT64, &actual) >= 0 && actual >= 0
+            && actual != m_index && actual < m_urls.size()) {
+            int at = urls.indexOf(m_urls[actual], qMin(index + 1, int(urls.size())));
+            if (at < 0)
+                at = urls.indexOf(m_urls[actual]);
+            if (at < 0) {
+                // It is not in the queue any more (it was the one taken out): start what
+                // follows the track the caller meant.
+                int paused = 0;
+                mpv_get_property(m_mpv, "pause", MPV_FORMAT_FLAG, &paused);
+                load(urls, qMin(index + 1, int(urls.size()) - 1), 0, paused);
+                return;
+            }
+            index = at;
+        }
+    }
+    m_urls = urls;
+    m_index = index;
+    // The update is through when each of its commands has answered. mpv reads a list on
+    // a thread of its own, so a later command answers before a loadlist has taken
+    // effect: waiting for one sent after them let half-built positions through.
     command({"playlist-clear"});
-    if (index > 0)
-        command({"loadlist", list(0, index), "insert-at", "0"});
-    if (index + 1 < urls.size())
-        command({"loadlist", list(index + 1, urls.size()), "append"});
-    command({"ignore"}, 1);
+    if (index > 0) {
+        ++m_updates;
+        command({"loadlist", list(0, index), "insert-at", "0"}, m_batch);
+    }
+    if (index + 1 < urls.size()) {
+        ++m_updates;
+        command({"loadlist", list(index + 1, urls.size()), "append"}, m_batch);
+    }
+    ++m_updates;
+    command({"ignore"}, m_batch);
 }
 
 void MpvPlayer::setRepeat(Repeat repeat)
@@ -128,6 +164,24 @@ void MpvPlayer::jump(int index)
         mpv_set_property_string(m_mpv, "start", "none");
     }
     mpv_set_property_string(m_mpv, "playlist-pos", QByteArray::number(index));
+    m_index = index;
+}
+
+// Where mpv is now, asked there and then. What a playlist-pos event carries was read
+// some time before it arrives: during an update of the queue that is a position in a
+// list half rebuilt, and it can arrive after the update is through.
+void MpvPlayer::reportIndex()
+{
+    int64_t pos = -1;
+    if (mpv_get_property(m_mpv, "playlist-pos", MPV_FORMAT_INT64, &pos) < 0 || pos < 0)
+        return;
+    m_index = int(pos);
+    // Once per position: asking at every event would say the same one again whenever
+    // mpv's own report of it was still on its way.
+    if (std::exchange(m_reported, int(pos)) == pos)
+        return;
+    m_lastPosition = -1;
+    emit indexChanged(int(pos));
 }
 
 void MpvPlayer::stop()
@@ -217,8 +271,10 @@ void MpvPlayer::drain()
         const mpv_event *event = mpv_wait_event(m_mpv, 0);
         if (event->event_id == MPV_EVENT_NONE)
             return;
-        if (event->event_id == MPV_EVENT_COMMAND_REPLY && event->reply_userdata == 1 && m_updates > 0)
-            --m_updates;
+        if (event->event_id == MPV_EVENT_COMMAND_REPLY && event->reply_userdata == m_batch && m_updates > 0) {
+            if (--m_updates == 0 && !m_stopped)
+                reportIndex(); // the queue is whole again: say where it stands
+        }
         if (event->event_id == MPV_EVENT_START_FILE && !m_stopped)
             m_loaded = true;
         if (event->event_id == MPV_EVENT_END_FILE
@@ -247,11 +303,8 @@ void MpvPlayer::drain()
         if (m_stopped)
             continue; // mpv is winding down after a failure
         if (name == "playlist-pos") {
-            const qint64 pos = *static_cast<int64_t *>(p->data);
-            if (pos >= 0 && m_updates == 0) {
-                m_lastPosition = -1;
-                emit indexChanged(int(pos));
-            }
+            if (m_updates == 0)
+                reportIndex();
         } else if (name == "time-pos") {
             // mpv reports this many times a second; a quarter of a second is plenty.
             const double t = *static_cast<double *>(p->data);
