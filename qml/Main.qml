@@ -66,6 +66,9 @@ ApplicationWindow {
         Library.openArtist(artistId)
         stack.push(artistView, {artistId: artistId, name: name, thumb: thumb})
     }
+    function showHeadphones() {
+        stack.push(headphonesView)
+    }
     function showPlaylist(playlistId, title) {
         Library.openPlaylist(playlistId)
         stack.push(playlistView, {playlistId: playlistId, title: title})
@@ -88,7 +91,11 @@ ApplicationWindow {
     }
     Component {
         id: settingsView
-        SettingsView {}
+        SettingsView { onHeadphonesRequested: window.showHeadphones() }
+    }
+    Component {
+        id: headphonesView
+        HeadphonesView { onBack: stack.pop() }
     }
     Component {
         id: albumsView

@@ -43,6 +43,7 @@ class Playback : public QObject
     Q_PROPERTY(bool hasEq READ hasEq NOTIFY eqChanged)
     Q_PROPERTY(bool eqEnabled READ eqEnabled WRITE setEqEnabled NOTIFY eqChanged)
     Q_PROPERTY(QString eqSummary READ eqSummary NOTIFY eqChanged) // "10 filters, preamp -6.2 dB"
+    Q_PROPERTY(QString eqName READ eqName NOTIFY eqChanged)       // the headphones, or the file it came from
     Q_PROPERTY(int repeat READ repeat WRITE setRepeat NOTIFY repeatChanged) // 0 off, 1 all, 2 one
 
 public:
@@ -69,7 +70,10 @@ public:
     // The output devices right now, as {name, description}; asked each time a menu opens.
     Q_INVOKABLE QVariantList devices() const;
     // What is kept for the device: the file's text, and whether it is switched on.
-    void setEq(const QString &text, bool enabled);
+    void setEq(const QString &text, bool enabled, const QString &name = {});
+    // A correction the user just chose: applied, switched on and kept. False if it holds no filters.
+    bool useEq(const QString &text, const QString &name);
+    QString eqName() const { return m_eqName; }
     QString eqText() const { return m_eqText; }
     bool hasEq() const { return !m_eq.isEmpty(); }
     bool eqEnabled() const { return m_eqEnabled; }
@@ -136,6 +140,7 @@ private:
     int m_repeat = 0;
     QString m_device = "auto";
     QString m_eqText;
+    QString m_eqName;
     Eq m_eq;
     bool m_eqEnabled = false;
     double m_position = 0;
