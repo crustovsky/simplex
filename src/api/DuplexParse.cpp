@@ -43,6 +43,7 @@ static Track track(const QJsonObject &o)
     t.durationMs = o["duration"].toInt();
     t.thumb = o["thumb"].toString();
     t.itemId = o["playlistItemID"].toInt();
+    t.loved = o["userRating"].toDouble() >= 10;
     const QJsonObject media = o["Media"].toArray().first().toObject();
     const QJsonObject part = media["Part"].toArray().first().toObject();
     t.partKey = part["key"].toString();
@@ -170,7 +171,7 @@ QByteArray tracksToJson(const QList<Track> &tracks, int index, double position, 
                                  {"albumId", t.albumId}, {"disc", t.disc}, {"index", t.index},
                                  {"durationMs", t.durationMs}, {"partKey", t.partKey}, {"thumb", t.thumb},
                                  {"format", t.format}, {"streamId", t.streamId},
-                                 {"hasGain", t.hasGain}, {"gain", t.gain}, {"peak", t.peak}});
+                                 {"loved", t.loved}, {"hasGain", t.hasGain}, {"gain", t.gain}, {"peak", t.peak}});
     }
     QJsonObject root = extra;
     root["index"] = index;
@@ -188,7 +189,7 @@ QList<Track> tracksFromJson(const QByteArray &json, int *index, double *position
         tracks.append({o["id"].toInt(), o["title"].toString(), o["artist"].toString(), o["album"].toString(),
                        o["albumId"].toInt(), o["disc"].toInt(1), o["index"].toInt(), o["durationMs"].toInt(),
                        o["partKey"].toString(), o["thumb"].toString(), 0, o["format"].toString(),
-                       o["streamId"].toInt(), o["hasGain"].toBool(), o["gain"].toDouble(), o["peak"].toDouble()});
+                       o["streamId"].toInt(), o["loved"].toBool(), o["hasGain"].toBool(), o["gain"].toDouble(), o["peak"].toDouble()});
     }
     if (extra)
         *extra = root;

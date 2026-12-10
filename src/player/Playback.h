@@ -29,6 +29,8 @@ class Playback : public QObject
     Q_PROPERTY(QString artist READ artist NOTIFY trackChanged)
     Q_PROPERTY(QString album READ album NOTIFY trackChanged)
     Q_PROPERTY(QString format READ format NOTIFY trackChanged) // "FLAC 44.1/16"
+    // The heart: the current track rated at the top, or not rated.
+    Q_PROPERTY(bool loved READ loved WRITE setLoved NOTIFY trackChanged)
     Q_PROPERTY(QString thumb READ thumb NOTIFY trackChanged)
     Q_PROPERTY(double position READ position NOTIFY positionChanged)
     Q_PROPERTY(double duration READ duration NOTIFY durationChanged)
@@ -62,6 +64,8 @@ public:
     QString title() const { return active() ? m_queue.currentTrack().title : QString(); }
     QString artist() const { return active() ? m_queue.currentTrack().artist : QString(); }
     QString album() const { return active() ? m_queue.currentTrack().album : QString(); }
+    bool loved() const { return active() && m_queue.currentTrack().loved; }
+    void setLoved(bool loved);
     QString format() const { return active() ? m_queue.currentTrack().format : QString(); }
     QString thumb() const { return active() ? m_queue.currentTrack().thumb : QString(); }
     QAbstractItemModel *queue() { return &m_queue; }
@@ -126,6 +130,7 @@ signals:
     void shuffledChanged();
     void repeatChanged();
     void deviceChanged();
+    void rated(int trackId, int rating); // for the server: 10 for the heart, 0 to take it away
     void levelingChanged();
     void eqChanged();
     void eqEdited(); // by the user: worth keeping

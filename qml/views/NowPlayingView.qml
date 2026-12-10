@@ -162,6 +162,12 @@ Item {
             }
             Item { Layout.fillWidth: true }
             IconButton {
+                name: Playback.loved ? "heart-filled" : "heart"
+                size: 20
+                dim: !Playback.loved
+                onClicked: Playback.loved = !Playback.loved
+            }
+            IconButton {
                 name: Playback.repeat === 2 ? "repeat-one" : "repeat"
                 size: 20
                 dim: Playback.repeat === 0

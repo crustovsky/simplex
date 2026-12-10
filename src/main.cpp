@@ -209,6 +209,12 @@ int main(int argc, char *argv[])
     const auto useServer = [&] { playback.setServer(session.serverUrl(), session.serverToken()); };
     QObject::connect(&session, &PlexSession::stateChanged, &playback, useServer);
     useServer();
+    // The heart is a rating on the server (Plex's /:/rate; 10 is five stars, 0 none).
+    QObject::connect(&playback, &Playback::rated, &app, [&library](int trackId, int rating) {
+        QNetworkReply *reply = library.send("PUT", QString("/:/rate?key=%1&identifier=com.plexapp.plugins.library&rating=%2")
+                                                       .arg(trackId).arg(rating));
+        QObject::connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+    });
     QObject::connect(&library, &Library::playRequested, &playback, &Playback::play);
     QObject::connect(&library, &Library::queueRequested, &playback, &Playback::add);
     // A new track may have pushed an album to the top of "recently played".

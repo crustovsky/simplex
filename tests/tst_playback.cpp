@@ -426,6 +426,27 @@ private slots:
         QVERIFY(!playback->hasEq() && player.eq.isEmpty());
     }
 
+    // The heart marks the current track, tells the server and is kept with the queue.
+    void theHeart()
+    {
+        QSignalSpy rated(playback, &Playback::rated);
+        playback->setLoved(true); // nothing playing: nothing to love
+        QCOMPARE(rated.size(), 0);
+        playback->play(album(), 1);
+        QVERIFY(!playback->loved());
+        playback->setLoved(true);
+        QVERIFY(playback->loved());
+        QCOMPARE(rated.size(), 1);
+        QCOMPARE(rated[0][0].toInt(), playback->trackId());
+        QCOMPARE(rated[0][1].toInt(), 10);
+        playback->next();
+        QVERIFY(!playback->loved());
+        playback->previous();
+        QVERIFY(playback->loved());
+        playback->setLoved(false);
+        QCOMPARE(rated[1][1].toInt(), 0);
+    }
+
     // Leveling gives the player the current track's gain, and nothing when it is off.
     void loudnessLeveling()
     {
