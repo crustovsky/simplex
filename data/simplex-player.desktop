@@ -2,7 +2,7 @@
 Type=Application
 Name=Simplex
 Comment=Music player for Plex-compatible servers
-Exec=simplex
-Icon=simplex
+Exec=simplex-player
+Icon=simplex-player
 Categories=AudioVideo;Audio;Player;
-StartupWMClass=simplex
+StartupWMClass=simplex-player

@@ -94,7 +94,7 @@ private slots:
 
         QDBusInterface root(service, path, "org.mpris.MediaPlayer2");
         QCOMPARE(root.property("Identity").toString(), "Simplex");
-        QCOMPARE(root.property("DesktopEntry").toString(), "simplex");
+        QCOMPARE(root.property("DesktopEntry").toString(), "simplex-player");
     }
 };
 

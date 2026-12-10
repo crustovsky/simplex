@@ -164,7 +164,7 @@ int main(int argc, char *argv[])
 #endif
     app.setApplicationName("simplex");
     app.setApplicationVersion(SIMPLEX_VERSION);
-    app.setDesktopFileName("simplex");
+    app.setDesktopFileName("simplex-player"); // also the window's class; the folders stay "simplex"
     app.setWindowIcon(QIcon(":/simplex.svg"));
     QQuickStyle::setStyle("SimplexStyle"); // qml/style: a few controls of our own
     QQuickStyle::setFallbackStyle("Basic");
