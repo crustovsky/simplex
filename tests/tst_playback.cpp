@@ -7,6 +7,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
 #include <QtEndian>
 #include <clocale>
 
@@ -31,7 +32,13 @@ public:
     void setRepeat(Repeat repeat) override { calls.append("repeat " + QByteArray::number(repeat)); }
     void setPaused(bool paused) override { calls.append(paused ? "pause" : "resume"); emit pausedChanged(paused); }
     void seek(double s) override { calls.append("seek " + QByteArray::number(s)); emit positionChanged(s); }
-    void jump(int index) override { calls.append("jump " + QByteArray::number(index)); emit indexChanged(index); }
+    bool late = false; // like a real player: a jump is confirmed later, not within the call
+    void jump(int index) override
+    {
+        calls.append("jump " + QByteArray::number(index));
+        if (!late)
+            emit indexChanged(index);
+    }
     void stop() override { calls.append("stop"); }
     QList<AudioDevice> devices() const override { return {{"auto", "Autoselect device"}, {"pipewire/dac", "USB DAC"}}; }
     void setDevice(const QString &name) override { calls.append("device " + name.toUtf8()); }
@@ -243,6 +250,54 @@ private slots:
     }
 
     // The real engine: the queue changes around the playing file without disturbing it.
+    // The player confirms a jump a moment later. An edit made in between must be worked
+    // out around the track jumped to, not the one that was playing.
+    void anEditRightAfterAJump()
+    {
+        playback->play(album(), 0);
+        player.late = true;
+        playback->next();
+        QCOMPARE(playback->trackId(), 102); // at once
+        playback->remove(0);                // the track just left, which is no longer the playing one
+        player.late = false;
+        QCOMPARE(playback->tracks().size(), 2);
+        QCOMPARE(playback->trackId(), 102);
+        QCOMPARE(playback->index(), 0);
+        QCOMPARE(player.calls.last(), "update 0");
+        QCOMPARE(player.urls.size(), 2);
+        emit player.indexChanged(0); // the late confirmation changes nothing
+        QCOMPARE(playback->trackId(), 102);
+    }
+
+    // mpv went on to the next track and we have not heard yet (nothing was read from it):
+    // an update built around the old track must leave the new one playing, undisturbed.
+    void mpvMovedOnBeforeAnUpdate()
+    {
+        setlocale(LC_NUMERIC, "C");
+        QTemporaryDir dir;
+        MpvPlayer mpv(dir.path() + "/cache", {{"ao", "null"}});
+        const QUrl a = QUrl::fromLocalFile(wav(dir.path() + "/a.wav", 400));
+        const QUrl b = QUrl::fromLocalFile(wav(dir.path() + "/b.wav", 2000));
+        const QUrl c = QUrl::fromLocalFile(wav(dir.path() + "/c.wav", 700));
+        QSignalSpy index(&mpv, &Player::indexChanged), finished(&mpv, &Player::finished);
+        QSignalSpy duration(&mpv, &Player::durationChanged), position(&mpv, &Player::positionChanged);
+        mpv.load({a, b}, 0, 0, false);
+        QTRY_VERIFY_WITH_TIMEOUT(!position.isEmpty(), 5000); // a plays
+        QThread::msleep(1000); // a ends and b starts; none of it reaches us meanwhile
+        index.clear();
+        duration.clear();
+        mpv.update({c, a, b}, 1); // as the caller sees it: c put in front of a, which plays
+        QTRY_VERIFY_WITH_TIMEOUT(finished.size() == 1, 8000);
+        QString said;
+        for (const auto &args : index)
+            said += QString::number(args[0].toInt()) + ' ';
+        QVERIFY2(!index.isEmpty() && index.last()[0].toInt() == 2, qPrintable("positions reported: " + said));
+        for (const auto &args : index)
+            QVERIFY2(args[0].toInt() == 2, qPrintable("positions reported: " + said)); // b, where it now is
+        for (const auto &args : duration) // neither a again nor c
+            QVERIFY(args[0].toDouble() == 0 || qAbs(args[0].toDouble() - 2.0) < 0.05);
+    }
+
     void mpvQueueUpdate()
     {
         setlocale(LC_NUMERIC, "C");
@@ -259,9 +314,6 @@ private slots:
         // Wait until b really plays. Right after its first event mpv applies the start
         // index once more, and an update sent before that made it play another file.
         QTRY_VERIFY_WITH_TIMEOUT(!position.isEmpty(), 5000);
-        // Let what mpv still has to say about the first list arrive (it repeats the start
-        // index a moment after the first event), so that it is not counted below.
-        QTest::qWait(250);
         index.clear();
         duration.clear();
         mpv.update({c, a, b, c}, 2); // b is now third, c follows it

@@ -163,6 +163,7 @@ private:
     void sendTimeline(const char *state);
     void load(double position, bool paused);
     void go(int row); // make another track of the queue the playing one
+    void moveTo(int index);
     void clear();
     QList<QUrl> urls() const;
     void pushQueue(); // tell the player the queue changed around the playing track

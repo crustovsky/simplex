@@ -23,7 +23,8 @@ Rectangle {
         // ones around, and the rest come back from the disk cache.
         // Loaded at exactly the pixels it covers. The shape below relies on that, and
         // Screen.devicePixelRatio would be wrong: with fractional scaling it says 2.
-        source: root.visible ? Library.art(root.thumb, Math.ceil(root.width * Theme.pixelRatio)) : ""
+        // artBase is read so that the address is worked out again when the server's changes.
+        source: root.visible && Library.artBase.length >= 0 ? Library.art(root.thumb, Math.ceil(root.width * Theme.pixelRatio)) : ""
         sourceSize.width: Math.ceil(root.width * Theme.pixelRatio)
         sourceSize.height: Math.ceil(root.height * Theme.pixelRatio)
     }

@@ -62,6 +62,10 @@ QString Library::snapshotPath() const
 
 void Library::connectionChanged()
 {
+    if (const QString base = m_session.serverUrl().toString(); base != m_artBase) {
+        m_artBase = base;
+        emit artBaseChanged();
+    }
     if (m_session.state() == PlexSession::SignedOut) {
         clear();
         ArtNetworkFactory::setServer({}, {});

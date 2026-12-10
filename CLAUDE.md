@@ -94,6 +94,7 @@ Done when: a fresh install signs in through the browser, finds the server, conne
 - Quality: Original only. Stream the file part directly. No transcoding and no quality setting (paused, see the later phases).
 - Output device selection via `audio-device`; list devices from `audio-device-list`.
 - Report playback progress to the server (timeline) so recently played works.
+- Updating the queue in mpv (`MpvPlayer::update`): mpv reads a list (`loadlist`) on a thread of its own, so a command sent after one answers before the list has taken effect. The update counts the answers of its own commands and lets no position through until all are in; a position is asked of mpv (`reportIndex`) when it is passed on, never taken from the event, which may carry one from a list half rebuilt. `Playback::go` moves its own index at once, and `update` finds the playing track again when mpv has moved on unannounced. Waiting for one marker command sent last was the cause of a test that failed now and then on CI (issue 37).
 - Everything mpv-specific stays in `MpvPlayer`. The rest of the app only sees `Player`. mpv stays (decided 2026-12-10), but the interface keeps the tests and the headless player simple.
 
 ## Look and feel

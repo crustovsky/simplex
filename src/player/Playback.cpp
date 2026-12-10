@@ -17,23 +17,7 @@ Playback::Playback(Player &player, std::function<void(const QString &)> report, 
 {
     s_instance = this;
     connect(this, &Playback::trackChanged, this, &Playback::applyGain);
-    connect(&player, &Player::indexChanged, this, [this](int index) {
-        if (index == this->index() || index < 0 || index >= tracks().size())
-            return;
-        // A track that ran to its end counts as played, whenever the last update was.
-        if (active() && m_position >= 0.9 * duration()) {
-            m_position = duration();
-            sendTimeline("stopped");
-        }
-        m_queue.setCurrent(index);
-        m_position = 0;
-        m_playerDuration = 0;
-        emit trackChanged();
-        emit positionChanged();
-        emit durationChanged();
-        sendTimeline("playing");
-        emit changed();
-    });
+    connect(&player, &Player::indexChanged, this, &Playback::moveTo);
     connect(&player, &Player::positionChanged, this, [this](double seconds) {
         m_position = seconds;
         emit positionChanged();
@@ -103,10 +87,33 @@ void Playback::setServer(const QUrl &base, const QString &token)
     }
 }
 
+// Another track of the queue is the playing one: the player said so, or was just told to.
+void Playback::moveTo(int index)
+{
+    if (index == this->index() || index < 0 || index >= tracks().size())
+        return;
+    // A track that ran to its end counts as played, whenever the last update was.
+    if (active() && m_position >= 0.9 * duration()) {
+        m_position = duration();
+        sendTimeline("stopped");
+    }
+    m_queue.setCurrent(index);
+    m_position = 0;
+    m_playerDuration = 0;
+    emit trackChanged();
+    emit positionChanged();
+    emit durationChanged();
+    sendTimeline("playing");
+    emit changed();
+}
+
 void Playback::go(int row)
 {
     if (!m_failed) {
         m_player.jump(row);
+        // At once, not when the player confirms: an edit of the queue made in between
+        // would be worked out around the track that was playing before.
+        moveTo(row);
         return;
     }
     // After a failure the player has let go of the queue: load it again from there.

@@ -44,6 +44,7 @@ class Library : public QObject
     // bar. Empty when the server has none (yet).
     Q_PROPERTY(QList<qreal> levels READ levels NOTIFY levelsChanged)
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
+    Q_PROPERTY(QString artBase READ artBase NOTIFY artBaseChanged)
     Q_PROPERTY(int sort READ sort WRITE setSort NOTIFY sortChanged)
     Q_PROPERTY(bool descending READ descending WRITE setDescending NOTIFY sortChanged)
     Q_PROPERTY(bool artistsDescending READ artistsDescending WRITE setArtistsDescending NOTIFY sortChanged)
@@ -120,6 +121,9 @@ public:
     Q_INVOKABLE void queueTrack(int row, bool next) { emit queueRequested(m_tracks.tracks().mid(row, 1), next); }
     // Cover art at a display size, in device pixels. Empty when there is no artwork.
     Q_INVOKABLE QUrl art(const QString &thumb, int pixels) const;
+    // The server address covers are fetched from. A binding that calls art() reads this
+    // too, so that it is worked out again when the connection moves to another address.
+    QString artBase() const { return m_artBase; }
 
 signals:
     void levelsChanged();
@@ -130,6 +134,7 @@ signals:
     void filterChanged();
     void tracksChanged();
     void queryChanged();
+    void artBaseChanged();
     void playRequested(const QList<Track> &tracks, int index, bool shuffle);
     void queueRequested(const QList<Track> &tracks, bool next);
 
@@ -173,5 +178,6 @@ private:
     QCache<int, QList<Track>> m_visited{50};
     QPointer<QNetworkReply> m_albumReply;
     int m_openAlbum = 0;
+    QString m_artBase;
     std::shared_ptr<std::atomic<int>> m_cleared = std::make_shared<std::atomic<int>>(0); // counts clear()
 };

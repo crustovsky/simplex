@@ -67,6 +67,15 @@ private slots:
     {
         Signed s(dir.path(), server.url());
         QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.albums()) > 0, 5000);
+        // Covers are told where the server is, and again when that changes.
+        QCOMPARE(s.library.artBase(), server.url());
+        QSignalSpy moved(&s.library, &Library::artBaseChanged);
+        FakeHttp elsewhere;
+        elsewhere.handler = server.handler;
+        s.session.connectManually(elsewhere.url(), "server-token");
+        QTRY_COMPARE_WITH_TIMEOUT(s.library.artBase(), elsewhere.url(), 5000);
+        QCOMPARE(moved.size(), 1);
+        QVERIFY(s.library.art("/library/metadata/1/thumb/2", 100).toString().startsWith(elsewhere.url()));
         QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.artists()) > 0, 5000);
         QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.playlists()) > 0, 5000);
         QVERIFY(!s.library.empty());

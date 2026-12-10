@@ -36,6 +36,11 @@ private:
     bool m_loaded = false;   // a queue has started: going idle means it ended
     bool m_stopped = false;  // stopped after a failure: ignore what mpv still reports
     bool m_resetStart = false;
-    int m_updates = 0;       // queue updates still on their way through mpv
+    int m_updates = 0;       // commands of queue updates that mpv has not answered yet
+    quint64 m_batch = 1;     // marks those commands; a new one with every load
+    int m_index = -1;        // where the queue was last said to be: loaded, jumped to, or reported
+    int m_reported = -1;     // the position last passed on
+    QList<QUrl> m_urls;      // the queue as mpv has it
+    void reportIndex();
     double m_lastPosition = -1;
 };
