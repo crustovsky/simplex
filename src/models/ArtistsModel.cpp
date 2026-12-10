@@ -1,5 +1,7 @@
 #include "ArtistsModel.h"
 
+#include <algorithm>
+
 int ArtistsModel::rowCount(const QModelIndex &parent) const
 {
     return parent.isValid() ? 0 : m_rows.size();
@@ -38,6 +40,14 @@ void ArtistsModel::setFilter(const QString &text)
     rebuild();
 }
 
+void ArtistsModel::setDescending(bool descending)
+{
+    if (descending == m_descending)
+        return;
+    m_descending = descending;
+    rebuild();
+}
+
 void ArtistsModel::rebuild()
 {
     beginResetModel();
@@ -47,5 +57,7 @@ void ArtistsModel::rebuild()
         if (needle.isEmpty() || m_all[i].title.contains(needle, Qt::CaseInsensitive))
             m_rows.append(i);
     }
+    if (m_descending)
+        std::reverse(m_rows.begin(), m_rows.end());
     endResetModel();
 }

@@ -211,6 +211,14 @@ void Library::setSort(int sort)
     emit sortChanged();
 }
 
+void Library::setArtistsDescending(bool descending)
+{
+    if (descending == m_artists.descending())
+        return;
+    m_artists.setDescending(descending);
+    emit sortChanged();
+}
+
 void Library::setSource(int source)
 {
     if (source == m_albums.source() || source < AlbumsModel::AnySource || source > AlbumsModel::TidalOnly)

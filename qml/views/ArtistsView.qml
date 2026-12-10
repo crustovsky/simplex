@@ -11,16 +11,27 @@ Item {
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
-        TextField {
+        RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: 12
-            Layout.rightMargin: 12
+            Layout.rightMargin: 4
             Layout.bottomMargin: 8
-            placeholderText: qsTr("Filter artists")
-            text: Library.filter
-            onTextEdited: Library.filter = text
-            // Albums and artists share the filter; each page starts without the other's.
-            Component.onCompleted: Library.filter = ""
+            spacing: 4
+            TextField {
+                Layout.fillWidth: true
+                placeholderText: qsTr("Filter artists")
+                text: Library.filter
+                onTextEdited: Library.filter = text
+                // Albums and artists share the filter; each page starts without the other's.
+                Component.onCompleted: Library.filter = ""
+            }
+            // A to Z, or lit: Z to A.
+            IconButton {
+                name: "sort"
+                size: 20
+                color: Library.artistsDescending ? Theme.accent : Theme.text
+                onClicked: Library.artistsDescending = !Library.artistsDescending
+            }
         }
         GridView {
             id: grid

@@ -297,6 +297,10 @@ private slots:
         QCOMPARE(rows(s.library.artists()), 0);
         s.library.setFilter("");
         QCOMPARE(rows(s.library.albums()), all);
+        // Artists Z to A: the same list, turned round.
+        const QVariant first = s.library.artists()->index(0, 0).data(ArtistsModel::TitleRole);
+        s.library.setArtistsDescending(true);
+        QCOMPARE(s.library.artists()->index(rows(s.library.artists()) - 1, 0).data(ArtistsModel::TitleRole), first);
     }
 };
 

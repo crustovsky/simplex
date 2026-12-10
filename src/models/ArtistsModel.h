@@ -19,6 +19,8 @@ public:
 
     void setArtists(const QList<Artist> &artists);
     void setFilter(const QString &text);
+    void setDescending(bool descending); // Z to A: the server's order turned round
+    bool descending() const { return m_descending; }
     const QList<Artist> &all() const { return m_all; }
 
 private:
@@ -26,4 +28,5 @@ private:
     QList<Artist> m_all;
     QList<int> m_rows;
     QString m_filter;
+    bool m_descending = false;
 };

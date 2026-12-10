@@ -25,6 +25,7 @@ class Playback : public QObject
     QML_SINGLETON
     Q_PROPERTY(bool active READ active NOTIFY trackChanged)
     Q_PROPERTY(int trackId READ trackId NOTIFY trackChanged)
+    Q_PROPERTY(int albumId READ albumId NOTIFY trackChanged)
     Q_PROPERTY(QString title READ title NOTIFY trackChanged)
     Q_PROPERTY(QString artist READ artist NOTIFY trackChanged)
     Q_PROPERTY(QString album READ album NOTIFY trackChanged)
@@ -60,6 +61,7 @@ public:
     bool active() const { return m_queue.current() >= 0; }
     int index() const { return m_queue.current(); }
     int trackId() const { return active() ? m_queue.currentTrack().id : 0; }
+    int albumId() const { return active() ? m_queue.currentTrack().albumId : 0; }
     int streamId() const { return active() ? m_queue.currentTrack().streamId : 0; }
     QString title() const { return active() ? m_queue.currentTrack().title : QString(); }
     QString artist() const { return active() ? m_queue.currentTrack().artist : QString(); }
