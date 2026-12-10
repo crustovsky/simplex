@@ -9,7 +9,6 @@ Item {
     property string title
     property string subtitle
     property string thumb       // cover art; leave empty for none
-    property bool round: false  // artists are round
     property string icon        // an icon in place of the picture
     property string trailing: "forward"
     property bool highlighted: false
@@ -25,10 +24,10 @@ Item {
     Cover {
         id: picture
         anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
-        visible: root.thumb.length > 0 || (!root.icon && root.round)
+        visible: root.thumb.length > 0 || !root.icon // a row with neither gets the placeholder
         width: 48
         height: 48
-        radius: root.round ? 24 : 4
+        radius: 4
         thumb: root.thumb
     }
     Icon {

@@ -63,7 +63,6 @@ Item {
                 required subtitle
                 required thumb
                 width: results.width
-                round: kind === 0
                 trailing: kind === 2 ? "" : "forward"
                 onClicked: {
                     if (kind === 0)

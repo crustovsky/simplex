@@ -3,7 +3,7 @@ import QtQuick.Shapes
 import Simplex
 
 // Cover art at display size, with a placeholder that shows at once. The corners are
-// really rounded (a circle for artists): the picture fills a rounded shape, since a
+// really rounded: the picture fills a rounded shape, since a
 // rectangle's radius does not clip what is inside it.
 Rectangle {
     id: root

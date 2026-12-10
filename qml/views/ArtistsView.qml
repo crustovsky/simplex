@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Simplex
 
-// All artists as a grid of round pictures. A part of the Library page.
+// All artists as a grid of pictures. A part of the Library page.
 Item {
     id: root
     signal artistPicked(int artistId, string name, string thumb)
@@ -62,7 +62,6 @@ Item {
                     y: 4
                     width: parent.width - 8
                     height: width
-                    radius: width / 2
                     thumb: cell.thumb
                 }
                 HoverHandler { id: cellHover }
