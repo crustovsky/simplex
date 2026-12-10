@@ -9,9 +9,9 @@ GridView {
     property bool showArtist: true
 
     clip: true
-    readonly property int columns: Math.max(2, Math.floor(width / 160))
+    readonly property int columns: Math.max(3, Math.floor(width / 110))
     cellWidth: Math.floor(width / columns)
-    cellHeight: cellWidth + 40
+    cellHeight: cellWidth + 38
     reuseItems: true
     ScrollBar.vertical: ScrollBar {}
 
@@ -43,7 +43,7 @@ GridView {
             font.pixelSize: 12
         }
         Marquee {
-            anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 20 }
+            anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 19 }
             active: cellHover.hovered
             pause: 600
             text: grid.showArtist ? cell.artist : (cell.year > 0 ? cell.year : "")

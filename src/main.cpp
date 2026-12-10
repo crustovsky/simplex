@@ -18,6 +18,7 @@
 #include <QTimer>
 #include <QQuickWindow>
 #include <QGuiApplication>
+#include <QFontDatabase>
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
@@ -164,6 +165,18 @@ int main(int argc, char *argv[])
     });
 
     // The interface takes its tint from the cover that is playing.
+    // The typeface is "font" in the settings file, written out the first time to be
+    // found. A family that is not installed (or "system") leaves the system's font.
+    if (settings.get("font").isEmpty()) {
+        settings.set("font", "Iosevka");
+        settings.save();
+    }
+    if (const QString family = settings.get("font"); QFontDatabase::hasFamily(family)) {
+        QFont font = app.font();
+        font.setFamily(family);
+        app.setFont(font);
+    }
+
     Theme theme(settings, [&library](const QString &path) { return library.get(path); });
     const auto tint = [&] { theme.setArt(playback.thumb()); };
     QObject::connect(&playback, &Playback::trackChanged, &theme, tint);

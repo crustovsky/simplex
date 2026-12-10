@@ -19,7 +19,7 @@ Column {
     ListView {
         id: list
         width: root.width
-        height: 190
+        height: 136
         orientation: ListView.Horizontal
         spacing: 8
         leftMargin: 10
@@ -33,31 +33,31 @@ Column {
             required property string artist
             required property int year
             required property string thumb
-            width: 148
+            width: 96
             height: list.height
             HoverHandler { id: cellHover }
 
             Cover {
                 id: cover
-                width: 148
-                height: 148
+                width: 96
+                height: 96
                 thumb: cell.thumb
             }
             Marquee {
-                anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 6 }
+                anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 5 }
                 active: cellHover.hovered
                 pause: 600
                 text: cell.title
                 color: Theme.text
-                font.pixelSize: 13
+                font.pixelSize: 12
             }
             Marquee {
-                anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 24 }
+                anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 21 }
                 active: cellHover.hovered
                 pause: 600
                 text: cell.artist
                 color: Theme.subtext
-                font.pixelSize: 12
+                font.pixelSize: 11
             }
             TapHandler {
                 onTapped: root.albumPicked(cell.albumId, cell.title, cell.artist, cell.year, cell.thumb)

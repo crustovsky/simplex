@@ -20,7 +20,7 @@ Item {
         Column {
             id: home
             width: parent.width
-            spacing: 18
+            spacing: 12
             AlbumRow {
                 width: parent.width
                 heading: qsTr("Recently played")
