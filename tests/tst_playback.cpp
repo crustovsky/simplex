@@ -259,6 +259,9 @@ private slots:
         // Wait until b really plays. Right after its first event mpv applies the start
         // index once more, and an update sent before that made it play another file.
         QTRY_VERIFY_WITH_TIMEOUT(!position.isEmpty(), 5000);
+        // Let what mpv still has to say about the first list arrive (it repeats the start
+        // index a moment after the first event), so that it is not counted below.
+        QTest::qWait(250);
         index.clear();
         duration.clear();
         mpv.update({c, a, b, c}, 2); // b is now third, c follows it
@@ -270,7 +273,10 @@ private slots:
             if (played.isEmpty() || played.last() != args[0].toInt())
                 played.append(args[0].toInt());
         played.removeAll(2); // where b now is; reporting it again is harmless
-        QCOMPARE(played, QList<int>({3}));
+        QString said; // shown when it fails: this has failed on CI runners only
+        for (const auto &args : index)
+            said += QString::number(args[0].toInt()) + ' ';
+        QVERIFY2(played == QList<int>({3}), qPrintable("positions reported: " + said));
         bool sawC = false;
         for (const auto &args : duration)
             sawC |= qAbs(args[0].toDouble() - 0.7) < 0.05;
