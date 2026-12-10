@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    # The same toolchain and library versions the app is developed on.
+    container: archlinux:latest
+    steps:
+      - name: Install toolchain and dependencies
+        run: pacman -Syu --noconfirm gcc cmake ninja pkgconf qt6-base qt6-declarative qt6-svg mpv
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      - name: Build
+        run: cmake --build build
+      - name: Tests
+        # No window and no sound: fake servers on localhost, mpv's null output.
+        run: QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+
+  package:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install build dependencies
+        run: pacman -Syu --noconfirm base-devel git cmake ninja pkgconf qt6-base qt6-declarative qt6-svg mpv hicolor-icon-theme
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      # makepkg refuses to run as root; the package is built from this
+      # checkout, not from a release tarball, so it works without a tag.
+      - name: Build package
+        run: |
+          useradd -m builder
+          chown -R builder .
+          su builder -c "git config --global safe.directory '*' && scripts/mkpkg.sh"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: simplex-package
+          path: packaging/aur/simplex-*.pkg.tar.zst

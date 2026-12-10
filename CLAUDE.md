@@ -50,6 +50,8 @@ qml/
   style/      the Basic style, customised: our own Button and TextField; everything else falls back to Basic
 tests/        Qt Test: API parsing, session flow and the library against fake servers (FakeHttp.h), queue logic, player state machine (fake backend)
 tests/fixtures/  recorded JSON responses from Duplex
+packaging/aur/   the AUR PKGBUILD
+scripts/         memcheck.sh, mkpkg.sh (pacman package from the checkout), release.sh
 ```
 
 Keep C++ for logic and data; QML for layout and animation only. No business logic in QML JavaScript. Never load the whole library into JS arrays.
@@ -164,6 +166,16 @@ Must have, nothing else:
 ## Out of scope (Won't)
 
 Popular tracks, artist bios/photos/reviews, genre/style/mood browsing, mixes and mix builders, Guest DJ, sonic analysis features (similar, Sonic Adventure), LLM playlists (Duplex CLI already does this), autoplay, lyrics, NFC, scrobbling. Do not add them, do not leave hooks for them.
+
+## Packaging and releases
+
+Same pattern as the user's superfar and C64UV. MIT (`LICENSE`).
+
+- `packaging/aur/PKGBUILD` is the canonical copy of the AUR package; its README says how to publish. The AUR needs the tag tarball from GitHub, so publishing waits for the repository to go public; until then the checksum is `SKIP`.
+- `scripts/mkpkg.sh` builds the pacman package from the checkout (works untagged and private); install with `sudo pacman -U packaging/aur/simplex-*.pkg.tar.zst`. The package's `check()` runs the tests offscreen.
+- `scripts/release.sh X.Y.Z` bumps `CMakeLists.txt` (the one source of the version) and the PKGBUILD, commits and tags; `git push --follow-tags` starts the Release workflow, which attaches the package to a GitHub release.
+- CI (`.github/workflows/ci.yml`) builds and tests in an Arch container and builds the package, on pushes to main and on pull requests.
+- namcap's remaining warnings are expected: `qt6-svg` is used through Qt's image plugin, not linked.
 
 ## Working style
 
