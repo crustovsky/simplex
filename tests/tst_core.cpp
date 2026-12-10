@@ -301,6 +301,31 @@ private slots:
         QCOMPARE(q.data(q.index(0), QueueModel::CurrentRole).toBool(), true);
     }
 
+    void replayGain()
+    {
+        const auto one = [](const char *stream) {
+            return parseTracks(QByteArray(R"({"MediaContainer":{"Metadata":[{"ratingKey":"1","Media":[{"Part":[{"key":"/a","Stream":[{"id":1,)")
+                               + stream + "}]}]}]}]}}").value(0);
+        };
+        // The album's values win over the track's; text and numbers both count.
+        const Track both = one(R"("gain":"-7.26","peak":"0.891521","albumGain":"-8.10","albumPeak":"0.99")");
+        QVERIFY(both.hasGain);
+        QCOMPARE(both.gain, -8.1);
+        QCOMPARE(both.peak, 0.99);
+        const Track own = one(R"("gain":-3.5,"peak":0.5)");
+        QCOMPARE(own.gain, -3.5);
+        QCOMPARE(levelingGain(own), -3.5);
+        QVERIFY(!one(R"("codec":"flac")").hasGain);
+        QCOMPARE(levelingGain(one(R"("codec":"flac")")), 0.0);
+        // Kept with the queue.
+        int index = 0;
+        double position = 0;
+        const QList<Track> back = tracksFromJson(tracksToJson({both}, 0, 0), &index, &position);
+        QVERIFY(back[0].hasGain);
+        QCOMPARE(back[0].gain, -8.1);
+        QCOMPARE(back[0].peak, 0.99);
+    }
+
     void levels()
     {
         QCOMPARE(parseLevels(R"({"MediaContainer":{"size":2,"totalSamples":"9","Level":[{"v":-58.7},{"v":-6.9}]}})"),

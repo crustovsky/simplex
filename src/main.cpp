@@ -181,6 +181,11 @@ int main(int argc, char *argv[])
         QObject::connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
     });
     playback.setDevice(settings.get("audioDevice"));
+    playback.setLeveling(settings.get("leveling") == "1");
+    QObject::connect(&playback, &Playback::levelingChanged, &app, [&] {
+        settings.set("leveling", playback.leveling() ? "1" : "");
+        settings.save();
+    });
     // Headphone correction is kept per output device: the file's text and whether it is on.
     const auto useEq = [&] {
         playback.setEq(settings.get("eq:" + playback.device()), settings.get("eqOn:" + playback.device()) == "1",

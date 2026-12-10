@@ -1,5 +1,7 @@
 #include "DuplexParse.h"
 
+#include <cmath>
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -47,6 +49,12 @@ static Track track(const QJsonObject &o)
     // Lossless files are described by sample rate and bit depth, the rest by bitrate.
     const QJsonObject stream = part["Stream"].toArray().first().toObject();
     t.streamId = number(stream["id"]);
+    // Duplex sends these as text ("-7.26"), a Plex server as numbers.
+    const auto real = [&stream](const char *key) { return stream[key].toVariant().toDouble(); };
+    const bool ofAlbum = stream.contains("albumGain");
+    t.hasGain = ofAlbum || stream.contains("gain");
+    t.gain = real(ofAlbum ? "albumGain" : "gain");
+    t.peak = real(ofAlbum && stream.contains("albumPeak") ? "albumPeak" : "peak");
     const QString codec = media["audioCodec"].toString().toUpper();
     if (!codec.isEmpty()) {
         const int rate = stream["samplingRate"].toInt(), depth = stream["bitDepth"].toInt();
@@ -138,6 +146,14 @@ QList<SearchHit> parseSearch(const QByteArray &json)
     return artists + albums + tracks;
 }
 
+double levelingGain(const Track &track)
+{
+    if (!track.hasGain)
+        return 0;
+    const double headroom = track.peak > 0 ? -20 * std::log10(track.peak) : 100;
+    return qBound(-30.0, std::min(track.gain, headroom), 30.0);
+}
+
 QList<double> parseLevels(const QByteArray &json)
 {
     QList<double> levels;
@@ -153,7 +169,8 @@ QByteArray tracksToJson(const QList<Track> &tracks, int index, double position, 
         items.append(QJsonObject{{"id", t.id}, {"title", t.title}, {"artist", t.artist}, {"album", t.album},
                                  {"albumId", t.albumId}, {"disc", t.disc}, {"index", t.index},
                                  {"durationMs", t.durationMs}, {"partKey", t.partKey}, {"thumb", t.thumb},
-                                 {"format", t.format}, {"streamId", t.streamId}});
+                                 {"format", t.format}, {"streamId", t.streamId},
+                                 {"hasGain", t.hasGain}, {"gain", t.gain}, {"peak", t.peak}});
     }
     QJsonObject root = extra;
     root["index"] = index;
@@ -171,7 +188,7 @@ QList<Track> tracksFromJson(const QByteArray &json, int *index, double *position
         tracks.append({o["id"].toInt(), o["title"].toString(), o["artist"].toString(), o["album"].toString(),
                        o["albumId"].toInt(), o["disc"].toInt(1), o["index"].toInt(), o["durationMs"].toInt(),
                        o["partKey"].toString(), o["thumb"].toString(), 0, o["format"].toString(),
-                       o["streamId"].toInt()});
+                       o["streamId"].toInt(), o["hasGain"].toBool(), o["gain"].toDouble(), o["peak"].toDouble()});
     }
     if (extra)
         *extra = root;

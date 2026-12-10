@@ -31,6 +31,12 @@ struct Track {
     int itemId = 0; // its entry in a playlist, when it was read from one
     QString format; // "FLAC 44.1/16" or "MP3 276", for display; empty when unknown
     int streamId = 0; // its audio stream, which the server keeps loudness levels for
+    // ReplayGain as the server has it: the album's values when it knows them, so that an
+    // album keeps its quiet tracks quiet, else the track's own. Peak is linear, 1 is full
+    // scale, 0 when unknown.
+    bool hasGain = false;
+    double gain = 0; // dB
+    double peak = 0;
 };
 
 struct Playlist {
@@ -64,6 +70,9 @@ QList<Track> parseTracks(const QByteArray &json);
 // The loudness of a track along its length, in dB (0 is full scale), as /library/streams/<id>/levels
 // gives it. Empty while the server has not analysed the track yet.
 QList<double> parseLevels(const QByteArray &json);
+// What loudness leveling adds to this track, in dB: its gain, held back so far that its
+// loudest sample does not clip. 0 for a track without a measured gain.
+double levelingGain(const Track &track);
 
 // The play queue as it is saved between runs.
 // extra holds whatever else the caller keeps with the queue; it comes back from tracksFromJson.

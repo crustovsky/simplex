@@ -39,6 +39,8 @@ class Playback : public QObject
     Q_PROPERTY(int index READ index NOTIFY trackChanged)
     Q_PROPERTY(bool shuffled READ shuffled WRITE setShuffled NOTIFY shuffledChanged)
     Q_PROPERTY(QString device READ device WRITE setDevice NOTIFY deviceChanged)
+    // Loudness leveling: each track plays with the gain the server measured for it.
+    Q_PROPERTY(bool leveling READ leveling WRITE setLeveling NOTIFY levelingChanged)
     // Headphone correction for the current output device, from an AutoEq ParametricEQ.txt.
     Q_PROPERTY(bool hasEq READ hasEq NOTIFY eqChanged)
     Q_PROPERTY(bool eqEnabled READ eqEnabled WRITE setEqEnabled NOTIFY eqChanged)
@@ -77,6 +79,8 @@ public:
     // A correction kept before names existed is called by what it holds.
     QString eqName() const { return m_eqName.isEmpty() ? eqSummary() : m_eqName; }
     QString eqText() const { return m_eqText; }
+    bool leveling() const { return m_leveling; }
+    void setLeveling(bool on);
     bool hasEq() const { return !m_eq.isEmpty(); }
     bool eqEnabled() const { return m_eqEnabled; }
     void setEqEnabled(bool enabled);
@@ -122,6 +126,7 @@ signals:
     void shuffledChanged();
     void repeatChanged();
     void deviceChanged();
+    void levelingChanged();
     void eqChanged();
     void eqEdited(); // by the user: worth keeping
 
@@ -145,6 +150,9 @@ private:
     QString m_eqName;
     Eq m_eq;
     bool m_eqEnabled = false;
+    bool m_leveling = false;
+    double m_gain = 0; // what the player was last told
+    void applyGain();
     double m_position = 0;
     double m_playerDuration = 0;
     bool m_paused = false;

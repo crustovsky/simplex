@@ -26,6 +26,7 @@ public:
     QList<AudioDevice> devices() const override;
     void setDevice(const QString &name) override;
     void setEq(const Eq &eq) override;
+    void setGain(double decibels) override;
 
 private:
     Q_INVOKABLE void drain();

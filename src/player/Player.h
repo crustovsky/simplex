@@ -36,6 +36,8 @@ public:
     virtual void setDevice(const QString &name) = 0;
     // Headphone correction; an empty one switches it off.
     virtual void setEq(const Eq &eq) = 0;
+    // Louder or quieter by this many dB, from now on: loudness leveling for the current track.
+    virtual void setGain(double decibels) = 0;
 
 signals:
     void indexChanged(int index);

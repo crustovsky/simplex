@@ -95,6 +95,14 @@ Item {
                 }
             }
             ListRow {
+                width: parent.width
+                icon: "level"
+                title: qsTr("Loudness leveling")
+                subtitle: Playback.leveling ? qsTr("On: albums play equally loud") : qsTr("Off")
+                trailing: ""
+                onClicked: Playback.leveling = !Playback.leveling
+            }
+            ListRow {
                 id: themeRow
                 readonly property var names: [qsTr("Follow system"), qsTr("Dark"), qsTr("Light")]
                 width: parent.width
