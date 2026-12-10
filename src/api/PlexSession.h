@@ -65,7 +65,7 @@ public:
     Q_INVOKABLE void connectManually(const QString &url, const QString &token);
     Q_INVOKABLE void pickServer(int index);
     Q_INVOKABLE void retry();
-    Q_INVOKABLE void signOut();
+    Q_INVOKABLE void signOut(const QString &reason = {}); // forgets every token and the server
 
 signals:
     void stateChanged();

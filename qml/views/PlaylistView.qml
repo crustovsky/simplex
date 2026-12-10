@@ -88,6 +88,9 @@ Item {
                                 cursorShape: Qt.SizeVerCursor
                                 drag.target: content
                                 drag.axis: Drag.YAxis
+                                // Rows move as the drag passes them; the server hears once, at the end.
+                                onReleased: Library.commitPlaylistMove()
+                                onCanceled: Library.commitPlaylistMove()
                             }
                         }
                         Cover {
@@ -114,7 +117,7 @@ Item {
                                 font.pixelSize: 12
                                 elide: Text.ElideRight
                             }
-                            TapHandler { onTapped: Library.playPlaylist(row.index, false) }
+                            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Library.playPlaylist(row.index, false) }
                         }
                         IconButton {
                             name: "close"

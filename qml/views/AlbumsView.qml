@@ -28,6 +28,8 @@ Item {
                 placeholderText: qsTr("Filter albums")
                 text: Library.filter
                 onTextEdited: Library.filter = text
+                // Albums and artists share the filter; each page starts without the other's.
+                Component.onCompleted: Library.filter = ""
             }
             IconButton {
                 name: "settings"
@@ -43,7 +45,11 @@ Item {
                             text: modelData
                             checkable: true
                             checked: Library.sort === index
-                            onTriggered: Library.sort = index
+                            onTriggered: {
+                                Library.sort = index
+                                // Picking the current one again must not untick it.
+                                checked = Qt.binding(() => Library.sort === index)
+                            }
                         }
                     }
                 }

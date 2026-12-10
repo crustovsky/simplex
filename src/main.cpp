@@ -143,7 +143,11 @@ int main(int argc, char *argv[])
     QObject::connect(&library, &Library::playRequested, &playback, &Playback::play);
     QObject::connect(&library, &Library::queueRequested, &playback, &Playback::add);
     // A new track may have pushed an album to the top of "recently played".
-    QObject::connect(&playback, &Playback::trackChanged, &library, &Library::refreshRecentlyPlayed);
+    // (The signal also fires when the queue around the track changes; that needs no request.)
+    QObject::connect(&playback, &Playback::trackChanged, &library, [&, last = 0]() mutable {
+        if (playback.trackId() != std::exchange(last, playback.trackId()))
+            library.refreshRecentlyPlayed();
+    });
 
     // The queue comes back paused where it was, before anything is asked of the server.
     const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -156,11 +160,13 @@ int main(int argc, char *argv[])
         if (f.open(QIODevice::WriteOnly) && f.write(json) == json.size())
             f.commit();
     };
+    QThreadPool saver; // one thread, so saves land in the order they were asked for
+    saver.setMaxThreadCount(1);
     QObject::connect(&playback, &Playback::changed, &app, [&] {
-        QThreadPool::globalInstance()->start([saveQueue, json = playback.saved()] { saveQueue(json); });
+        saver.start([saveQueue, json = playback.saved()] { saveQueue(json); });
     });
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&] {
-        QThreadPool::globalInstance()->waitForDone();
+        saver.waitForDone();
         saveQueue(playback.saved());
     });
 
@@ -180,6 +186,7 @@ int main(int argc, char *argv[])
     Theme theme(settings, [&library](const QString &path) { return library.get(path); });
     const auto tint = [&] { theme.setArt(playback.thumb()); };
     QObject::connect(&playback, &Playback::trackChanged, &theme, tint);
+    QObject::connect(&session, &PlexSession::stateChanged, &theme, tint); // again once connected
     tint();
 
     QQmlApplicationEngine engine;

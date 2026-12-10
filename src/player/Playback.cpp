@@ -84,8 +84,31 @@ Playback *Playback::create(QQmlEngine *, QJSEngine *)
 
 void Playback::setServer(const QUrl &base, const QString &token)
 {
+    const bool moved = base != m_base;
     m_base = base;
     m_player.setAuthHeader("X-Plex-Token", token.toUtf8());
+    if (!active() || !moved)
+        return;
+    if (base.isEmpty()) { // signed out: nothing to play from, and nowhere to report to
+        m_player.stop();
+        clear();
+    } else {
+        // The player holds addresses on the old connection; give it the new ones.
+        load(m_position, m_paused);
+    }
+}
+
+void Playback::go(int row)
+{
+    if (!m_failed) {
+        m_player.jump(row);
+        return;
+    }
+    // After a failure the player has let go of the queue: load it again from there.
+    m_queue.setCurrent(row);
+    load(0, false);
+    sendTimeline("playing");
+    emit changed();
 }
 
 double Playback::duration() const
@@ -189,7 +212,7 @@ void Playback::add(const QList<Track> &tracks, bool next)
 void Playback::playAt(int row)
 {
     if (row >= 0 && row < tracks().size() && row != index())
-        m_player.jump(row);
+        go(row);
 }
 
 void Playback::remove(int row)
@@ -302,7 +325,7 @@ void Playback::toggle()
 void Playback::next()
 {
     if (hasNext())
-        m_player.jump((index() + 1) % tracks().size());
+        go((index() + 1) % tracks().size());
 }
 
 void Playback::previous()
@@ -310,16 +333,17 @@ void Playback::previous()
     if (!active())
         return;
     if (m_position > 3 || index() == 0)
-        m_player.seek(0);
+        seek(0);
     else
-        m_player.jump(index() - 1);
+        go(index() - 1);
 }
 
 void Playback::seek(double seconds)
 {
     if (!active())
         return;
-    m_player.seek(qBound(0.0, seconds, duration()));
+    seconds = qBound(0.0, seconds, duration());
+    m_player.seek(seconds);
     emit seeked(seconds);
 }
 

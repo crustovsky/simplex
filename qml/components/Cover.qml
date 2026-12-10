@@ -10,6 +10,8 @@ Rectangle {
     property string thumb
     color: Theme.field
     radius: 4
+    readonly property real fillScale: picture.implicitWidth > 0
+        ? Math.max(1, width * Theme.pixelRatio / picture.implicitWidth, height * Theme.pixelRatio / picture.implicitHeight) : 1
 
     Image {
         id: picture
@@ -33,6 +35,9 @@ Rectangle {
         ShapePath {
             strokeColor: "transparent"
             fillItem: picture
+            // The fill maps the picture's pixels to the screen's one to one. The server
+            // gives no more than 1280, so a larger cover is stretched to fit.
+            fillTransform: PlanarTransform.fromScale(root.fillScale, root.fillScale)
             PathRectangle {
                 width: root.width
                 height: root.height

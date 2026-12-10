@@ -63,7 +63,7 @@ Item {
                 color: playTap.pressed ? Theme.pressed : Theme.navigation
                 Icon { anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; name: "play"; size: 22 }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { id: playTap; onTapped: Library.playAlbum(false) }
+                TapHandler { id: playTap; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Library.playAlbum(false) }
             }
             Row {
                 id: actions
@@ -136,8 +136,9 @@ Item {
                 font.pixelSize: 12
             }
             HoverHandler { id: hover }
-            TapHandler { onTapped: Library.playTrack(row.index) }
+            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Library.playTrack(row.index) }
             TapHandler {
+                gesturePolicy: TapHandler.ReleaseWithinBounds
                 acceptedButtons: Qt.RightButton
                 onTapped: more.clicked()
             }

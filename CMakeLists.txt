@@ -69,7 +69,7 @@ qt_add_qml_module(simplex
         src/util/Theme.cpp src/util/Theme.h)
 # The Basic style, customised: a style module that replaces a few controls and falls
 # back to Basic for the rest. They take their colours from the window's palette.
-set(style_files qml/style/Button.qml qml/style/TabButton.qml qml/style/TextField.qml qml/style/ToolButton.qml)
+set(style_files qml/style/Button.qml qml/style/TextField.qml)
 foreach(file ${style_files})
     get_filename_component(name ${file} NAME)
     set_source_files_properties(${file} PROPERTIES QT_RESOURCE_ALIAS ${name})

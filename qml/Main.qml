@@ -133,10 +133,21 @@ ApplicationWindow {
         anchors { left: parent.left; right: parent.right }
         height: window.height
         z: 2
-        y: window.queueOpen && Playback.active ? 0 : window.height
-        visible: y < window.height
-        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        // How far it is open, 0 to 1. Animating this and not y keeps a resize of the
+        // window from sliding the closed sheet into view.
+        property real shown: window.queueOpen && Playback.active ? 1 : 0
+        Behavior on shown { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        y: (1 - shown) * window.height
+        visible: shown > 0
         onCloseRequested: window.queueOpen = false
+    }
+    Connections {
+        target: Playback
+        // When the queue ends the sheet goes; it must not come back by itself with the next album.
+        function onTrackChanged() {
+            if (!Playback.active)
+                window.queueOpen = false
+        }
     }
     Shortcut {
         sequence: "Escape"

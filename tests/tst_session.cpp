@@ -156,6 +156,32 @@ private slots:
         QCOMPARE(session.serverToken(), "server-token");
     }
 
+    void manualEntryNeverSendsTheTokenInTheClear()
+    {
+        Settings settings(dir.path() + "/settings.json");
+        PlexSession session(settings, "http://127.0.0.1:9");
+        session.connectManually("http://192-168-1-5.abc.plex.direct:32400", "server-token");
+        QCOMPARE(session.state(), PlexSession::SignedOut);
+        QVERIFY2(session.error().contains("https://"), qPrintable(session.error()));
+        // Without a scheme it is taken as https, so it gets as far as trying.
+        session.connectManually("127.0.0.1:9", "server-token");
+        QCOMPARE(session.state(), PlexSession::Connecting);
+        QTRY_COMPARE_WITH_TIMEOUT(session.state(), PlexSession::Unreachable, 8000);
+        QVERIFY2(session.error().contains("https://127.0.0.1:9"), qPrintable(session.error()));
+    }
+
+    void aRevokedSignInLeavesNoServerToken()
+    {
+        Settings settings(dir.path() + "/settings.json");
+        settings.set("accountToken", "revoked");
+        settings.set("serverToken", "old");
+        PlexSession session(settings, plexTv.url());
+        session.start();
+        QTRY_COMPARE_WITH_TIMEOUT(session.state(), PlexSession::SignedOut, 5000);
+        QVERIFY(!session.error().isEmpty());
+        QVERIFY(Settings(dir.path() + "/settings.json").get("serverToken").isEmpty());
+    }
+
     void manualEntryRejectsTheGhost()
     {
         Settings settings(dir.path() + "/settings.json");

@@ -69,7 +69,10 @@ Item {
                         text: modelData
                         checkable: true
                         checked: Theme.mode === index
-                        onTriggered: Theme.mode = index
+                        onTriggered: {
+                            Theme.mode = index
+                            checked = Qt.binding(() => Theme.mode === index)
+                        }
                     }
                 }
             }

@@ -109,8 +109,16 @@ void Theme::setArt(const QString &thumb)
     m_reply = reply;
     connect(reply, &QNetworkReply::finished, this, [this, reply, thumb] {
         reply->deleteLater();
-        if (reply->error() != QNetworkReply::NoError || thumb != m_thumb)
+        if (thumb != m_thumb)
             return;
+        if (reply->error() != QNetworkReply::NoError) {
+            // No colours from another album, and the next call may try again.
+            m_thumb.clear();
+            m_palette = {};
+            m_cover = {};
+            retarget();
+            return;
+        }
         m_cover = QImage::fromData(reply->readAll());
         m_palette = pickColors(m_cover);
         retarget();

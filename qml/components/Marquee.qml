@@ -13,7 +13,8 @@ Item {
     property bool active: true   // lists pass "hovered" here, so only one row moves
     property int pause: 2500     // before each round
     readonly property bool overflowing: first.implicitWidth > width + 0.5
-    readonly property bool scrolling: overflowing && active && visible
+    // Not while the window is hidden to the tray.
+    readonly property bool scrolling: overflowing && active && visible && Window.visible
     readonly property real gap: 40
     implicitHeight: first.implicitHeight
     implicitWidth: first.implicitWidth

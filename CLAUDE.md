@@ -47,7 +47,7 @@ qml/
   Main.qml
   views/      Home, Library (its parts), Albums, Artists, Playlists, Search, Settings, Album, Artist, Playlist, NowPlaying (with the queue), SignIn
   components/ reusable controls: Cover, Icon and IconButton, PageHeader, SectionHeader, ListRow, PlayerBar, NavBar, Marquee, Backdrop
-  style/      the Basic style, customised: our own Button, ToolButton, TextField and TabButton; everything else falls back to Basic
+  style/      the Basic style, customised: our own Button and TextField; everything else falls back to Basic
 tests/        Qt Test: API parsing, session flow against fake servers, queue logic, player state machine (fake backend)
 tests/fixtures/  recorded JSON responses from Duplex
 ```
@@ -106,6 +106,7 @@ Done when: a fresh install signs in through the browser, finds Duplex, connects 
 - **Small window:** the window opens small (340x580 by default; `windowWidth` and `windowHeight` in `settings.json` change it), like Plexamp, and is resizable. There is no compact switch: a fixed-size mode was tried and dropped as redundant. A tiling window manager tiles it unless told otherwise, so floating is a window rule on the user's side (class `simplex`), as with Plexamp. A larger library layout is optional, not required in phase 1.
 - **Dense album views:** Home rows and the album grid use small covers (about 100 px, three across in the default window) so more albums fit; the large cover belongs to the album page and Now Playing.
 - **Font:** `font` in `settings.json` names the family, Iosevka by default; a family that is not installed, or `system`, leaves the system font. Read at startup, no picker.
+- **Taps:** every `TapHandler` sets `gesturePolicy: TapHandler.ReleaseWithinBounds`. With the default policy a tap also reaches the handlers around and underneath (a button in a row triggered the row too, and Now Playing's buttons pressed the navigation hidden under it).
 - Animations short (150 to 250 ms), never blocking input. No animation that waits for data.
 - Grid and list views with sort (date added, year, artist, title) and a simple text filter.
 

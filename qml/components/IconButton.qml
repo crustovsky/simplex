@@ -25,5 +25,5 @@ Item {
         opacity: !root.enabled ? 0.3 : root.dim ? 0.4 : 1
     }
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-    TapHandler { id: tap; onTapped: root.clicked() }
+    TapHandler { id: tap; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.clicked() }
 }

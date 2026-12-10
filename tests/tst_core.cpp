@@ -303,6 +303,15 @@ private slots:
     {
         QTemporaryDir dir;
         const QString path = dir.path() + "/sub/settings.json";
+        {
+            // Numbers typed by hand are read, not reset.
+            const QString typed = dir.path() + "/typed.json";
+            QFile f(typed);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(R"({"windowWidth": 400})");
+            f.close();
+            QCOMPARE(Settings(typed).get("windowWidth"), "400");
+        }
         Settings a(path);
         a.set("accountToken", "secret");
         a.set("serverName", "Duplex");

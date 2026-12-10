@@ -58,5 +58,5 @@ Rectangle {
         IconButton { Layout.rightMargin: 6; name: "next"; onClicked: Playback.next() }
     }
     HoverHandler { cursorShape: Qt.PointingHandCursor }
-    TapHandler { onTapped: root.expandRequested() }
+    TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.expandRequested() }
 }

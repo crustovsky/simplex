@@ -30,6 +30,17 @@ public:
     {
         return {{IdRole, "playlistId"}, {TitleRole, "title"}, {CountRole, "count"}, {ThumbRole, "thumb"}};
     }
+    void remove(int playlistId)
+    {
+        for (int row = 0; row < m_playlists.size(); ++row) {
+            if (m_playlists[row].id != playlistId)
+                continue;
+            beginRemoveRows({}, row, row);
+            m_playlists.removeAt(row);
+            endRemoveRows();
+            return;
+        }
+    }
     void setPlaylists(const QList<Playlist> &playlists)
     {
         beginResetModel();
