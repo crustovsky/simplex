@@ -2,6 +2,8 @@
 
 #include "Player.h"
 
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QQmlEngine>
 #include <QRandomGenerator>
 #include <algorithm>
@@ -277,23 +279,41 @@ void Playback::setRepeat(int repeat)
     m_player.setRepeat(Player::Repeat(repeat));
     emit repeatChanged();
     emit trackChanged(); // whether there is a next track
+    emit changed();
 }
 
 QByteArray Playback::saved() const
 {
-    return tracksToJson(tracks(), index(), m_position);
+    // With shuffle and repeat, and each track's place in the unshuffled queue so that
+    // shuffle can still be switched off after a restart.
+    QJsonArray order;
+    for (const Track &t : tracks())
+        order.append(m_order.value(t.id));
+    return tracksToJson(tracks(), index(), m_position,
+                        {{"shuffled", m_shuffled}, {"repeat", m_repeat}, {"order", order}});
 }
 
 void Playback::restore(const QByteArray &saved)
 {
     int index = 0;
     double position = 0;
-    const QList<Track> tracks = tracksFromJson(saved, &index, &position);
+    QJsonObject extra;
+    const QList<Track> tracks = tracksFromJson(saved, &index, &position, &extra);
     if (tracks.isEmpty() || !m_base.isValid())
         return;
+    const QJsonArray order = extra["order"].toArray();
     m_order.clear();
     for (int i = 0; i < tracks.size(); ++i)
-        m_order[tracks[i].id] = i;
+        m_order[tracks[i].id] = order.size() == tracks.size() ? order[i].toInt() : i;
+    if (m_shuffled != extra["shuffled"].toBool()) {
+        m_shuffled = !m_shuffled;
+        emit shuffledChanged();
+    }
+    if (const int repeat = extra["repeat"].toInt(); repeat != m_repeat && repeat >= 0 && repeat <= 2) {
+        m_repeat = repeat;
+        m_player.setRepeat(Player::Repeat(repeat));
+        emit repeatChanged();
+    }
     m_queue.reset(tracks, index);
     load(position, true);
 }

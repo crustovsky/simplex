@@ -8,8 +8,15 @@
 #include <qpa/qplatformsystemtrayicon.h>
 #include <qpa/qplatformtheme.h>
 
-Tray::Tray(Playback &playback, const QIcon &icon, QObject *parent) : QObject(parent), m_playback(playback)
+Tray::Tray(Playback &playback, const QIcon &icon, QObject *parent)
+    : QObject(parent), m_playback(playback), m_icon(icon)
 {
+}
+
+bool Tray::start()
+{
+    if (m_tray)
+        return true;
     QPlatformTheme *theme = QGuiApplicationPrivate::platformTheme();
     m_tray = theme ? theme->createPlatformSystemTrayIcon() : nullptr;
     if (m_tray && !m_tray->isSystemTrayAvailable()) {
@@ -17,9 +24,9 @@ Tray::Tray(Playback &playback, const QIcon &icon, QObject *parent) : QObject(par
         m_tray = nullptr;
     }
     if (!m_tray)
-        return;
+        return false;
     m_tray->init();
-    m_tray->updateIcon(icon);
+    m_tray->updateIcon(m_icon);
 
     connect(m_tray, &QPlatformSystemTrayIcon::activated, this, [this](QPlatformSystemTrayIcon::ActivationReason reason) {
         if (reason == QPlatformSystemTrayIcon::Trigger || reason == QPlatformSystemTrayIcon::DoubleClick)
@@ -51,6 +58,7 @@ Tray::Tray(Playback &playback, const QIcon &icon, QObject *parent) : QObject(par
     connect(&m_playback, &Playback::trackChanged, this, &Tray::refresh);
     connect(&m_playback, &Playback::pausedChanged, this, &Tray::refresh);
     refresh();
+    return true;
 }
 
 Tray::~Tray()

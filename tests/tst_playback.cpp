@@ -319,6 +319,23 @@ private slots:
         QCOMPARE(playback->title(), "Track 2");
     }
 
+    void shuffleAndRepeatSurviveARestart()
+    {
+        playback->play(album(), 0, true);
+        playback->setRepeat(1);
+        const QByteArray saved = playback->saved();
+
+        init(); // a new run
+        playback->restore(saved);
+        QVERIFY(playback->shuffled());
+        QCOMPARE(playback->repeat(), 1);
+        playback->setShuffled(false); // the album's own order is still known
+        QStringList titles;
+        for (const Track &t : playback->tracks())
+            titles.append(t.title);
+        QCOMPARE(titles, QStringList({"Track 1", "Track 2", "Track 3"}));
+    }
+
     void aFailedStreamKeepsTheQueue()
     {
         playback->play(album(), 1);
