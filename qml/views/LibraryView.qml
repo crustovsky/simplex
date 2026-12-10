@@ -1,21 +1,60 @@
 import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
 import Simplex
 
-// The library's parts, each opening its own page.
+// The library: albums, artists or playlists, switched along the top. Albums come first.
 Item {
     id: root
+    property string section: "albums"
     signal sectionPicked(string name)
+    signal albumPicked(int albumId, string title, string artist, int year, string thumb)
+    signal artistPicked(int artistId, string name, string thumb)
+    signal playlistPicked(int playlistId, string title)
 
-    PageHeader {
-        id: header
-        width: parent.width
-        title: qsTr("Library")
-        canGoBack: false
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+        PageHeader {
+            Layout.fillWidth: true
+            title: qsTr("Library")
+            canGoBack: false
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Layout.bottomMargin: 10
+            spacing: 6
+            Repeater {
+                model: [["artists", qsTr("Artists")], ["albums", qsTr("Albums")], ["playlists", qsTr("Playlists")]]
+                Button {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1 // three equal parts
+                    horizontalPadding: 4
+                    text: modelData[1]
+                    highlighted: root.section === modelData[0]
+                    onClicked: root.sectionPicked(modelData[0])
+                }
+            }
+        }
+        Loader {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            sourceComponent: root.section === "artists" ? artists : root.section === "playlists" ? playlists : albums
+        }
     }
-    Column {
-        anchors { left: parent.left; right: parent.right; top: header.bottom }
-        ListRow { width: parent.width; icon: "artist"; title: qsTr("Artists"); onClicked: root.sectionPicked("artists") }
-        ListRow { width: parent.width; icon: "album"; title: qsTr("Albums"); onClicked: root.sectionPicked("albums") }
-        ListRow { width: parent.width; icon: "playlist"; title: qsTr("Playlists"); onClicked: root.sectionPicked("playlists") }
+    Component {
+        id: albums
+        AlbumsView { onAlbumPicked: (albumId, title, artist, year, thumb) => root.albumPicked(albumId, title, artist, year, thumb) }
+    }
+    Component {
+        id: artists
+        ArtistsView { onArtistPicked: (artistId, name, thumb) => root.artistPicked(artistId, name, thumb) }
+    }
+    Component {
+        id: playlists
+        PlaylistsView { onPlaylistPicked: (playlistId, title) => root.playlistPicked(playlistId, title) }
     }
 }

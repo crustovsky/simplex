@@ -3,20 +3,14 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Simplex
 
-// All albums, sorted and filtered locally.
+// All albums, sorted and filtered locally. A part of the Library page.
 Item {
     id: root
-    signal back()
     signal albumPicked(int albumId, string title, string artist, int year, string thumb)
 
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
-        PageHeader {
-            Layout.fillWidth: true
-            title: qsTr("Albums")
-            onBack: root.back()
-        }
         RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: 12

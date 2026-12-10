@@ -55,8 +55,10 @@ ApplicationWindow {
         nav.current = place
         stack.replace(null, [homeView, libraryView, searchView, settingsView][place], StackView.Immediate)
     }
+    // The part of the library last looked at; the Library page opens on it.
+    property string librarySection: "albums"
     function openSection(name) {
-        stack.push({artists: artistsView, albums: albumsView, playlists: playlistsView}[name])
+        librarySection = name
     }
     function showAlbum(albumId, title, artist, year, thumb) {
         Library.openAlbum(albumId)
@@ -80,7 +82,13 @@ ApplicationWindow {
     }
     Component {
         id: libraryView
-        LibraryView { onSectionPicked: name => window.openSection(name) }
+        LibraryView {
+            section: window.librarySection
+            onSectionPicked: name => window.openSection(name)
+            onAlbumPicked: (albumId, title, artist, year, thumb) => window.showAlbum(albumId, title, artist, year, thumb)
+            onArtistPicked: (artistId, name, thumb) => window.showArtist(artistId, name, thumb)
+            onPlaylistPicked: (playlistId, title) => window.showPlaylist(playlistId, title)
+        }
     }
     Component {
         id: searchView
@@ -96,27 +104,6 @@ ApplicationWindow {
     Component {
         id: headphonesView
         HeadphonesView { onBack: stack.pop() }
-    }
-    Component {
-        id: albumsView
-        AlbumsView {
-            onBack: stack.pop()
-            onAlbumPicked: (albumId, title, artist, year, thumb) => window.showAlbum(albumId, title, artist, year, thumb)
-        }
-    }
-    Component {
-        id: artistsView
-        ArtistsView {
-            onBack: stack.pop()
-            onArtistPicked: (artistId, name, thumb) => window.showArtist(artistId, name, thumb)
-        }
-    }
-    Component {
-        id: playlistsView
-        PlaylistsView {
-            onBack: stack.pop()
-            onPlaylistPicked: (playlistId, title) => window.showPlaylist(playlistId, title)
-        }
     }
     Component {
         id: albumView
