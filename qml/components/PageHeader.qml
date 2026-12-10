@@ -21,7 +21,7 @@ Item {
         centered: true
         text: root.title
         color: Theme.text
-        font.pixelSize: 17
+        font.pixelSize: 17 * Theme.fontScale
         font.weight: Font.DemiBold
     }
 }

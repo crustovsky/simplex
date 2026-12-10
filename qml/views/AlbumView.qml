@@ -45,7 +45,7 @@ Item {
                     width: parent.width
                     text: root.artist
                     color: artistHover.hovered ? Theme.accent : Theme.text
-                    font.pixelSize: 14
+                    font.pixelSize: 14 * Theme.fontScale
                     HoverHandler { id: artistHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Library.showArtistOfAlbum(root.albumId) }
                 }
@@ -53,7 +53,7 @@ Item {
                     visible: root.year > 0
                     text: root.year
                     color: Theme.subtext
-                    font.pixelSize: 13
+                    font.pixelSize: 13 * Theme.fontScale
                 }
             }
             // Play is the one big button; shuffle and the rest sit under it.
@@ -94,7 +94,7 @@ Item {
                 visible: Library.discCount > 1
                 text: qsTr("Disc %1").arg(disc.section)
                 color: Theme.subtext
-                font.pixelSize: 12
+                font.pixelSize: 12 * Theme.fontScale
             }
         }
 
@@ -120,7 +120,7 @@ Item {
                 anchors.top: name.top
                 text: row.number
                 color: Theme.subtext
-                font.pixelSize: 13
+                font.pixelSize: 13 * Theme.fontScale
                 horizontalAlignment: Text.AlignRight
             }
             Marquee {
@@ -130,13 +130,13 @@ Item {
                 pause: 600
                 text: row.title
                 color: row.trackId === Playback.trackId ? Theme.accent : Theme.text
-                font.pixelSize: 14
+                font.pixelSize: 14 * Theme.fontScale
             }
             Label {
                 anchors { left: name.left; top: name.bottom; topMargin: 1 }
                 text: row.duration
                 color: Theme.subtext
-                font.pixelSize: 12
+                font.pixelSize: 12 * Theme.fontScale
             }
             HoverHandler { id: hover }
             TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Library.playTrack(row.index) }

@@ -13,7 +13,7 @@ Item {
         anchors { left: parent.left; bottom: rule.top; bottomMargin: 6 }
         text: root.text.toUpperCase()
         color: Theme.text
-        font.pixelSize: 12
+        font.pixelSize: 12 * Theme.fontScale
         font.weight: Font.Bold
         font.letterSpacing: 0.4
     }
@@ -21,7 +21,7 @@ Item {
         anchors { right: parent.right; bottom: rule.top; bottomMargin: 6 }
         text: root.note
         color: Theme.subtext
-        font.pixelSize: 12
+        font.pixelSize: 12 * Theme.fontScale
     }
     Rectangle {
         id: rule

@@ -28,6 +28,9 @@ std::optional<PlexPin> parsePin(const QByteArray &json);
 QList<PlexServer> parseServers(const QByteArray &json);
 
 // Title of the first music library in a /library/sections reply, empty if none.
+// The music libraries of a server (sections of type artist), in its order.
+struct MusicLibrary { QString key, title; };
+QList<MusicLibrary> musicLibraries(const QByteArray &json);
 QString musicLibraryTitle(const QByteArray &json);
 // Its section key ("1" on Duplex), empty if none.
 QString musicLibraryKey(const QByteArray &json);

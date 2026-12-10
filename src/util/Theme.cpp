@@ -33,6 +33,14 @@ Theme::Theme(Settings &settings, std::function<QNetworkReply *(const QString &)>
     };
     size("windowWidth", m_windowWidth);
     size("windowHeight", m_windowHeight);
+    if (const int cover = m_settings.get("coverSize").toInt(); cover >= 60 && cover <= 400)
+        m_coverSize = cover;
+    else
+        m_settings.set("coverSize", QString::number(m_coverSize));
+    if (const double scale = m_settings.get("fontScale").toDouble(); scale >= 0.7 && scale <= 2)
+        m_fontScale = scale;
+    else
+        m_settings.set("fontScale", "1");
     m_settings.save();
     m_window = m_toWindow = themeBackground({}, dark());
     m_accent = m_toAccent = themeAccent({}, dark());

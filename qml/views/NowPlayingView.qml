@@ -85,7 +85,7 @@ Item {
                 Layout.preferredWidth: 34
                 text: root.time(seek.pressed ? seek.value : Playback.position)
                 color: Theme.text
-                font.pixelSize: 11
+                font.pixelSize: 11 * Theme.fontScale
             }
             SeekBar {
                 id: seek
@@ -95,7 +95,7 @@ Item {
                 Layout.preferredWidth: 34
                 text: root.time(Playback.duration)
                 color: Theme.text
-                font.pixelSize: 11
+                font.pixelSize: 11 * Theme.fontScale
                 horizontalAlignment: Text.AlignRight
             }
         }
@@ -107,7 +107,7 @@ Item {
             centered: true
             text: Playback.artist
             color: artistHover.hovered ? Theme.accent : Theme.text
-            font.pixelSize: 14
+            font.pixelSize: 14 * Theme.fontScale
             // To the artist of the album that is playing.
             HoverHandler { id: artistHover; cursorShape: Qt.PointingHandCursor }
             TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Library.showArtistOfAlbum(Playback.albumId) }
@@ -118,7 +118,7 @@ Item {
             text: Playback.failed ? qsTr("Could not play. Press play to try again.")
                                  : Playback.buffering ? qsTr("Buffering…") : Playback.title
             color: Theme.text
-            font.pixelSize: 15
+            font.pixelSize: 15 * Theme.fontScale
             font.weight: Font.Bold
         }
         Marquee {
@@ -126,14 +126,14 @@ Item {
             centered: true
             text: Playback.album
             color: Theme.subtext
-            font.pixelSize: 14
+            font.pixelSize: 14 * Theme.fontScale
         }
         Label {
             Layout.fillWidth: true
             Layout.topMargin: 2
             text: Playback.format
             color: Theme.faint
-            font.pixelSize: 11
+            font.pixelSize: 11 * Theme.fontScale
             font.letterSpacing: 0.5
             horizontalAlignment: Text.AlignHCenter
         }

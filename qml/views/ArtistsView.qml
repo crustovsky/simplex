@@ -55,7 +55,7 @@ Item {
                 text: Library.filter.length > 0 ? qsTr("Nothing matches “%1”").arg(Library.filter)
                                                 : Library.empty ? qsTr("This library has no music yet") : ""
                 color: Theme.subtext
-                font.pixelSize: 13
+                font.pixelSize: 13 * Theme.fontScale
             }
 
             delegate: Item {
@@ -83,14 +83,14 @@ Item {
                     pause: 600
                     text: cell.title
                     color: Theme.text
-                    font.pixelSize: 12
+                    font.pixelSize: 12 * Theme.fontScale
                 }
                 Label {
                     anchors { top: picture.bottom; left: parent.left; right: parent.right; topMargin: 21 }
                     visible: cell.albums > 0
                     text: cell.albums === 1 ? qsTr("1 album") : qsTr("%1 albums").arg(cell.albums)
                     color: Theme.subtext
-                    font.pixelSize: 11
+                    font.pixelSize: 11 * Theme.fontScale
                     horizontalAlignment: Text.AlignHCenter
                 }
                 TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.artistPicked(cell.artistId, cell.title, cell.thumb) }

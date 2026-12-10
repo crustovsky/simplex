@@ -28,7 +28,22 @@ Item {
                 icon: "server"
                 title: qsTr("Source")
                 subtitle: Session.serverName ? Session.libraryTitle + " (" + Session.serverName + ")" : Session.libraryTitle
-                trailing: ""
+                // A server with several music libraries lets one be chosen.
+                trailing: Session.libraries.length > 1 ? "forward" : ""
+                onClicked: if (Session.libraries.length > 1) libraryMenu.popup()
+                Menu {
+                    id: libraryMenu
+                    Repeater {
+                        model: Session.libraries
+                        MenuItem {
+                            required property var modelData
+                            text: modelData.title
+                            checkable: true
+                            checked: modelData.key === Session.libraryKey
+                            onTriggered: Session.pickLibrary(modelData.key)
+                        }
+                    }
+                }
             }
             ListRow {
                 width: parent.width
@@ -172,13 +187,13 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: key.modelData[0]
                         color: Theme.text
-                        font.pixelSize: 12
+                        font.pixelSize: 12 * Theme.fontScale
                     }
                     Label {
                         anchors { left: parent.left; leftMargin: 130; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                         text: key.modelData[1]
                         color: Theme.subtext
-                        font.pixelSize: 12
+                        font.pixelSize: 12 * Theme.fontScale
                         elide: Text.ElideRight
                     }
                 }

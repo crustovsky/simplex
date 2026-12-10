@@ -54,7 +54,7 @@ Item {
             pause: 600
             text: root.title
             color: root.highlighted ? Theme.accent : Theme.text
-            font.pixelSize: 14
+            font.pixelSize: 14 * Theme.fontScale
         }
         Marquee {
             width: parent.width
@@ -63,7 +63,7 @@ Item {
             pause: 600
             text: root.subtitle
             color: Theme.subtext
-            font.pixelSize: 12
+            font.pixelSize: 12 * Theme.fontScale
         }
     }
     HoverHandler { id: hover }

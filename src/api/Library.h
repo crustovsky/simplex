@@ -134,6 +134,8 @@ signals:
 
 private:
     void connectionChanged();
+    void clear(); // forget what is shown: signed out, or another library chosen
+    void load();
     QUrl artAt(const QString &thumb, int size) const;
     void setAllAlbums(const QByteArray &json);
     void search();

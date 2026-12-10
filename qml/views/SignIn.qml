@@ -22,7 +22,7 @@ Item {
             Layout.bottomMargin: 10
             text: "Simplex"
             color: Theme.text
-            font.pixelSize: 28
+            font.pixelSize: 28 * Theme.fontScale
         }
 
         // Signed out: one button, one fallback.
@@ -83,7 +83,7 @@ Item {
             readOnly: true
             selectByMouse: true
             wrapMode: TextEdit.WrapAnywhere
-            font.pixelSize: 11
+            font.pixelSize: 11 * Theme.fontScale
         }
 
         // Discovering and probing.

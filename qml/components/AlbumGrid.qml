@@ -9,9 +9,9 @@ GridView {
     property bool showArtist: true
 
     clip: true
-    readonly property int columns: Math.max(3, Math.floor(width / 110))
+    readonly property int columns: Math.max(3, Math.floor(width / (Theme.coverSize + 10)))
     cellWidth: Math.floor(width / columns)
-    cellHeight: cellWidth + 38
+    cellHeight: cellWidth + Math.round(38 * Theme.fontScale)
     reuseItems: true
     ScrollBar.vertical: ScrollBar {}
 
@@ -23,7 +23,7 @@ GridView {
         text: Library.filter.length > 0 ? qsTr("Nothing matches “%1”").arg(Library.filter)
                                         : Library.empty ? qsTr("This library has no music yet") : ""
         color: Theme.subtext
-        font.pixelSize: 13
+        font.pixelSize: 13 * Theme.fontScale
     }
 
     delegate: Item {
@@ -51,7 +51,7 @@ GridView {
             pause: 600
             text: cell.title
             color: Theme.text
-            font.pixelSize: 12
+            font.pixelSize: 12 * Theme.fontScale
         }
         Marquee {
             anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 19 }
@@ -59,7 +59,7 @@ GridView {
             pause: 600
             text: grid.showArtist ? cell.artist : (cell.year > 0 ? cell.year : "")
             color: Theme.subtext
-            font.pixelSize: 11
+            font.pixelSize: 11 * Theme.fontScale
         }
         TapHandler {
             gesturePolicy: TapHandler.ReleaseWithinBounds

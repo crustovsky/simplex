@@ -19,7 +19,7 @@ Column {
     ListView {
         id: list
         width: root.width
-        height: 136
+        height: Theme.coverSize - 4 + Math.round(40 * Theme.fontScale)
         orientation: ListView.Horizontal
         spacing: 8
         leftMargin: 10
@@ -33,14 +33,14 @@ Column {
             required property string artist
             required property int year
             required property string thumb
-            width: 96
+            width: Theme.coverSize - 4
             height: list.height
             HoverHandler { id: cellHover }
 
             Cover {
                 id: cover
-                width: 96
-                height: 96
+                width: Theme.coverSize - 4
+                height: Theme.coverSize - 4
                 thumb: cell.thumb
             }
             Marquee {
@@ -49,7 +49,7 @@ Column {
                 pause: 600
                 text: cell.title
                 color: Theme.text
-                font.pixelSize: 12
+                font.pixelSize: 12 * Theme.fontScale
             }
             Marquee {
                 anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 21 }
@@ -57,7 +57,7 @@ Column {
                 pause: 600
                 text: cell.artist
                 color: Theme.subtext
-                font.pixelSize: 11
+                font.pixelSize: 11 * Theme.fontScale
             }
             TapHandler {
                 gesturePolicy: TapHandler.ReleaseWithinBounds
