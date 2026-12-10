@@ -150,6 +150,7 @@ Item {
                     ["Ctrl+→  Ctrl+←", qsTr("Next, previous")],
                     ["→  ←", qsTr("Forward, back 10 seconds")],
                     ["Ctrl+P", qsTr("Now Playing")],
+                    ["Ctrl+L", qsTr("Love the track, or not")],
                     ["Ctrl+F  /", qsTr("Search")],
                     ["Ctrl+1 … 4", qsTr("Home, Library, Search, Settings")],
                     ["Esc", qsTr("Back")],
