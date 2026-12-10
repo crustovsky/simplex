@@ -52,7 +52,7 @@ qml/
 tests/        Qt Test: API parsing, session flow and the library against fake servers (FakeHttp.h), queue logic, player state machine (fake backend)
 tests/fixtures/  recorded JSON responses from the server, scrubbed
 packaging/aur/   the AUR PKGBUILD
-scripts/         memcheck.sh, mkpkg.sh (pacman package from the checkout), release.sh
+scripts/         memcheck.sh, mkpkg.sh (pacman package from the checkout), release.sh (three steps), protect.sh (the rules on GitHub)
 ```
 
 Keep C++ for logic and data; QML for layout and animation only. No business logic in QML JavaScript. Never load the whole library into JS arrays.
@@ -177,7 +177,8 @@ Same pattern as the user's superfar and C64UV. MIT (`LICENSE`). MIT is allowed b
 
 - `packaging/aur/PKGBUILD` is the canonical copy of the AUR package; its README says how to publish. The AUR needs the tag tarball from GitHub, so publishing waits for the repository to go public; until then the checksum is `SKIP`.
 - `scripts/mkpkg.sh` builds the pacman package from the checkout (works untagged and private); install with `sudo pacman -U packaging/aur/simplex-player-*.pkg.tar.zst`. The package's `check()` runs the tests offscreen.
-- `scripts/release.sh X.Y.Z` bumps `CMakeLists.txt` (the one source of the version) and the PKGBUILD, commits and tags; `git push --follow-tags` starts the Release workflow, which attaches the package to a GitHub release.
+- A release is three steps, because main only takes pull requests: `scripts/release.sh X.Y.Z` opens the pull request that bumps `CMakeLists.txt` (the one source of the version) and the PKGBUILD; `scripts/release.sh --tag X.Y.Z` tags main after the merge and pushes the tag, which starts the Release workflow (it attaches the package to a GitHub release); `scripts/release.sh --checksum X.Y.Z` opens the pull request with the tag tarball's checksum in the PKGBUILD, which is then copied to the AUR. Never tag by hand and never move a tag.
+- The rules on GitHub are files: `.github/rulesets/main.json` (no deletion, no force-push, pull requests only, `build-test` and `package` must pass) and `tags.json` (`v*` tags cannot be deleted or moved). `scripts/protect.sh` applies them and the repository settings that go with them; it needs the repository to be public. The user's superfar and C64UV carry the same files and scripts: change all three together.
 - CI (`.github/workflows/ci.yml`) builds and tests in an Arch container and builds the package, on pushes to main and on pull requests.
 - namcap's remaining warnings are expected: `qt6-svg` is used through Qt's image plugin, not linked.
 
