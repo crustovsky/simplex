@@ -15,6 +15,11 @@ struct Album {
     int year = 0; // 0 when the files carry no date
     qint64 addedAt = 0;
     QString thumb; // server path, empty when there is no artwork
+    // What sort of release, for the artist page: from Plex's Format (Album, EP, Single)
+    // and Subformat (Live, Compilation ..) tags. Without any it counts as an album.
+    enum Kind { Albums, Eps, Singles, Live, Compilations };
+    Kind kind = Albums;
+    bool tidal = false; // Duplex's own "source": from Tidal, not a local file
 };
 
 struct Track {
@@ -31,13 +36,14 @@ struct Track {
     int itemId = 0; // its entry in a playlist, when it was read from one
     QString format; // "FLAC 44.1/16" or "MP3 276", for display; empty when unknown
     int streamId = 0; // its audio stream, which the server keeps loudness levels for
+    bool loved = false; // rated at the top (10): the heart
     // ReplayGain as the server has it: the album's values when it knows them, so that an
     // album keeps its quiet tracks quiet, else the track's own. Peak is linear, 1 is full
     // scale, 0 when unknown.
-    bool loved = false; // rated at the top (10): the heart
     bool hasGain = false;
     double gain = 0; // dB
     double peak = 0;
+    bool tidal = false; // from Tidal (Duplex's "source"); not kept with the queue
 };
 
 struct Playlist {

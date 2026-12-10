@@ -30,7 +30,7 @@ Library::Library(PlexSession &session, const QString &cacheDir, QObject *parent)
     QFile f(snapshotPath());
     if (session.serverUrl().isValid() && f.open(QIODevice::ReadOnly))
         setAllAlbums(f.readAll());
-    m_artistAlbums.setSort(AlbumsModel::Year);
+    m_artistAlbums.setSort(AlbumsModel::ByKind);
     m_recentlyAdded.setLimit(20);
     m_recentlyPlayed.setSort(AlbumsModel::AsGiven);
     m_searchTimer.setSingleShot(true);
@@ -224,7 +224,8 @@ QString Library::albumSummary() const
     const int minutes = int((ms + 30000) / 60000);
     const QString count = tracks.size() == 1 ? tr("1 track") : tr("%1 tracks").arg(tracks.size());
     const QString length = minutes >= 60 ? tr("%1 hr %2 min").arg(minutes / 60).arg(minutes % 60) : tr("%1 min").arg(minutes);
-    return count + " · " + length;
+    // Where it comes from is only said when that is not a file of our own.
+    return count + " · " + length + (tracks.first().tidal ? QString(" · Tidal") : QString());
 }
 
 int Library::discCount() const

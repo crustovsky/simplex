@@ -251,6 +251,35 @@ private slots:
         QCOMPARE(formatDuration(3723000), "1:02:03");
     }
 
+    void releaseKindsAndSource()
+    {
+        const QList<Album> albums = parseAlbums(R"({"MediaContainer":{"Metadata":[
+            {"ratingKey":"1","title":"Plain"},
+            {"ratingKey":"2","title":"Short","year":2001,"Format":[{"tag":"EP"}],"source":"tidal"},
+            {"ratingKey":"3","title":"One","year":2003,"Format":[{"tag":"Single"}],"source":"local"},
+            {"ratingKey":"4","title":"On stage","year":1999,"Format":[{"tag":"Album"}],"Subformat":[{"tag":"Live"}]},
+            {"ratingKey":"5","title":"Best of","Format":[{"tag":"Album"}],"Subformat":[{"tag":"Compilation"},{"tag":"Remix"}]},
+            {"ratingKey":"6","title":"Long","year":2010,"Format":[{"tag":"Album"}]},
+            {"ratingKey":"7","title":"Older","year":1990,"Format":[{"tag":"Album"}]}]}})");
+        QCOMPARE(albums[0].kind, Album::Albums);
+        QCOMPARE(albums[1].kind, Album::Eps);
+        QVERIFY(albums[1].tidal && !albums[2].tidal && !albums[0].tidal);
+        QCOMPARE(albums[2].kind, Album::Singles);
+        QCOMPARE(albums[3].kind, Album::Live);
+        QCOMPARE(albums[4].kind, Album::Compilations);
+        // The artist page: by kind, each newest first, the undated last.
+        AlbumsModel model;
+        model.setSort(AlbumsModel::ByKind);
+        model.setAlbums(albums);
+        QList<int> ids;
+        for (int i = 0; i < model.rowCount(); ++i)
+            ids.append(model.at(i).id);
+        QCOMPARE(ids, QList<int>({6, 7, 1, 2, 3, 4, 5}));
+        QCOMPARE(model.index(3, 0).data(AlbumsModel::KindRole).toInt(), int(Album::Eps));
+        QVERIFY(model.index(3, 0).data(AlbumsModel::TidalRole).toBool());
+        QVERIFY(parseTracks(R"({"MediaContainer":{"Metadata":[{"ratingKey":"1","source":"tidal"}]}})")[0].tidal);
+    }
+
     void albumSortAndFilter()
     {
         AlbumsModel model;

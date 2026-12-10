@@ -18,13 +18,16 @@ QVariant AlbumsModel::data(const QModelIndex &index, int role) const
     case ArtistRole: return a.artist;
     case YearRole: return a.year;
     case ThumbRole: return a.thumb;
+    case KindRole: return int(a.kind);
+    case TidalRole: return a.tidal;
     }
     return {};
 }
 
 QHash<int, QByteArray> AlbumsModel::roleNames() const
 {
-    return {{IdRole, "albumId"}, {TitleRole, "title"}, {ArtistRole, "artist"}, {YearRole, "year"}, {ThumbRole, "thumb"}};
+    return {{IdRole, "albumId"}, {TitleRole, "title"}, {ArtistRole, "artist"}, {YearRole, "year"}, {ThumbRole, "thumb"},
+            {KindRole, "kind"}, {TidalRole, "tidal"}};
 }
 
 void AlbumsModel::setAlbums(const QList<Album> &albums)
@@ -38,7 +41,7 @@ void AlbumsModel::setSort(Sort sort)
     if (m_sort == sort)
         return;
     m_sort = sort;
-    m_descending = sort == Added || sort == Year;
+    m_descending = sort == Added || sort == Year || sort == ByKind;
     rebuild();
 }
 
@@ -83,6 +86,10 @@ void AlbumsModel::rebuild()
         const Album &a = m_all[x], &b = m_all[y];
         switch (m_sort) {
         case Added: return ordered(number(a.addedAt, b.addedAt));
+        case ByKind:
+            if (a.kind != b.kind)
+                return a.kind < b.kind;
+            [[fallthrough]];
         case Year:
             if ((a.year == 0) != (b.year == 0))
                 return b.year == 0; // without a year: last, whichever way

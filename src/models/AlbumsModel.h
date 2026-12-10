@@ -10,8 +10,10 @@ class AlbumsModel : public QAbstractListModel
 {
     Q_OBJECT
 public:
-    enum Role { IdRole = Qt::UserRole + 1, TitleRole, ArtistRole, YearRole, ThumbRole };
-    enum Sort { Added, Year, Artist, Title, AsGiven }; // AsGiven keeps the server's order
+    enum Role { IdRole = Qt::UserRole + 1, TitleRole, ArtistRole, YearRole, ThumbRole, KindRole, TidalRole };
+    // AsGiven keeps the server's order. ByKind is the artist page: albums, EPs, singles,
+    // live, compilations, each newest first.
+    enum Sort { Added, Year, Artist, Title, AsGiven, ByKind };
 
     using QAbstractListModel::QAbstractListModel;
 

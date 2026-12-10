@@ -50,7 +50,9 @@ static void captureScreens(const QString &folder, QQmlApplicationEngine &engine,
         return;
     const auto child = [window](const char *name) { return window->findChild<QObject *>(name); };
     const auto first = [](QAbstractItemModel *model, const char *role) {
-        return model->index(0, 0).data(model->roleNames().key(role));
+        // The first row, or the one SIMPLEX_SCREENSHOT_ROW names (to look at a particular artist).
+        const int row = qMin(qEnvironmentVariableIntValue("SIMPLEX_SCREENSHOT_ROW"), qMax(0, model->rowCount() - 1));
+        return model->index(row, 0).data(model->roleNames().key(role));
     };
     const auto go = [=](int place) { return [=] { QMetaObject::invokeMethod(window, "go", Q_ARG(QVariant, place)); }; };
     const auto section = [=](const char *name) {

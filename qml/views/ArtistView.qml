@@ -29,7 +29,7 @@ Item {
 
         header: Item {
             width: list.width
-            height: picture.height + 52
+            height: picture.height + 10
             Cover {
                 id: picture
                 x: 12
@@ -37,20 +37,27 @@ Item {
                 height: width
                 thumb: root.thumb
             }
+        }
+        // Grouped by the sort of release, in the model's order: albums first.
+        section.property: "kind"
+        section.delegate: Item {
+            required property string section
+            width: list.width
+            height: 42
             SectionHeader {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 12; rightMargin: 12; bottomMargin: 6 }
-                text: qsTr("Albums")
-                note: list.count > 0 ? list.count : ""
+                text: [qsTr("Albums"), qsTr("EPs"), qsTr("Singles"), qsTr("Live"), qsTr("Compilations")][Number(parent.section)]
             }
         }
         delegate: ListRow {
             required property int albumId
             required property string artist
             required property int year
+            required property bool tidal
             required title // from the model, into the row's own properties
             required thumb
             width: list.width
-            subtitle: year > 0 ? year : ""
+            subtitle: (year > 0 ? year : "") + (tidal ? (year > 0 ? " · " : "") + "Tidal" : "")
             trailing: ""
             onClicked: root.albumPicked(albumId, title, artist, year, thumb)
         }
