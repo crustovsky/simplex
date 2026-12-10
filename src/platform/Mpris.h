@@ -29,7 +29,7 @@ public:
     bool yes() const { return true; }
     bool no() const { return false; }
     QString identity() const { return "Simplex"; }
-    QString desktopEntry() const { return "simplex"; }
+    QString desktopEntry() const { return "simplex-player"; }
     QStringList none() const { return {}; }
 public slots:
     void Raise() { emit raiseRequested(); }

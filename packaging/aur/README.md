@@ -4,9 +4,9 @@ Canonical copy of the AUR `PKGBUILD`. The AUR itself is a separate git
 remote; to publish or update:
 
 ```sh
-git clone ssh://aur@aur.archlinux.org/simplex.git aur-simplex
-cp packaging/aur/PKGBUILD aur-simplex/
-cd aur-simplex
+git clone ssh://aur@aur.archlinux.org/simplex-player.git aur-simplex-player
+cp packaging/aur/PKGBUILD aur-simplex-player/
+cd aur-simplex-player
 updpkgsums
 makepkg --printsrcinfo > .SRCINFO
 git add PKGBUILD .SRCINFO
@@ -22,8 +22,8 @@ the repository to go public; `updpkgsums` then fills the sum in.
 Until then, and for trying a build before tagging it:
 
 ```sh
-scripts/mkpkg.sh          # builds simplex-<version>-<rel>-<arch>.pkg.tar.zst from this checkout
-sudo pacman -U packaging/aur/simplex-*.pkg.tar.zst
+scripts/mkpkg.sh          # builds simplex-player-<version>-<rel>-<arch>.pkg.tar.zst from this checkout
+sudo pacman -U packaging/aur/simplex-player-*.pkg.tar.zst
 ```
 
 On each release: `scripts/release.sh X.Y.Z` bumps the version in

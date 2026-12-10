@@ -143,10 +143,12 @@ target_link_libraries(tst_control PRIVATE simplexbase Qt6::Network Qt6::Qml Qt6:
 add_test(NAME tst_control COMMAND tst_control)
 
 include(GNUInstallDirs)
+# Installed, and built, as simplex-player: "simplex" alone is also SimpleX Chat's name.
+set_target_properties(simplex PROPERTIES OUTPUT_NAME simplex-player)
 install(TARGETS simplex simplexd simplexctl RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES data/simplexd.service DESTINATION lib/systemd/user)
-install(FILES data/simplex.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-install(FILES data/simplex.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+install(FILES data/simplex-player.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES data/simplex.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps RENAME simplex-player.svg)
 
 # The queue against a fake player, and mpv itself against generated files.
 qt_add_executable(tst_playback tests/tst_playback.cpp

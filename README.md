@@ -46,7 +46,7 @@ Each [release](https://github.com/crustovsky/simplex/releases) carries
 a pacman package built on Arch:
 
 ```sh
-sudo pacman -U simplex-*.pkg.tar.zst
+sudo pacman -U simplex-player-*.pkg.tar.zst
 ```
 
 Anywhere else, [build it from source](#building-from-source).
@@ -92,11 +92,11 @@ thing is missing and nothing else changes.
 
 | | What you get |
 |---|---|
-| **Small window** | Opens at 340x580 and resizes; float it with a window rule (class `simplex`) on a tiling compositor. |
+| **Small window** | Opens at 340x580 and resizes; float it with a window rule (class `simplex-player`) on a tiling compositor. |
 | **Cover colours** | The backdrop and the controls take their colours from the cover that is playing. Dark and light themes. |
 | **MPRIS** | Media keys, `playerctl` and your bar see it: metadata, cover, play, pause, next, previous, seek. |
 | **Tray** | Click to show or hide; closing the window hides it while the music goes on. |
-| **One instance** | Starting it again shows the window that is already there, so a compositor key bound to `simplex` works as a hotkey. |
+| **One instance** | Starting it again shows the window that is already there, so a compositor key bound to `simplex-player` works as a hotkey. |
 | **Light** | Around 110 MB with nothing queued and 130 MB while playing (PSS, default window, Vulkan). No web view, no database. |
 
 Left out on purpose: stations, mixes, sonic anything, lyrics,
@@ -181,10 +181,10 @@ Linux), libmpv, CMake, Ninja and a C++20 compiler. On Arch:
 cmake -S . -B build -G Ninja
 cmake --build build
 ctest --test-dir build
-build/simplex
+build/simplex-player
 ```
 
-`cmake --install build --prefix ~/.local` installs the three programs,
+`cmake --install build --prefix ~/.local` installs the three programs (`simplex-player`, `simplexd`, `simplexctl`),
 the desktop entry and the icon. `scripts/mkpkg.sh` builds the pacman
 package from a checkout.
 
