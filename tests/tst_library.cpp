@@ -5,6 +5,7 @@
 #include "Settings.h"
 
 #include <QSignalSpy>
+#include <QUrlQuery>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -54,7 +55,7 @@ private slots:
                 return {200, fixture("artists.json")};
             if (path.startsWith("/playlists?"))
                 return {200, fixture("playlists.json")};
-            if (path.endsWith("/items"))
+            if (path.contains("/items?X-Plex-Container-Start=0&")) // the first part; it is all there is
                 return {200, fixture("playlist_items.json")};
             if (path.startsWith("/hubs/search"))
                 return {200, fixture("search.json")};
@@ -139,6 +140,29 @@ private slots:
         s.library.deletePlaylist(id);
         QCOMPARE(rows(s.library.playlists()), before - 1);
         QTRY_VERIFY_WITH_TIMEOUT(changes().contains("DELETE /playlists/" + QByteArray::number(id)), 5000);
+    }
+
+    // A long playlist is read in parts of 500, each added to what is there.
+    void aLongPlaylistComesInParts()
+    {
+        QList<QByteArray> asked;
+        const auto loaded = server.handler;
+        server.handler = [loaded, &asked](auto method, auto path, auto head) -> FakeHttp::Reply {
+            if (!path.startsWith("/playlists/9/items?"))
+                return loaded(method, path, head);
+            asked.append(path);
+            const int start = QUrlQuery(QUrl(QString::fromLatin1(path))).queryItemValue("X-Plex-Container-Start").toInt();
+            QByteArray items;
+            for (int i = start; i < qMin(start + 500, 1200); ++i)
+                items += (items.isEmpty() ? "" : ",") + QByteArray("{\"type\":\"track\",\"ratingKey\":") + QByteArray::number(i + 1) + "}";
+            return {200, "{\"MediaContainer\":{\"Metadata\":[" + items + "]}}"};
+        };
+        Signed s(dir.path(), server.url());
+        QTRY_COMPARE_WITH_TIMEOUT(s.session.state(), PlexSession::Connected, 5000);
+        s.library.openPlaylist(9);
+        QTRY_COMPARE_WITH_TIMEOUT(rows(s.library.playlistTracks()), 1200, 5000);
+        QCOMPARE(asked.size(), 3); // 500, 500 and the last 200
+        QCOMPARE(s.library.playlistTracks()->index(1199, 0).data(TracksModel::IdRole).toInt(), 1200);
     }
 
     // Tracks asked for by id come back a hundred to a request.

@@ -42,6 +42,15 @@ void TracksModel::setTracks(const QList<Track> &tracks)
     endResetModel();
 }
 
+void TracksModel::append(const QList<Track> &tracks)
+{
+    if (tracks.isEmpty())
+        return;
+    beginInsertRows({}, m_tracks.size(), m_tracks.size() + tracks.size() - 1);
+    m_tracks.append(tracks);
+    endInsertRows();
+}
+
 void TracksModel::remove(int row)
 {
     if (row < 0 || row >= m_tracks.size())

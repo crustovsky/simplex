@@ -1,5 +1,9 @@
 #include "Library.h"
 
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
+
 #include <cmath>
 
 #include "ArtNetwork.h"
@@ -355,11 +359,41 @@ void Library::openPlaylist(int playlistId)
     if (playlistId != m_openPlaylist)
         m_playlistTracks.setTracks({});
     m_openPlaylist = playlistId;
-    QNetworkReply *reply = get(QString("/playlists/%1/items").arg(playlistId));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, playlistId] {
+    loadPlaylistPart(playlistId, 0, ++m_playlistRun);
+}
+
+void Library::closePlaylist(int playlistId)
+{
+    if (playlistId != m_openPlaylist)
+        return; // another one was opened meanwhile
+    m_openPlaylist = 0;
+    ++m_playlistRun;
+    m_playlistTracks.setTracks({});
+#ifdef __GLIBC__
+    malloc_trim(0); // a long playlist is many small pieces; hand the freed ones back
+#endif
+}
+
+// A playlist arrives a part at a time, each added to the list as it comes. A playlist of
+// the whole library (8600 tracks) read in one answer took 76 MB to parse, and the
+// process kept them; in parts the parsing never needs more than one part's worth.
+void Library::loadPlaylistPart(int playlistId, int start, int run)
+{
+    constexpr int Part = 500;
+    QNetworkReply *reply = get(QString("/playlists/%1/items?X-Plex-Container-Start=%2&X-Plex-Container-Size=%3")
+                                   .arg(playlistId).arg(start).arg(Part));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, playlistId, start, run] {
         reply->deleteLater();
-        if (reply->error() == QNetworkReply::NoError && playlistId == m_openPlaylist)
-            m_playlistTracks.setTracks(parseTracks(reply->readAll()));
+        if (reply->error() != QNetworkReply::NoError || run != m_playlistRun)
+            return;
+        const QList<Track> tracks = parseTracks(reply->readAll());
+        if (start == 0)
+            m_playlistTracks.setTracks(tracks);
+        else
+            m_playlistTracks.append(tracks);
+        // A server that ignores the paging sends everything at once, and that is the end too.
+        if (tracks.size() == Part)
+            loadPlaylistPart(playlistId, start + Part, run);
     });
 }
 
@@ -404,6 +438,7 @@ void Library::deletePlaylist(int playlistId)
 {
     if (playlistId == m_openPlaylist) {
         m_openPlaylist = 0;
+        ++m_playlistRun; // parts still on their way belong to nothing now
         m_playlistTracks.setTracks({});
     }
     m_playlists.remove(playlistId); // gone from the list at once, not when the server answers
