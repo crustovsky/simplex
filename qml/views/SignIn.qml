@@ -39,7 +39,7 @@ Item {
             text: root.manual ? qsTr("Back to sign-in") : qsTr("Enter server address and token")
             color: Theme.accent
             font.underline: true
-            TapHandler { onTapped: root.manual = !root.manual }
+            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.manual = !root.manual }
             HoverHandler { cursorShape: Qt.PointingHandCursor }
         }
         TextField {

@@ -25,6 +25,8 @@ Item {
             placeholderText: qsTr("Filter artists")
             text: Library.filter
             onTextEdited: Library.filter = text
+            // Albums and artists share the filter; each page starts without the other's.
+            Component.onCompleted: Library.filter = ""
         }
         GridView {
             id: grid
@@ -76,7 +78,7 @@ Item {
                     font.pixelSize: 11
                     horizontalAlignment: Text.AlignHCenter
                 }
-                TapHandler { onTapped: root.artistPicked(cell.artistId, cell.title, cell.thumb) }
+                TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.artistPicked(cell.artistId, cell.title, cell.thumb) }
             }
         }
     }

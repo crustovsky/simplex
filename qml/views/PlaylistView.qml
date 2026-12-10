@@ -117,7 +117,7 @@ Item {
                                 font.pixelSize: 12
                                 elide: Text.ElideRight
                             }
-                            TapHandler { onTapped: Library.playPlaylist(row.index, false) }
+                            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Library.playPlaylist(row.index, false) }
                         }
                         IconButton {
                             name: "close"

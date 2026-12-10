@@ -68,7 +68,7 @@ Item {
         }
     }
     HoverHandler { id: hover }
-    TapHandler { onTapped: root.clicked() }
+    TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.clicked() }
     IconButton {
         id: tail
         anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }

@@ -39,7 +39,7 @@ Item {
                 opacity: handle.hovered ? 0.6 : 0.3
             }
             HoverHandler { id: handle; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.closeRequested() }
+            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.closeRequested() }
         }
 
         // Large art, or the queue.
@@ -131,7 +131,7 @@ Item {
                                     font.pixelSize: 12
                                     elide: Text.ElideRight
                                 }
-                                TapHandler { onTapped: Playback.playAt(row.index) }
+                                TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Playback.playAt(row.index) }
                             }
                             IconButton {
                                 name: "close"

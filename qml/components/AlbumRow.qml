@@ -60,6 +60,7 @@ Column {
                 font.pixelSize: 11
             }
             TapHandler {
+                gesturePolicy: TapHandler.ReleaseWithinBounds
                 onTapped: root.albumPicked(cell.albumId, cell.title, cell.artist, cell.year, cell.thumb)
             }
         }
