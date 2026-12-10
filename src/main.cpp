@@ -52,7 +52,12 @@ static void captureScreens(const QString &folder, QQmlApplicationEngine &engine,
     const auto child = [window](const char *name) { return window->findChild<QObject *>(name); };
     const auto first = [](QAbstractItemModel *model, const char *role) {
         // The first row, or the one SIMPLEX_SCREENSHOT_ROW names (to look at a particular artist).
-        const int row = qMin(qEnvironmentVariableIntValue("SIMPLEX_SCREENSHOT_ROW"), qMax(0, model->rowCount() - 1));
+        int row = qMin(qEnvironmentVariableIntValue("SIMPLEX_SCREENSHOT_ROW"), qMax(0, model->rowCount() - 1));
+        // Or the album SIMPLEX_SCREENSHOT_ALBUM names by its id.
+        const int albumIdRole = model->roleNames().key("albumId", -1);
+        for (int i = 0; albumIdRole >= 0 && i < model->rowCount(); ++i)
+            if (model->index(i, 0).data(albumIdRole).toInt() == qEnvironmentVariableIntValue("SIMPLEX_SCREENSHOT_ALBUM"))
+                row = i;
         return model->index(row, 0).data(model->roleNames().key(role));
     };
     const auto go = [=](int place) { return [=] { QMetaObject::invokeMethod(window, "go", Q_ARG(QVariant, place)); }; };
@@ -74,8 +79,9 @@ static void captureScreens(const QString &folder, QQmlApplicationEngine &engine,
     auto *steps = new QList<Step>{
         {"home", [] {}},
         {"library", go(1)},
-        {"albums", section("albums")},
-        {"artists", section("artists")},
+        // SIMPLEX_SCREENSHOT_FILTER narrows the grid for its picture.
+        {"albums", [=, &library] { section("albums")(); library.setFilter(qEnvironmentVariable("SIMPLEX_SCREENSHOT_FILTER")); }},
+        {"artists", [=, &library] { library.setFilter({}); section("artists")(); }},
         {"playlists", section("playlists")},
         {"search", [=, &library] { go(2)(); library.setQuery("live"); }},
         {"settings", go(3)},
