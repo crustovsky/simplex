@@ -169,7 +169,7 @@ Popular tracks, artist bios/photos/reviews, genre/style/mood browsing, mixes and
 
 ## Packaging and releases
 
-Same pattern as the user's superfar and C64UV. MIT (`LICENSE`).
+Same pattern as the user's superfar and C64UV. MIT (`LICENSE`). MIT is allowed by what the app links: Qt is used under LGPL-3.0 (dynamically linked, which puts no condition on our licence) and libmpv as Arch builds it is GPL-2.0-or-later, with which MIT is compatible. The built binary, linked against a GPL libmpv, is in effect under GPL-3.0-or-later as a whole; the source stays MIT. Checked against the package licences on 2026-12-10; not legal advice.
 
 - `packaging/aur/PKGBUILD` is the canonical copy of the AUR package; its README says how to publish. The AUR needs the tag tarball from GitHub, so publishing waits for the repository to go public; until then the checksum is `SKIP`.
 - `scripts/mkpkg.sh` builds the pacman package from the checkout (works untagged and private); install with `sudo pacman -U packaging/aur/simplex-*.pkg.tar.zst`. The package's `check()` runs the tests offscreen.
