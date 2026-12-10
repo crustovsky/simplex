@@ -106,3 +106,11 @@ void QueueModel::refresh(const QList<Track> &fresh)
         }
     }
 }
+
+void QueueModel::setLoved(int trackId, bool loved)
+{
+    for (Track &t : m_tracks) {
+        if (t.id == trackId)
+            t.loved = loved;
+    }
+}

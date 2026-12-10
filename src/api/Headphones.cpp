@@ -1,5 +1,7 @@
 #include "Headphones.h"
 
+#include "Eq.h"
+
 #include <QNetworkDiskCache>
 #include <QNetworkReply>
 #include <QQmlEngine>
@@ -42,7 +44,8 @@ QList<Headphones::Entry> Headphones::parseIndex(const QByteArray &markdown)
         if (path.startsWith("./"))
             path.remove(0, 2);
         // Only what lies under the results folder, whatever the index says.
-        if (path.isEmpty() || path.startsWith('/') || path.contains("..") || path.contains("://"))
+        const QString plain = QUrl::fromPercentEncoding(path.toUtf8()); // "%2e%2e" is ".." as well
+        if (path.isEmpty() || path.startsWith('/') || plain.contains("..") || plain.contains("://") || plain.contains('\\'))
             continue;
         entries.append({line.mid(3, nameEnd - 3), line.mid(by + 5), path});
     }
@@ -83,8 +86,8 @@ void Headphones::load()
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();
         if (reply->error() != QNetworkReply::NoError) {
-            if (reply->error() != QNetworkReply::OperationCanceledError)
-                setState(false, tr("Could not fetch the list of headphones: %1").arg(reply->errorString()));
+            // A request that ran into its time limit ends as "cancelled" too.
+            setState(false, tr("Could not fetch the list of headphones: %1").arg(reply->errorString()));
             return;
         }
         m_all = parseIndex(reply->readAll());
@@ -101,8 +104,23 @@ void Headphones::load()
     });
 }
 
+// Leaving the page: whatever is on its way is dropped, and nothing gets picked.
+void Headphones::cancel()
+{
+    if (QNetworkReply *reply = m_reply) {
+        m_reply = nullptr;
+        reply->disconnect(this);
+        reply->abort();
+        reply->deleteLater();
+    }
+    if (m_loading || !m_error.isEmpty())
+        setState(false, {});
+}
+
 void Headphones::setQuery(const QString &text)
 {
+    if (!m_loading && !m_error.isEmpty())
+        setState(false, {}); // an old failure says nothing about a new search
     if (text == m_query)
         return;
     m_query = text;
@@ -141,11 +159,15 @@ void Headphones::pick(int row)
     connect(reply, &QNetworkReply::finished, this, [this, reply, e] {
         reply->deleteLater();
         if (reply->error() != QNetworkReply::NoError) {
-            if (reply->error() != QNetworkReply::OperationCanceledError)
-                setState(false, tr("Could not fetch the correction for %1: %2").arg(e.name, reply->errorString()));
+            setState(false, tr("Could not fetch the correction for %1: %2").arg(e.name, reply->errorString()));
+            return;
+        }
+        const QString text = QString::fromUtf8(reply->read(64 * 1024));
+        if (parseParametricEq(text).isEmpty()) {
+            setState(false, tr("The correction for %1 holds no filters.").arg(e.name));
             return;
         }
         setState(false, {});
-        emit picked(QString::fromUtf8(reply->read(64 * 1024)), e.name + " (" + e.source + ")");
+        emit picked(text, e.name + " (" + e.source + ")");
     });
 }

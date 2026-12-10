@@ -9,9 +9,11 @@ Item {
     signal back()
 
     Component.onCompleted: {
+        Headphones.cancel() // nothing left over from the last visit
         Headphones.query = ""
         Headphones.load()
     }
+    Component.onDestruction: Headphones.cancel()
     Connections {
         target: Headphones
         function onPicked() { root.back() } // it is applied; Settings shows which
@@ -43,6 +45,18 @@ Item {
             }
             Component.onCompleted: forceActiveFocus()
         }
+        // With results on screen, what is going on is said in a line above them.
+        Label {
+            Layout.fillWidth: true
+            Layout.leftMargin: 16
+            Layout.rightMargin: 16
+            Layout.bottomMargin: 4
+            visible: list.count > 0 && (Headphones.loading || Headphones.error.length > 0)
+            wrapMode: Text.WordWrap
+            color: Headphones.loading ? Theme.subtext : Theme.danger
+            font.pixelSize: 12
+            text: Headphones.loading ? qsTr("Fetching…") : Headphones.error
+        }
         ListView {
             id: list
             Layout.fillWidth: true
@@ -67,7 +81,7 @@ Item {
                 parent: list
                 anchors.centerIn: parent
                 width: parent.width - 48
-                visible: list.count === 0 || Headphones.loading
+                visible: list.count === 0
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 color: Theme.subtext

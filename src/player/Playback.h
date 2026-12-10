@@ -66,6 +66,8 @@ public:
     QString album() const { return active() ? m_queue.currentTrack().album : QString(); }
     bool loved() const { return active() && m_queue.currentTrack().loved; }
     void setLoved(bool loved);
+    // The server did not take a rating: the heart goes back to what it was.
+    void rateFailed(int trackId, int rating);
     // The server's current word on tracks of the queue, asked for after a restart: a queue
     // kept on disk knows nothing of what was measured or loved since.
     void refresh(const QList<Track> &fresh);

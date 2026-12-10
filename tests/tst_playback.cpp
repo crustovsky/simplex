@@ -445,6 +445,16 @@ private slots:
         QVERIFY(playback->loved());
         playback->setLoved(false);
         QCOMPARE(rated[1][1].toInt(), 0);
+        // The server turning a rating down puts the heart back, and asks nothing more.
+        playback->setLoved(true);
+        playback->rateFailed(playback->trackId(), 10);
+        QVERIFY(!playback->loved());
+        QCOMPARE(rated.size(), 3);
+        // Kept with the queue.
+        playback->setLoved(true);
+        int index = 0;
+        double position = 0;
+        QVERIFY(tracksFromJson(playback->saved(), &index, &position)[index].loved);
     }
 
     // After a restart the server's word replaces what the saved queue knew.

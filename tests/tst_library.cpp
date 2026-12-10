@@ -202,16 +202,21 @@ private slots:
                              "- [Sennheiser HD 600](./crinacle/GRAS%2043AG-7%20over-ear/Sennheiser%20HD%20600) by crinacle on GRAS 43AG-7\n"
                              "- [Sennheiser HD 600](./oratory1990/over-ear/Sennheiser%20HD%20600) by oratory1990\n"
                              "- [Evil](../../../etc/passwd) by nobody\n"
+                             "- [Sly](./a/%2e%2e/%2e%2e/secret) by nobody\n"
+                             "- [Empty](./nothing/Empty) by somebody\n"
+                             "- not an entry at all\n"
                              "- [1MORE Aero (ANC Off)](./HypetheSonics/GRAS%20RA0045%20in-ear/1MORE%20Aero%20(ANC%20Off)) by HypetheSonics on GRAS RA0045\n"};
             if (path == "/results/crinacle/GRAS%2043AG-7%20over-ear/Sennheiser%20HD%20600/Sennheiser%20HD%20600%20ParametricEQ.txt")
                 return {200, "Preamp: -6.3 dB\nFilter 1: ON LSC Fc 105 Hz Gain 6.5 dB Q 0.70\n"};
+            if (path == "/results/nothing/Empty/Empty%20ParametricEQ.txt")
+                return {200, "nothing of use in here\n"};
             return {404, {}};
         };
         Headphones headphones(QUrl(server.url() + "/results/"), dir.path() + "/autoeq");
         QSignalSpy picked(&headphones, &Headphones::picked);
         headphones.load();
         QVERIFY(headphones.loading());
-        QTRY_COMPARE_WITH_TIMEOUT(headphones.total(), 4, 5000); // not the one pointing outside
+        QTRY_COMPARE_WITH_TIMEOUT(headphones.total(), 5, 5000); // not the ones pointing outside
         // The recommended sources of a model come first.
         headphones.setQuery("hd 600");
         QCOMPARE(headphones.rowCount(), 3);
@@ -232,6 +237,16 @@ private slots:
         headphones.pick(0);
         QTRY_VERIFY_WITH_TIMEOUT(!headphones.error().isEmpty(), 5000);
         QCOMPARE(picked.size(), 1);
+        QVERIFY(!headphones.loading());
+        // A new search forgets the failure.
+        headphones.setQuery("empty");
+        QVERIFY(headphones.error().isEmpty());
+        // A file without filters is not a correction.
+        headphones.pick(0);
+        QTRY_VERIFY_WITH_TIMEOUT(!headphones.error().isEmpty(), 5000);
+        QCOMPARE(picked.size(), 1);
+        headphones.cancel();
+        QVERIFY(headphones.error().isEmpty() && !headphones.loading());
     }
 
     void theFilterNarrowsAlbumsAndArtists()

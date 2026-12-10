@@ -50,6 +50,7 @@ public:
 
     Q_INVOKABLE void load();        // fetches the index unless it is already here
     Q_INVOKABLE void pick(int row); // downloads that model's correction; picked() follows
+    Q_INVOKABLE void cancel();      // drops a request on its way and forgets the last error
 
 signals:
     void queryChanged();

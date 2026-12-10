@@ -130,9 +130,18 @@ int main(int argc, char *argv[])
     // platform theme (qt6ct, or none) has no dialog to offer an app without QtWidgets,
     // and Qt then draws a small one of its own inside our window. Nothing else of the
     // theme is used here: font, colours and icons are our own.
+    // The user's own choice goes back into the environment once Qt has read it, for
+    // whatever we start (a browser for the sign-in).
+    const QByteArray usersTheme = qgetenv("QT_QPA_PLATFORMTHEME");
     qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
 #endif
     QGuiApplication app(argc, argv);
+#ifdef Q_OS_LINUX
+    if (usersTheme.isEmpty())
+        qunsetenv("QT_QPA_PLATFORMTHEME");
+    else
+        qputenv("QT_QPA_PLATFORMTHEME", usersTheme);
+#endif
 #ifdef Q_OS_LINUX
     // Vulkan where there is one: about 12 MB less than OpenGL here (Mesa, AMD). Left
     // alone when the user chose a renderer through Qt's own variables. Whether it
@@ -210,10 +219,14 @@ int main(int argc, char *argv[])
     QObject::connect(&session, &PlexSession::stateChanged, &playback, useServer);
     useServer();
     // The heart is a rating on the server (Plex's /:/rate; 10 is five stars, 0 none).
-    QObject::connect(&playback, &Playback::rated, &app, [&library](int trackId, int rating) {
+    QObject::connect(&playback, &Playback::rated, &app, [&library, &playback](int trackId, int rating) {
         QNetworkReply *reply = library.send("PUT", QString("/:/rate?key=%1&identifier=com.plexapp.plugins.library&rating=%2")
                                                        .arg(trackId).arg(rating));
-        QObject::connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+        QObject::connect(reply, &QNetworkReply::finished, &playback, [&playback, reply, trackId, rating] {
+            reply->deleteLater();
+            if (reply->error() != QNetworkReply::NoError)
+                playback.rateFailed(trackId, rating);
+        });
     });
     QObject::connect(&library, &Library::playRequested, &playback, &Playback::play);
     QObject::connect(&library, &Library::queueRequested, &playback, &Playback::add);

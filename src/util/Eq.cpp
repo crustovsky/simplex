@@ -33,7 +33,7 @@ Eq parseParametricEq(const QString &text)
         f.gain = m.captured(3).toDouble();
         // A shelf without a Q has the usual slope.
         f.q = m.captured(4).isEmpty() ? 0.707 : m.captured(4).toDouble();
-        if (f.frequency <= 0 || f.q <= 0 || qAbs(f.gain) > 30 || eq.filters.size() >= 32)
+        if (f.frequency <= 0 || f.q < 0.01 || qAbs(f.gain) > 30 || eq.filters.size() >= 32)
             continue;
         eq.filters.append(f);
     }

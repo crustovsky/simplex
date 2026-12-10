@@ -60,6 +60,7 @@ Item {
                 }
             }
             ListRow {
+                id: eqRow
                 width: parent.width
                 icon: "headphones"
                 title: qsTr("Headphone correction")
@@ -91,7 +92,12 @@ Item {
                     id: eqFile
                     title: qsTr("AutoEq ParametricEQ.txt")
                     nameFilters: [qsTr("Text files (*.txt)"), qsTr("All files (*)")]
-                    onAccepted: parent.eqError = Playback.importEq(selectedFile)
+                    onAccepted: eqRow.eqError = Playback.importEq(selectedFile)
+                }
+                // Whatever went wrong last time is over once a correction is in place or gone.
+                Connections {
+                    target: Playback
+                    function onEqChanged() { eqRow.eqError = "" }
                 }
             }
             ListRow {

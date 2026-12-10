@@ -144,6 +144,7 @@ private:
     TracksModel m_playlistTracks;
     int m_openPlaylist = 0;
     int m_levelsStream = 0; // whose levels are shown or being asked for
+    int m_levelsRun = 0;    // counts the requests, so that only the latest one retries
     QList<qreal> m_levels;
     bool m_loaded = false; // the album list has come from the server
     int m_albumCount = 0;
