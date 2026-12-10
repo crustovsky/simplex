@@ -61,6 +61,14 @@ void AlbumsModel::setFilter(const QString &text)
     rebuild();
 }
 
+void AlbumsModel::setSource(Source source)
+{
+    if (m_source == source)
+        return;
+    m_source = source;
+    rebuild();
+}
+
 void AlbumsModel::setLimit(int rows)
 {
     m_limit = rows;
@@ -74,6 +82,8 @@ void AlbumsModel::rebuild()
     const QString needle = m_filter.trimmed();
     for (int i = 0; i < m_all.size(); ++i) {
         const Album &a = m_all[i];
+        if (m_source != AnySource && a.tidal != (m_source == TidalOnly))
+            continue;
         if (needle.isEmpty() || a.title.contains(needle, Qt::CaseInsensitive)
             || a.artist.contains(needle, Qt::CaseInsensitive))
             m_rows.append(i);

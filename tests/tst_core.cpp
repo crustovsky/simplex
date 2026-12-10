@@ -278,6 +278,14 @@ private slots:
         QCOMPARE(model.index(3, 0).data(AlbumsModel::KindRole).toInt(), int(Album::Eps));
         QVERIFY(model.index(3, 0).data(AlbumsModel::TidalRole).toBool());
         QVERIFY(parseTracks(R"({"MediaContainer":{"Metadata":[{"ratingKey":"1","source":"tidal"}]}})")[0].tidal);
+        // Only what comes from one source.
+        model.setSource(AlbumsModel::TidalOnly);
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.at(0).id, 2);
+        model.setSource(AlbumsModel::LocalOnly);
+        QCOMPARE(model.rowCount(), 6);
+        model.setFilter("one"); // together with the text filter
+        QCOMPARE(model.rowCount(), 1);
     }
 
     void albumSortAndFilter()

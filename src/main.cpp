@@ -225,9 +225,11 @@ int main(int argc, char *argv[])
         library.setSort(settings.get("albumSort").toInt());
         library.setDescending(settings.get("albumSortDescending") == "1");
     }
+    library.setSource(settings.get("albumSource").toInt());
     QObject::connect(&library, &Library::sortChanged, &app, [&] {
         settings.set("albumSort", QString::number(library.sort()));
         settings.set("albumSortDescending", library.descending() ? "1" : "0");
+        settings.set("albumSource", library.source() ? QString::number(library.source()) : QString());
         settings.save();
     });
     // The heart is a rating on the server (Plex's /:/rate; 10 is five stars, 0 none).

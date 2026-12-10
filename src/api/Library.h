@@ -44,6 +44,7 @@ class Library : public QObject
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
     Q_PROPERTY(int sort READ sort WRITE setSort NOTIFY sortChanged)
     Q_PROPERTY(bool descending READ descending WRITE setDescending NOTIFY sortChanged)
+    Q_PROPERTY(int source READ source WRITE setSource NOTIFY sortChanged) // albums: 0 all, 1 local, 2 Tidal
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
     Q_PROPERTY(int discCount READ discCount NOTIFY tracksChanged)
     // The open album in a line: "12 tracks · 52 min".
@@ -76,6 +77,8 @@ public:
     void setSort(int sort);
     bool descending() const { return m_albums.descending(); }
     void setDescending(bool descending);
+    int source() const { return m_albums.source(); }
+    void setSource(int source);
     QString filter() const { return m_albums.filter(); }
     void setFilter(const QString &text);
     int discCount() const;

@@ -61,6 +61,21 @@ Item {
                             }
                         }
                     }
+                    MenuSeparator {}
+                    Repeater {
+                        model: [qsTr("All sources"), qsTr("Local only"), qsTr("Tidal only")]
+                        MenuItem {
+                            required property string modelData
+                            required property int index
+                            text: modelData
+                            checkable: true
+                            checked: Library.source === index
+                            onTriggered: {
+                                Library.source = index
+                                checked = Qt.binding(() => Library.source === index)
+                            }
+                        }
+                    }
                 }
             }
         }
