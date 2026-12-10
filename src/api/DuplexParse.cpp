@@ -46,6 +46,7 @@ static Track track(const QJsonObject &o)
     t.partKey = part["key"].toString();
     // Lossless files are described by sample rate and bit depth, the rest by bitrate.
     const QJsonObject stream = part["Stream"].toArray().first().toObject();
+    t.streamId = number(stream["id"]);
     const QString codec = media["audioCodec"].toString().toUpper();
     if (!codec.isEmpty()) {
         const int rate = stream["samplingRate"].toInt(), depth = stream["bitDepth"].toInt();
@@ -137,6 +138,14 @@ QList<SearchHit> parseSearch(const QByteArray &json)
     return artists + albums + tracks;
 }
 
+QList<double> parseLevels(const QByteArray &json)
+{
+    QList<double> levels;
+    for (const QJsonValue &v : QJsonDocument::fromJson(json).object()["MediaContainer"].toObject()["Level"].toArray())
+        levels.append(v.toObject()["v"].toDouble(-100));
+    return levels;
+}
+
 QByteArray tracksToJson(const QList<Track> &tracks, int index, double position, const QJsonObject &extra)
 {
     QJsonArray items;
@@ -144,7 +153,7 @@ QByteArray tracksToJson(const QList<Track> &tracks, int index, double position, 
         items.append(QJsonObject{{"id", t.id}, {"title", t.title}, {"artist", t.artist}, {"album", t.album},
                                  {"albumId", t.albumId}, {"disc", t.disc}, {"index", t.index},
                                  {"durationMs", t.durationMs}, {"partKey", t.partKey}, {"thumb", t.thumb},
-                                 {"format", t.format}});
+                                 {"format", t.format}, {"streamId", t.streamId}});
     }
     QJsonObject root = extra;
     root["index"] = index;
@@ -161,7 +170,8 @@ QList<Track> tracksFromJson(const QByteArray &json, int *index, double *position
         const QJsonObject o = v.toObject();
         tracks.append({o["id"].toInt(), o["title"].toString(), o["artist"].toString(), o["album"].toString(),
                        o["albumId"].toInt(), o["disc"].toInt(1), o["index"].toInt(), o["durationMs"].toInt(),
-                       o["partKey"].toString(), o["thumb"].toString(), 0, o["format"].toString()});
+                       o["partKey"].toString(), o["thumb"].toString(), 0, o["format"].toString(),
+                       o["streamId"].toInt()});
     }
     if (extra)
         *extra = root;

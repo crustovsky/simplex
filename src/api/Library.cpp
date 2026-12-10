@@ -77,6 +77,8 @@ void Library::connectionChanged()
     if (m_session.state() != PlexSession::Connected)
         return;
     ArtNetworkFactory::setServer(m_session.serverUrl(), m_session.serverToken());
+    // The restored queue asked for its levels before there was a connection: ask now.
+    showLevels(std::exchange(m_levelsStream, 0));
     QNetworkReply *reply = get(QString("/library/sections/%1/all?type=9").arg(m_session.libraryKey()));
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();
@@ -269,6 +271,40 @@ QUrl Library::artAt(const QString &thumb, int size) const
 }
 
 // --- playlists -------------------------------------------------------------------
+
+void Library::showLevels(int streamId, int attempt)
+{
+    if (attempt == 0) {
+        if (streamId == m_levelsStream)
+            return;
+        m_levelsStream = streamId;
+        if (!m_levels.isEmpty()) {
+            m_levels.clear();
+            emit levelsChanged();
+        }
+    }
+    if (streamId == 0 || streamId != m_levelsStream || m_session.state() != PlexSession::Connected)
+        return;
+    QNetworkReply *reply = get(QString("/library/streams/%1/levels?subsample=120").arg(streamId));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, streamId, attempt] {
+        reply->deleteLater();
+        if (streamId != m_levelsStream)
+            return;
+        const QList<double> decibels = reply->error() == QNetworkReply::NoError ? parseLevels(reply->readAll()) : QList<double>();
+        if (decibels.isEmpty()) {
+            // Not analysed yet (or the request failed): 3, 6, 12 and 24 seconds later, then no more.
+            if (attempt < 4 && reply->error() != QNetworkReply::OperationCanceledError)
+                QTimer::singleShot(3000 << attempt, this, [this, streamId, attempt] { showLevels(streamId, attempt + 1); });
+            return;
+        }
+        // Heights relative to the track's own loudest moment, over a range of 24 dB.
+        const double top = *std::max_element(decibels.cbegin(), decibels.cend());
+        m_levels.clear();
+        for (double v : decibels)
+            m_levels.append(qBound(0.04, 1 + (v - top) / 24, 1.0));
+        emit levelsChanged();
+    });
+}
 
 void Library::loadPlaylists()
 {

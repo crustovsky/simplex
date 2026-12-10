@@ -30,6 +30,7 @@ struct Track {
     QString thumb;
     int itemId = 0; // its entry in a playlist, when it was read from one
     QString format; // "FLAC 44.1/16" or "MP3 276", for display; empty when unknown
+    int streamId = 0; // its audio stream, which the server keeps loudness levels for
 };
 
 struct Playlist {
@@ -60,6 +61,9 @@ QList<Playlist> parsePlaylists(const QByteArray &json);
 QList<SearchHit> parseSearch(const QByteArray &json); // artists, then albums, then tracks
 QList<Album> parseAlbums(const QByteArray &json);
 QList<Track> parseTracks(const QByteArray &json);
+// The loudness of a track along its length, in dB (0 is full scale), as /library/streams/<id>/levels
+// gives it. Empty while the server has not analysed the track yet.
+QList<double> parseLevels(const QByteArray &json);
 
 // The play queue as it is saved between runs.
 // extra holds whatever else the caller keeps with the queue; it comes back from tracksFromJson.

@@ -194,6 +194,7 @@ int main(int argc, char *argv[])
     QObject::connect(&playback, &Playback::trackChanged, &library, [&, last = 0]() mutable {
         if (playback.trackId() != std::exchange(last, playback.trackId()))
             library.refreshRecentlyPlayed();
+        library.showLevels(playback.streamId()); // the waveform in the seek bar
     });
 
     // The queue comes back paused where it was, before anything is asked of the server.

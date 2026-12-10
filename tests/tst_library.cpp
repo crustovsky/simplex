@@ -140,6 +140,33 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(changes().contains("DELETE /playlists/" + QByteArray::number(id)), 5000);
     }
 
+    // The server works the levels out when first asked: nothing at first, then the values.
+    void levelsAreAskedAgainUntilTheyAreThere()
+    {
+        int asked = 0;
+        const auto loaded = server.handler;
+        server.handler = [loaded, &asked](auto method, auto path, auto head) -> FakeHttp::Reply {
+            if (path.startsWith("/library/streams/77/levels"))
+                return {200, ++asked < 2 ? QByteArray(R"({"MediaContainer":{"size":0,"totalSamples":"0"}})")
+                                         : QByteArray(R"({"MediaContainer":{"size":3,"Level":[{"v":-42},{"v":-6},{"v":-18}]}})")};
+            return loaded(method, path, head);
+        };
+        Signed s(dir.path(), server.url());
+        QTRY_COMPARE_WITH_TIMEOUT(s.session.state(), PlexSession::Connected, 5000);
+        QSignalSpy changed(&s.library, &Library::levelsChanged);
+        s.library.showLevels(77);
+        QVERIFY(s.library.levels().isEmpty());
+        QTRY_COMPARE_WITH_TIMEOUT(s.library.levels().size(), 3, 8000);
+        QCOMPARE(asked, 2);
+        // Relative to the loudest: full height, and the quiet one at the floor.
+        QCOMPARE(s.library.levels()[1], 1.0);
+        QCOMPARE(s.library.levels()[0], 0.04);
+        QCOMPARE(s.library.levels()[2], 0.5);
+        s.library.showLevels(0); // another track, without any
+        QVERIFY(s.library.levels().isEmpty());
+        QCOMPARE(changed.size(), 2);
+    }
+
     void theFilterNarrowsAlbumsAndArtists()
     {
         Signed s(dir.path(), server.url());
