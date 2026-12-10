@@ -13,6 +13,13 @@ Item {
         title: Session.libraryTitle || qsTr("Music")
         canGoBack: false
     }
+    Label {
+        anchors.centerIn: parent
+        visible: Library.empty
+        text: qsTr("This library has no music yet")
+        color: Theme.subtext
+        font.pixelSize: 13
+    }
     Flickable {
         anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: parent.bottom }
         clip: true

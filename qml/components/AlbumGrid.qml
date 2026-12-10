@@ -15,6 +15,17 @@ GridView {
     reuseItems: true
     ScrollBar.vertical: ScrollBar {}
 
+    // Said in place of a blank page: nothing matches the filter, or the library is empty.
+    Label {
+        parent: grid
+        anchors.centerIn: parent
+        visible: grid.count === 0 && text.length > 0
+        text: Library.filter.length > 0 ? qsTr("Nothing matches “%1”").arg(Library.filter)
+                                        : Library.empty ? qsTr("This library has no music yet") : ""
+        color: Theme.subtext
+        font.pixelSize: 13
+    }
+
     delegate: Item {
         id: cell
         required property int albumId

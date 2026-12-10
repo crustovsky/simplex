@@ -36,6 +36,8 @@ class Library : public QObject
     Q_PROPERTY(QAbstractItemModel *results READ results CONSTANT)
     Q_PROPERTY(QAbstractItemModel *playlists READ playlists CONSTANT)
     Q_PROPERTY(QAbstractItemModel *playlistTracks READ playlistTracks CONSTANT)
+    // True once the server has answered and the library holds no albums at all.
+    Q_PROPERTY(bool empty READ empty NOTIFY emptyChanged)
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
     Q_PROPERTY(int sort READ sort WRITE setSort NOTIFY sortChanged)
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
@@ -56,6 +58,7 @@ public:
     QAbstractItemModel *results() { return &m_results; }
     QAbstractItemModel *playlists() { return &m_playlists; }
     QAbstractItemModel *playlistTracks() { return &m_playlistTracks; }
+    bool empty() const { return m_loaded && m_albumCount == 0; }
     QString query() const { return m_query; }
     void setQuery(const QString &text); // searches after a short pause in typing
     const TracksModel &trackList() const { return m_tracks; }
@@ -98,6 +101,7 @@ public:
     Q_INVOKABLE QUrl art(const QString &thumb, int pixels) const;
 
 signals:
+    void emptyChanged();
     void sortChanged();
     void filterChanged();
     void tracksChanged();
@@ -128,6 +132,8 @@ private:
     PlaylistsModel m_playlists;
     TracksModel m_playlistTracks;
     int m_openPlaylist = 0;
+    bool m_loaded = false; // the album list has come from the server
+    int m_albumCount = 0;
     int m_movedItem = 0; // the playlist entry being dragged
     QString m_query;
     QTimer m_searchTimer;

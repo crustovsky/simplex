@@ -1,3 +1,4 @@
+#include "FakeHttp.h"
 #include "PlexSession.h"
 #include "Settings.h"
 
@@ -10,44 +11,6 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <functional>
-
-static QByteArray fixture(const char *name)
-{
-    QFile f(QStringLiteral(FIXTURES "/") + name);
-    if (!f.open(QIODevice::ReadOnly))
-        qFatal("missing fixture %s", name);
-    return f.readAll();
-}
-
-// Just enough HTTP for one request per connection.
-class FakeHttp : public QTcpServer
-{
-public:
-    struct Reply { int status; QByteArray body; };
-    std::function<Reply(const QByteArray &method, const QByteArray &path, const QByteArray &head)> handler;
-    QList<QByteArray> seen; // "METHOD path"
-
-    FakeHttp()
-    {
-        listen(QHostAddress::LocalHost);
-        connect(this, &QTcpServer::newConnection, this, [this] {
-            QTcpSocket *s = nextPendingConnection();
-            connect(s, &QTcpSocket::readyRead, s, [this, s] {
-                if (!s->peek(65536).contains("\r\n\r\n"))
-                    return;
-                const QByteArray head = s->readAll();
-                const QList<QByteArray> first = head.left(head.indexOf('\r')).split(' ');
-                seen.append(first[0] + ' ' + first[1]);
-                const Reply r = handler(first[0], first[1], head);
-                s->write("HTTP/1.1 " + QByteArray::number(r.status) + " X\r\nContent-Type: application/json\r\n"
-                         "Connection: close\r\nContent-Length: " + QByteArray::number(r.body.size()) + "\r\n\r\n" + r.body);
-                s->disconnectFromHost();
-            });
-            connect(s, &QTcpSocket::disconnected, s, &QObject::deleteLater);
-        });
-    }
-    QString url() const { return QStringLiteral("http://127.0.0.1:%1").arg(serverPort()); }
-};
 
 class TestSession : public QObject
 {
