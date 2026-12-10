@@ -5,6 +5,8 @@
 #include "Playback.h"
 #include "Player.h"
 #include "PlexSession.h"
+#include "RemotePlayer.h"
+#include "DuplexParse.h"
 #include "Settings.h"
 
 #include <QJsonArray>
@@ -49,6 +51,7 @@ class TestControl : public QObject
               playback(player, [](const QString &) {}), control(playback, library, session)
         {
             session.connectManually(url, "server-token");
+            playback.setServer(QUrl(url), "server-token");
         }
         // One request, waited for.
         QPair<int, QJsonObject> ask(const QByteArray &method, const QString &address)
@@ -56,7 +59,7 @@ class TestControl : public QObject
             const QUrl url(address);
             int status = 0;
             QJsonObject body;
-            control.handle(method, url.path(), QUrlQuery(url), [&](int s, const QJsonObject &b) { status = s; body = b; });
+            control.handle(method, url.path(), QUrlQuery(url), {}, [&](int s, const QJsonObject &b) { status = s; body = b; });
             (void)QTest::qWaitFor([&] { return status != 0; }, 3000);
             return {status, body};
         }
@@ -160,6 +163,58 @@ private slots:
         QCOMPARE(send("POST", "/seek", "position=12").second["position"].toDouble(), 12.0);
         QCOMPARE(send("GET", "/status").first, 200);
         QCOMPARE(send("POST", "/nothing").first, 404);
+    }
+
+    // The app as a remote control: its own Playback over a RemotePlayer, against the daemon.
+    void theAppPlaysOnTheDaemon()
+    {
+        Rig daemon(dir.path(), url());
+        QTRY_COMPARE(daemon.session.state(), PlexSession::Connected);
+        HttpServer http(daemon.control, "secret");
+        QVERIFY(http.listen(QHostAddress::LocalHost));
+
+        FakePlayer local;
+        Playback *app = nullptr;
+        RemotePlayer remote([&app] { return app->saved(); });
+        PlayerSwitch both(local, remote);
+        Playback playback(both, [](const QString &) {});
+        app = &playback;
+        playback.setServer(QUrl(url()), "server-token");
+        connect(&remote, &RemotePlayer::adopt, &playback,
+                [&](const QByteArray &saved, bool paused) { playback.adopt(saved, false, paused); });
+        both.useRemote(true);
+        remote.connectTo(QString("127.0.0.1:%1").arg(http.serverPort()), {});
+        QTRY_VERIFY(remote.connected());
+
+        // What is played here plays there.
+        const QList<Track> album = parseTracks(fixture("album_children.json"));
+        playback.play(album, 1);
+        QTRY_COMPARE(daemon.playback.tracks().size(), album.size());
+        QTRY_COMPARE(daemon.playback.index(), 1);
+        QTRY_VERIFY(!daemon.playback.paused());
+        QTRY_VERIFY(!playback.paused());
+
+        // Commands go across, and what the daemon then does comes back.
+        playback.next();
+        QTRY_COMPARE(daemon.playback.index(), 2);
+        QTRY_COMPARE(playback.index(), 2);
+        playback.setPaused(true);
+        QTRY_VERIFY(daemon.playback.paused());
+        QTRY_VERIFY(playback.paused());
+        playback.seek(42);
+        QTRY_COMPARE(daemon.playback.position(), 42.0);
+        playback.remove(0);
+        QTRY_COMPARE(daemon.playback.tracks().size(), album.size() - 1);
+        QCOMPARE(daemon.playback.index(), 1); // still the same track
+
+        // Another remote control moves on and then replaces the queue: the app follows.
+        daemon.ask("POST", "/jump?index=0");
+        QTRY_COMPARE(playback.index(), 0);
+        daemon.playback.play(album.mid(0, 2), 1);
+        QTRY_COMPARE(playback.tracks().size(), 2);
+        QTRY_COMPARE(playback.index(), 1);
+        daemon.ask("POST", "/stop");
+        QTRY_VERIFY(!playback.active());
     }
 };
 

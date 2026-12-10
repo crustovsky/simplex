@@ -45,6 +45,32 @@ Item {
                     }
                 }
             }
+            // Only with a headless player named in the settings file (remoteHost).
+            ListRow {
+                width: parent.width
+                visible: Playback.remoteHost.length > 0
+                icon: "server"
+                title: qsTr("Play on")
+                subtitle: !Playback.remote ? qsTr("This device")
+                        : Playback.remoteConnected ? Playback.remoteHost
+                        : qsTr("%1 (not answering)").arg(Playback.remoteHost)
+                onClicked: playOnMenu.popup()
+                Menu {
+                    id: playOnMenu
+                    MenuItem {
+                        text: qsTr("This device")
+                        checkable: true
+                        checked: !Playback.remote
+                        onTriggered: Playback.remote = false
+                    }
+                    MenuItem {
+                        text: Playback.remoteHost
+                        checkable: true
+                        checked: Playback.remote
+                        onTriggered: Playback.remote = true
+                    }
+                }
+            }
             ListRow {
                 width: parent.width
                 icon: "speaker"

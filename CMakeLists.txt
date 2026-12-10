@@ -72,6 +72,7 @@ qt_add_qml_module(simplex
         src/player/MpvPlayer.cpp src/player/MpvPlayer.h
         src/player/Playback.cpp src/player/Playback.h
         src/player/Player.h
+        src/player/RemotePlayer.cpp src/player/RemotePlayer.h
         src/platform/Tray.cpp src/platform/Tray.h
         src/util/Theme.cpp src/util/Theme.h)
 # The Basic style, customised: a style module that replaces a few controls and falls
@@ -136,7 +137,8 @@ target_link_libraries(tst_library PRIVATE simplexcore Qt6::Network Qt6::Qml Qt6:
 add_test(NAME tst_library COMMAND tst_library)
 
 # The remote control's requests against a fake player and a fake music server.
-qt_add_executable(tst_control tests/tst_control.cpp src/daemon/HttpServer.cpp src/daemon/HttpServer.h ${daemon_sources})
+qt_add_executable(tst_control tests/tst_control.cpp src/daemon/HttpServer.cpp src/daemon/HttpServer.h
+    src/player/RemotePlayer.cpp src/player/RemotePlayer.h ${daemon_sources})
 target_compile_definitions(tst_control PRIVATE FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures")
 target_include_directories(tst_control PRIVATE src/player src/daemon)
 target_link_libraries(tst_control PRIVATE simplexbase Qt6::Network Qt6::Qml Qt6::Test)

@@ -24,6 +24,10 @@ class PlexSession;
 //   POST /jump?index=N           play that track of the queue
 //   POST /remove?index=N         /move?from=N&to=M
 //   POST /shuffle?on=1  /repeat?mode=off|all|one  /leveling?on=1
+//   GET  /state                  the whole queue as the player saves it, for a remote control that mirrors it
+//   POST /state                  replace it with the one in the body (JSON); paused=1 to start paused,
+//                                keep=1 when only the queue around the playing track changed
+// The status carries "revision", which moves on whenever the queue, shuffle or repeat change.
 class Control : public QObject
 {
     Q_OBJECT
@@ -35,7 +39,7 @@ public:
     // Always answers, at once or when the server has: 200 with the result, 400 for a
     // request that makes no sense, 404 for an unknown path or item, 502 when the music
     // server could not be asked.
-    void handle(const QByteArray &method, const QString &path, const QUrlQuery &query, const Answer &answer);
+    void handle(const QByteArray &method, const QString &path, const QUrlQuery &query, const QByteArray &body, const Answer &answer);
     QJsonObject status() const;
 
 signals:
@@ -47,7 +51,11 @@ private:
     // Fetches the tracks a request names (album, playlist or track ids), then calls use.
     void withTracks(const QUrlQuery &query, const Answer &answer, const std::function<void(const QList<struct Track> &)> &use);
 
+    void revise();
+
     Playback &m_playback;
+    int m_revision = 0;
+    size_t m_signature = 0;
     Library &m_library;
     PlexSession &m_session;
 };

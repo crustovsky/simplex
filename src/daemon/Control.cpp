@@ -6,6 +6,7 @@
 #include "PlexSession.h"
 
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QNetworkReply>
 #include <QTimer>
 
@@ -28,6 +29,20 @@ Control::Control(Playback &playback, Library &library, PlexSession &session, QOb
                         &Playback::levelingChanged, &Playback::durationChanged})
         connect(&playback, signal, this, &Control::changed);
     connect(&playback, &Playback::seeked, this, &Control::changed);
+    connect(&playback, &Playback::changed, this, &Control::revise);
+    revise();
+}
+
+// A new revision when the queue is not what it was: its tracks in order, shuffle, repeat.
+void Control::revise()
+{
+    size_t signature = qHashMulti(0, m_playback.shuffled(), m_playback.repeat(), m_playback.tracks().size());
+    for (const Track &t : m_playback.tracks())
+        signature = qHashMulti(signature, t.id);
+    if (std::exchange(m_signature, signature) != signature) {
+        ++m_revision;
+        emit changed();
+    }
 }
 
 QJsonObject Control::status() const
@@ -39,7 +54,7 @@ QJsonObject Control::status() const
     QJsonObject out{{"state", state}, {"position", p.position()}, {"duration", p.duration()},
                     {"index", p.index()}, {"length", int(p.tracks().size())}, {"shuffle", p.shuffled()},
                     {"repeat", repeats[qBound(0, p.repeat(), 2)]}, {"leveling", p.leveling()},
-                    {"connected", m_session.state() == PlexSession::Connected}};
+                    {"connected", m_session.state() == PlexSession::Connected}, {"revision", m_revision}};
     if (p.active())
         out["track"] = trackJson(p.tracks()[p.index()]);
     return out;
@@ -122,7 +137,7 @@ void Control::withTracks(const QUrlQuery &query, const Answer &answer, const std
     });
 }
 
-void Control::handle(const QByteArray &method, const QString &path, const QUrlQuery &query, const Answer &answer)
+void Control::handle(const QByteArray &method, const QString &path, const QUrlQuery &query, const QByteArray &body, const Answer &answer)
 {
     Playback &p = m_playback;
     // The answer to an action is the status once the player has followed: a pause or a
@@ -158,6 +173,9 @@ void Control::handle(const QByteArray &method, const QString &path, const QUrlQu
             return answer(200, status());
         if (path == "/queue")
             return answer(200, queue());
+        if (path == "/state")
+            return answer(200, {{"state", QJsonDocument::fromJson(p.saved()).object()}, {"paused", p.paused()},
+                                {"revision", m_revision}});
         if (path == "/search")
             return search(query.queryItemValue("q", QUrl::FullyDecoded), answer);
         return answer(404, error("no such thing to read; see /status, /queue, /search"));
@@ -165,6 +183,13 @@ void Control::handle(const QByteArray &method, const QString &path, const QUrlQu
     if (method != "POST")
         return answer(400, error("GET reads, POST acts"));
 
+    if (path == "/state") {
+        if (!QJsonDocument::fromJson(body).isObject())
+            return answer(400, error("the body is not a saved queue"));
+        p.adopt(body, flag("keep"), flag("paused"));
+        revise();
+        return answer(200, status()); // at once: its revision is what the sender waits for
+    }
     if (path == "/play") {
         const int index = whole("index").value_or(0);
         const bool shuffle = flag("shuffle");

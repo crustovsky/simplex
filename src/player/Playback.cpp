@@ -404,10 +404,27 @@ void Playback::restore(const QByteArray &saved)
 {
     int index = 0;
     double position = 0;
+    if (!tracksFromJson(saved, &index, &position, nullptr).isEmpty())
+        adopt(saved, false, true);
+}
+
+void Playback::adopt(const QByteArray &saved, bool keepPlaying, bool paused)
+{
+    int index = 0;
+    double position = 0;
     QJsonObject extra;
     const QList<Track> tracks = tracksFromJson(saved, &index, &position, &extra);
-    if (tracks.isEmpty() || !m_base.isValid())
+    if (!m_base.isValid())
         return;
+    if (tracks.isEmpty()) {
+        if (active()) {
+            m_player.stop();
+            clear();
+        }
+        return;
+    }
+    // Going on undisturbed only makes sense around the same track.
+    keepPlaying = keepPlaying && active() && tracks[index].id == m_queue.currentTrack().id;
     const QJsonArray order = extra["order"].toArray();
     m_order.clear();
     for (int i = 0; i < tracks.size(); ++i)
@@ -422,7 +439,25 @@ void Playback::restore(const QByteArray &saved)
         emit repeatChanged();
     }
     m_queue.reset(tracks, index);
-    load(position, true);
+    if (keepPlaying)
+        pushQueue();
+    else
+        load(position, paused);
+    emit changed();
+}
+
+void Playback::setRemote(bool remote)
+{
+    if (remote == m_remote || (remote && m_remoteHost.isEmpty()))
+        return;
+    m_remote = remote;
+    emit remoteChanged();
+}
+
+void Playback::setRemoteConnected(bool connected)
+{
+    if (std::exchange(m_remoteConnected, connected) != connected)
+        emit remoteChanged();
 }
 
 void Playback::setPaused(bool paused)
@@ -478,6 +513,8 @@ void Playback::seek(double seconds)
 
 void Playback::sendTimeline(const char *state)
 {
+    if (m_remote)
+        return; // the player that makes the sound reports it
     const Track &t = m_queue.currentTrack();
     const QString key = QString::fromLatin1(QUrl::toPercentEncoding(QString("/library/metadata/%1").arg(t.id)));
     // One arg() call: the encoded key holds "%2F", which a chained arg() would take for a marker.

@@ -6,6 +6,7 @@
 #endif
 #include "Headphones.h"
 #include "Playback.h"
+#include "RemotePlayer.h"
 #include "PlexSession.h"
 #include "Settings.h"
 #include "Theme.h"
@@ -186,11 +187,35 @@ int main(int argc, char *argv[])
     Library library(session, cacheDir);
     ArtNetworkFactory artNetwork(cacheDir + "/art");
 
-    MpvPlayer player(cacheDir + "/stream");
+    // The sound comes from here, or from a headless player elsewhere ("remoteHost" and
+    // "remoteToken" in the settings file; Settings then offers to play on it).
+    MpvPlayer mpv(cacheDir + "/stream");
+    Playback *playing = nullptr;
+    RemotePlayer remotePlayer([&playing] { return playing->saved(); });
+    PlayerSwitch player(mpv, remotePlayer);
     Playback playback(player, [&library](const QString &path) {
         QNetworkReply *reply = library.get(path);
         QObject::connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
     });
+    playing = &playback;
+    playback.setRemoteHost(settings.get("remoteHost"));
+    QObject::connect(&playback, &Playback::remoteChanged, &app, [&] {
+        if (playback.remote() == player.remote())
+            return;
+        player.useRemote(playback.remote());
+        if (playback.remote()) {
+            remotePlayer.connectTo(settings.get("remoteHost"), settings.get("remoteToken"));
+        } else {
+            remotePlayer.disconnectFromPlayer();
+            playback.adopt(playback.saved(), false, true); // what was playing there waits here, paused
+        }
+        settings.set("playRemote", playback.remote() ? "1" : "");
+        settings.save();
+    });
+    QObject::connect(&remotePlayer, &RemotePlayer::connectedChanged, &app,
+                     [&] { playback.setRemoteConnected(remotePlayer.connected()); });
+    QObject::connect(&remotePlayer, &RemotePlayer::adopt, &app,
+                     [&](const QByteArray &saved, bool paused) { playback.adopt(saved, false, paused); });
     playback.setDevice(settings.get("audioDevice"));
     playback.setLeveling(settings.get("leveling") == "1");
     QObject::connect(&playback, &Playback::levelingChanged, &app, [&] {
@@ -260,6 +285,8 @@ int main(int argc, char *argv[])
     QDir().mkpath(dataDir);
     if (QFile f(queuePath); f.open(QIODevice::ReadOnly))
         playback.restore(f.readAll());
+    if (settings.get("playRemote") == "1")
+        playback.setRemote(true); // as it was left; the player there says what it holds now
     // The restored queue is as old as its file: once there is a connection, ask what the
     // server knows about its tracks now (loved, measured loudness, the stream for the waveform).
     QObject::connect(&library, &Library::tracksFetched, &playback, &Playback::refresh);

@@ -44,6 +44,9 @@ class Playback : public QObject
     Q_PROPERTY(QString device READ device WRITE setDevice NOTIFY deviceChanged)
     // Loudness leveling: each track plays with the gain the server measured for it.
     Q_PROPERTY(bool leveling READ leveling WRITE setLeveling NOTIFY levelingChanged)
+    Q_PROPERTY(bool remote READ remote WRITE setRemote NOTIFY remoteChanged)
+    Q_PROPERTY(QString remoteHost READ remoteHost CONSTANT)
+    Q_PROPERTY(bool remoteConnected READ remoteConnected NOTIFY remoteChanged)
     // Headphone correction for the current output device, from an AutoEq ParametricEQ.txt.
     Q_PROPERTY(bool hasEq READ hasEq NOTIFY eqChanged)
     Q_PROPERTY(bool eqEnabled READ eqEnabled WRITE setEqEnabled NOTIFY eqChanged)
@@ -111,6 +114,17 @@ public:
     // The queue as saved between runs. restore() loads it paused, where it was.
     QByteArray saved() const;
     void restore(const QByteArray &saved);
+    // Take a whole state, as saved() gives it. keepPlaying: the queue changed around the
+    // playing track, which goes on; otherwise start at the state's place, paused or not.
+    void adopt(const QByteArray &saved, bool keepPlaying, bool paused);
+    // Playing on a headless player elsewhere (remoteHost in the settings file). The
+    // switching itself is done by whoever owns the players; this is what the interface sees.
+    bool remote() const { return m_remote; }
+    void setRemote(bool remote);
+    QString remoteHost() const { return m_remoteHost; }
+    void setRemoteHost(const QString &host) { m_remoteHost = host; }
+    bool remoteConnected() const { return m_remoteConnected; }
+    void setRemoteConnected(bool connected);
 
     void play(const QList<Track> &tracks, int index, bool shuffle = false);
     // Add after the current track (next) or at the end. Starts playing if nothing is.
@@ -139,6 +153,7 @@ signals:
     void deviceChanged();
     void rated(int trackId, int rating); // for the server: 10 for the heart, 0 to take it away
     void levelingChanged();
+    void remoteChanged();
     void eqChanged();
     void eqEdited(); // by the user: worth keeping
 
@@ -167,6 +182,8 @@ private:
     void applyGain();
     double m_position = 0;
     double m_playerDuration = 0;
+    bool m_remote = false, m_remoteConnected = false;
+    QString m_remoteHost;
     bool m_paused = false;
     bool m_buffering = false;
     bool m_failed = false;
