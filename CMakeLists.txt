@@ -7,6 +7,10 @@ set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 Test)
 # The tray icon goes through Qt's platform theme, whose headers are the private (QPA) ones.
+# Qt warns about that at every configure; it is known and wanted. What it means: the
+# program is built against one Qt and is to be built again when Qt moves to a new minor
+# version (see the README).
+set(QT_NO_PRIVATE_MODULE_WARNING ON)
 find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
 qt_standard_project_setup(REQUIRES 6.8)
 find_package(PkgConfig REQUIRED)
@@ -82,7 +86,9 @@ foreach(file ${style_files})
     get_filename_component(name ${file} NAME)
     set_source_files_properties(${file} PROPERTIES QT_RESOURCE_ALIAS ${name})
 endforeach()
-qt_add_qml_module(simplexstyle URI SimplexStyle VERSION 1.0 STATIC QML_FILES ${style_files})
+# A QML module's folder in the build is named after it, or qmllint cannot find it.
+qt_add_qml_module(simplexstyle URI SimplexStyle VERSION 1.0 STATIC
+    OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/SimplexStyle QML_FILES ${style_files})
 target_link_libraries(simplex PRIVATE simplexstyleplugin)
 
 file(GLOB icon_files CONFIGURE_DEPENDS data/icons/*.svg)
