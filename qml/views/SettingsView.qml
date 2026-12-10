@@ -70,12 +70,21 @@ Item {
                 onClicked: eqMenu.popup()
                 Menu {
                     id: eqMenu
-                    width: 250 // the standard 200 cuts "Import ParametricEQ.txt…" off
+                    // On, off and remove only show once there is a correction to act on.
                     MenuItem {
                         text: Playback.eqEnabled ? qsTr("Switch off") : qsTr("Switch on")
-                        enabled: Playback.hasEq
+                        visible: Playback.hasEq
+                        height: visible ? implicitHeight : 0
                         onTriggered: Playback.eqEnabled = !Playback.eqEnabled
                     }
+                    MenuItem { text: qsTr("Import a file…"); onTriggered: eqFile.open() }
+                    MenuItem {
+                        text: qsTr("Remove")
+                        visible: Playback.hasEq
+                        height: visible ? implicitHeight : 0
+                        onTriggered: Playback.removeEq()
+                    }
+                }
                     MenuItem { text: qsTr("Import ParametricEQ.txt…"); onTriggered: eqFile.open() }
                     MenuItem { text: qsTr("Remove"); enabled: Playback.hasEq; onTriggered: Playback.removeEq() }
                 }
