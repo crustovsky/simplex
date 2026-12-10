@@ -6,6 +6,7 @@ import Simplex
 Item {
     id: root
     property int playlistId
+    Component.onDestruction: Library.closePlaylist(playlistId)
     property string title
     signal back()
 

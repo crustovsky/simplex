@@ -93,6 +93,7 @@ public:
     // Playlists live on the server. Edits show at once and are then sent; if the
     // server refuses one, the list is read again.
     Q_INVOKABLE void openPlaylist(int playlistId);
+    Q_INVOKABLE void closePlaylist(int playlistId); // its page is gone: let go of its tracks
     Q_INVOKABLE void createPlaylist(const QString &title);
     Q_INVOKABLE void renamePlaylist(int playlistId, const QString &title);
     Q_INVOKABLE void deletePlaylist(int playlistId);
@@ -146,6 +147,8 @@ private:
     PlaylistsModel m_playlists;
     TracksModel m_playlistTracks;
     int m_openPlaylist = 0;
+    int m_playlistRun = 0; // counts the loads, so that parts of an earlier one are dropped
+    void loadPlaylistPart(int playlistId, int start, int run);
     int m_levelsStream = 0; // whose levels are shown or being asked for
     int m_levelsRun = 0;    // counts the requests, so that only the latest one retries
     QList<qreal> m_levels;
