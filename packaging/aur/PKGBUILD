@@ -1,6 +1,6 @@
 # Maintainer: Michal Skorupka <michal@skorupka.me>
 pkgname=simplex
-pkgver=0.1.0
+pkgver=0.5.0
 pkgrel=1
 pkgdesc="Lean desktop music player for Duplex and other Plex-compatible servers: albums first, gapless, a fraction of Plexamp's memory"
 arch=('x86_64' 'aarch64')
