@@ -3,6 +3,7 @@
 #include "Player.h"
 
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QQmlEngine>
@@ -264,9 +265,10 @@ void Playback::setDevice(const QString &name)
     emit deviceChanged();
 }
 
-void Playback::setEq(const QString &text, bool enabled)
+void Playback::setEq(const QString &text, bool enabled, const QString &name)
 {
     m_eqText = text;
+    m_eqName = text.isEmpty() ? QString() : name;
     m_eq = parseParametricEq(text);
     m_eqEnabled = enabled && !m_eq.isEmpty();
     m_player.setEq(m_eqEnabled ? m_eq : Eq());
@@ -277,7 +279,7 @@ void Playback::setEqEnabled(bool enabled)
 {
     if (enabled == m_eqEnabled || m_eq.isEmpty())
         return;
-    setEq(m_eqText, enabled);
+    setEq(m_eqText, enabled, m_eqName);
     emit eqEdited();
 }
 
@@ -298,11 +300,18 @@ QString Playback::importEq(const QUrl &file)
     if (f.size() > 64 * 1024)
         return tr("That is not a ParametricEQ.txt file.");
     const QString text = QString::fromUtf8(f.readAll());
-    if (parseParametricEq(text).isEmpty())
+    if (!useEq(text, QFileInfo(f).completeBaseName()))
         return tr("No filters found. Pick the ParametricEQ.txt of your headphones from AutoEq.");
-    setEq(text, true);
-    emit eqEdited();
     return {};
+}
+
+bool Playback::useEq(const QString &text, const QString &name)
+{
+    if (parseParametricEq(text).isEmpty())
+        return false;
+    setEq(text, true, name);
+    emit eqEdited();
+    return true;
 }
 
 void Playback::removeEq()

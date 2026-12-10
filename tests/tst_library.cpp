@@ -1,4 +1,5 @@
 #include "FakeHttp.h"
+#include "Headphones.h"
 #include "Library.h"
 #include "PlexSession.h"
 #include "Settings.h"
@@ -165,6 +166,41 @@ private slots:
         s.library.showLevels(0); // another track, without any
         QVERIFY(s.library.levels().isEmpty());
         QCOMPARE(changed.size(), 2);
+    }
+
+    // Headphone corrections from AutoEq's results, served here by the fake server.
+    void headphonesAreFoundAndFetched()
+    {
+        server.handler = [](auto, auto path, auto) -> FakeHttp::Reply {
+            if (path == "/results/INDEX.md")
+                return {200, "# Index\nSome words.\n\n"
+                             "- [Sennheiser HD 600](./oratory1990/over-ear/Sennheiser%20HD%20600) by oratory1990\n"
+                             "- [Sennheiser HD 600](./crinacle/GRAS%2043AG-7%20over-ear/Sennheiser%20HD%20600) by crinacle on GRAS 43AG-7\n"
+                             "- [Evil](../../../etc/passwd) by nobody\n"
+                             "- [1MORE Aero (ANC Off)](./HypetheSonics/GRAS%20RA0045%20in-ear/1MORE%20Aero%20(ANC%20Off)) by HypetheSonics on GRAS RA0045\n"};
+            if (path == "/results/crinacle/GRAS%2043AG-7%20over-ear/Sennheiser%20HD%20600/Sennheiser%20HD%20600%20ParametricEQ.txt")
+                return {200, "Preamp: -6.3 dB\nFilter 1: ON LSC Fc 105 Hz Gain 6.5 dB Q 0.70\n"};
+            return {404, {}};
+        };
+        Headphones headphones(QUrl(server.url() + "/results/"), dir.path() + "/autoeq");
+        QSignalSpy picked(&headphones, &Headphones::picked);
+        headphones.load();
+        QVERIFY(headphones.loading());
+        QTRY_COMPARE_WITH_TIMEOUT(headphones.total(), 3, 5000); // not the one pointing outside
+        QCOMPARE(headphones.rowCount(), 0); // nothing typed, nothing listed
+        headphones.setQuery("hd 600 crin");
+        QCOMPARE(headphones.rowCount(), 1);
+        QCOMPARE(headphones.index(0).data(Headphones::SourceRole).toString(), "crinacle on GRAS 43AG-7");
+        headphones.pick(0);
+        QTRY_COMPARE_WITH_TIMEOUT(picked.size(), 1, 5000);
+        QVERIFY(picked[0][0].toString().startsWith("Preamp: -6.3 dB"));
+        QCOMPARE(picked[0][1].toString(), "Sennheiser HD 600 (crinacle on GRAS 43AG-7)");
+        // A model whose file is missing says so and picks nothing.
+        headphones.setQuery("aero");
+        QCOMPARE(headphones.rowCount(), 1);
+        headphones.pick(0);
+        QTRY_VERIFY_WITH_TIMEOUT(!headphones.error().isEmpty(), 5000);
+        QCOMPARE(picked.size(), 1);
     }
 
     void theFilterNarrowsAlbumsAndArtists()

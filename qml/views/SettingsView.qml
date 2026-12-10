@@ -6,6 +6,7 @@ import Simplex
 // The few settings there are.
 Item {
     id: root
+    signal headphonesRequested()
 
     PageHeader {
         id: header
@@ -64,8 +65,8 @@ Item {
                 title: qsTr("Headphone correction")
                 // For the output device above; each device keeps its own.
                 subtitle: eqError.length > 0 ? eqError
-                          : !Playback.hasEq ? qsTr("Off. Import an AutoEq ParametricEQ.txt")
-                          : Playback.eqEnabled ? Playback.eqSummary : qsTr("Off (%1)").arg(Playback.eqSummary)
+                          : !Playback.hasEq ? qsTr("Off. Find your headphones")
+                          : Playback.eqEnabled ? Playback.eqName : qsTr("Off (%1)").arg(Playback.eqName)
                 property string eqError
                 onClicked: eqMenu.popup()
                 Menu {
@@ -77,6 +78,7 @@ Item {
                         height: visible ? implicitHeight : 0
                         onTriggered: Playback.eqEnabled = !Playback.eqEnabled
                     }
+                    MenuItem { text: qsTr("Find headphones…"); onTriggered: root.headphonesRequested() }
                     MenuItem { text: qsTr("Import a file…"); onTriggered: eqFile.open() }
                     MenuItem {
                         text: qsTr("Remove")

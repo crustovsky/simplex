@@ -4,6 +4,7 @@
 #ifdef SIMPLEX_MPRIS
 #include "Mpris.h"
 #endif
+#include "Headphones.h"
 #include "Playback.h"
 #include "PlexSession.h"
 #include "Settings.h"
@@ -75,6 +76,10 @@ static void captureScreens(const QString &folder, QQmlApplicationEngine &engine,
         {"playlists", section("playlists")},
         {"search", [=, &library] { go(2)(); library.setQuery("live"); }},
         {"settings", go(3)},
+        {"headphones", [=] {
+             QMetaObject::invokeMethod(window, "showHeadphones");
+             Headphones::create(nullptr, nullptr)->setQuery("hd 600");
+         }},
         {"album", [=] { go(0)(); album(); }},
         {"artist", [=, &library] {
              go(0)();
@@ -178,7 +183,8 @@ int main(int argc, char *argv[])
     playback.setDevice(settings.get("audioDevice"));
     // Headphone correction is kept per output device: the file's text and whether it is on.
     const auto useEq = [&] {
-        playback.setEq(settings.get("eq:" + playback.device()), settings.get("eqOn:" + playback.device()) == "1");
+        playback.setEq(settings.get("eq:" + playback.device()), settings.get("eqOn:" + playback.device()) == "1",
+                       settings.get("eqName:" + playback.device()));
     };
     useEq();
     QObject::connect(&playback, &Playback::deviceChanged, &app, [&, useEq] {
@@ -189,8 +195,12 @@ int main(int argc, char *argv[])
     QObject::connect(&playback, &Playback::eqEdited, &app, [&] {
         settings.set("eq:" + playback.device(), playback.eqText());
         settings.set("eqOn:" + playback.device(), playback.eqEnabled() ? "1" : "");
+        settings.set("eqName:" + playback.device(), playback.eqName());
         settings.save();
     });
+    // Corrections can also be looked up by headphone model, in AutoEq's published results.
+    Headphones headphones(QUrl("https://raw.githubusercontent.com/jaakkopasanen/AutoEq/master/results/"), cacheDir + "/autoeq");
+    QObject::connect(&headphones, &Headphones::picked, &playback, &Playback::useEq);
     const auto useServer = [&] { playback.setServer(session.serverUrl(), session.serverToken()); };
     QObject::connect(&session, &PlexSession::stateChanged, &playback, useServer);
     useServer();
