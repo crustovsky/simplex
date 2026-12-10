@@ -85,9 +85,6 @@ Item {
                         onTriggered: Playback.removeEq()
                     }
                 }
-                    MenuItem { text: qsTr("Import ParametricEQ.txt…"); onTriggered: eqFile.open() }
-                    MenuItem { text: qsTr("Remove"); enabled: Playback.hasEq; onTriggered: Playback.removeEq() }
-                }
                 FileDialog {
                     id: eqFile
                     title: qsTr("AutoEq ParametricEQ.txt")
