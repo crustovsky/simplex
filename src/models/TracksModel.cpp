@@ -24,6 +24,7 @@ QVariant TracksModel::data(const QModelIndex &index, int role) const
     case DiscRole: return t.disc;
     case NumberRole: return t.index;
     case DurationRole: return formatDuration(t.durationMs);
+    case ThumbRole: return t.thumb;
     }
     return {};
 }
@@ -31,7 +32,7 @@ QVariant TracksModel::data(const QModelIndex &index, int role) const
 QHash<int, QByteArray> TracksModel::roleNames() const
 {
     return {{IdRole, "trackId"}, {TitleRole, "title"}, {ArtistRole, "artist"},
-            {DiscRole, "disc"}, {NumberRole, "number"}, {DurationRole, "duration"}};
+            {DiscRole, "disc"}, {NumberRole, "number"}, {DurationRole, "duration"}, {ThumbRole, "thumb"}};
 }
 
 void TracksModel::setTracks(const QList<Track> &tracks)

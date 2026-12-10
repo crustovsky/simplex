@@ -8,7 +8,7 @@ class TracksModel : public QAbstractListModel
 {
     Q_OBJECT
 public:
-    enum Role { IdRole = Qt::UserRole + 1, TitleRole, ArtistRole, DiscRole, NumberRole, DurationRole };
+    enum Role { IdRole = Qt::UserRole + 1, TitleRole, ArtistRole, DiscRole, NumberRole, DurationRole, ThumbRole };
 
     using QAbstractListModel::QAbstractListModel;
 

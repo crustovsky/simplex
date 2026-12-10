@@ -38,20 +38,18 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 1
-            Label {
+            Marquee {
                 Layout.fillWidth: true
                 text: Playback.artist
                 color: Theme.text
                 opacity: 0.8
-                elide: Text.ElideRight
                 font.pixelSize: 12
             }
-            Label {
+            Marquee {
                 Layout.fillWidth: true
                 text: Playback.failed ? qsTr("Could not play. Press play to try again.")
                                      : Playback.buffering ? qsTr("Buffering…") : Playback.title
                 color: Theme.text
-                elide: Text.ElideRight
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
             }

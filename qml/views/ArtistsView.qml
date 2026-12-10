@@ -30,8 +30,8 @@ Item {
             id: grid
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: 6
-            Layout.rightMargin: 6
+            Layout.leftMargin: 4
+            Layout.rightMargin: 4
             clip: true
             readonly property int columns: Math.max(3, Math.floor(width / 120))
             cellWidth: Math.floor(width / columns)
@@ -51,20 +51,22 @@ Item {
 
                 Cover {
                     id: picture
-                    x: 6
+                    x: 4
                     y: 4
-                    width: parent.width - 12
+                    width: parent.width - 8
                     height: width
                     radius: width / 2
                     thumb: cell.thumb
                 }
-                Label {
+                HoverHandler { id: cellHover }
+                Marquee {
                     anchors { top: picture.bottom; left: parent.left; right: parent.right; topMargin: 5; leftMargin: 2; rightMargin: 2 }
+                    centered: true
+                    active: cellHover.hovered
+                    pause: 600
                     text: cell.title
                     color: Theme.text
                     font.pixelSize: 12
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
                 }
                 Label {
                     anchors { top: picture.bottom; left: parent.left; right: parent.right; topMargin: 21 }

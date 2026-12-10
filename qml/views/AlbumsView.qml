@@ -52,8 +52,8 @@ Item {
         AlbumGrid {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: 7
-            Layout.rightMargin: 7
+            Layout.leftMargin: 5
+            Layout.rightMargin: 5
             model: Library.albums
             onAlbumPicked: (albumId, title, artist, year, thumb) => root.albumPicked(albumId, title, artist, year, thumb)
         }

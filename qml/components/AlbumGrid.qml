@@ -11,7 +11,7 @@ GridView {
     clip: true
     readonly property int columns: Math.max(2, Math.floor(width / 160))
     cellWidth: Math.floor(width / columns)
-    cellHeight: cellWidth + 44
+    cellHeight: cellWidth + 40
     reuseItems: true
     ScrollBar.vertical: ScrollBar {}
 
@@ -24,27 +24,30 @@ GridView {
         required property string thumb
         width: grid.cellWidth
         height: grid.cellHeight
+        HoverHandler { id: cellHover }
 
         Cover {
             id: cover
-            x: 5
-            y: 5
-            width: parent.width - 10
+            x: 3
+            y: 3
+            width: parent.width - 6
             height: width
             thumb: cell.thumb
         }
-        Label {
+        Marquee {
             anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 4 }
+            active: cellHover.hovered
+            pause: 600
             text: cell.title
             color: Theme.text
-            elide: Text.ElideRight
             font.pixelSize: 12
         }
-        Label {
+        Marquee {
             anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 20 }
+            active: cellHover.hovered
+            pause: 600
             text: grid.showArtist ? cell.artist : (cell.year > 0 ? cell.year : "")
             color: Theme.subtext
-            elide: Text.ElideRight
             font.pixelSize: 11
         }
         TapHandler {

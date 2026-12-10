@@ -33,19 +33,18 @@ Item {
             Cover {
                 id: art
                 x: 12
-                width: Math.min(Math.round(list.width * 0.4), 220)
+                width: Math.min(Math.round(list.width * 0.5), 260)
                 height: width
                 thumb: root.thumb
             }
             Column {
                 anchors { left: art.right; leftMargin: 14; right: parent.right; rightMargin: 12; top: art.top }
                 spacing: 2
-                Label {
+                Marquee {
                     width: parent.width
                     text: root.artist
                     color: Theme.text
                     font.pixelSize: 14
-                    elide: Text.ElideRight
                 }
                 Label {
                     visible: root.year > 0
@@ -121,13 +120,14 @@ Item {
                 font.pixelSize: 13
                 horizontalAlignment: Text.AlignRight
             }
-            Label {
+            Marquee {
                 id: name
                 anchors { left: position.right; leftMargin: 10; right: more.left; top: parent.top; topMargin: 7 }
+                active: hover.hovered
+                pause: 600
                 text: row.title
                 color: row.trackId === Playback.trackId ? Theme.accent : Theme.text
                 font.pixelSize: 14
-                elide: Text.ElideRight
             }
             Label {
                 anchors { left: name.left; top: name.bottom; topMargin: 1 }

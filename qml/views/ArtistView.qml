@@ -33,7 +33,7 @@ Item {
             Cover {
                 id: picture
                 x: 12
-                width: Math.min(Math.round(list.width * 0.36), 200)
+                width: Math.min(Math.round(list.width * 0.46), 240)
                 height: width
                 radius: width / 2
                 thumb: root.thumb

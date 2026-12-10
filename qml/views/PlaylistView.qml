@@ -56,8 +56,10 @@ Item {
                 required property string title
                 required property string artist
                 required property string duration
+                required property string thumb
                 width: list.width
-                height: 44
+                height: 46
+                HoverHandler { id: rowHover }
 
                 // The row lifts out of the list while it is dragged by its grip.
                 Rectangle {
@@ -75,15 +77,11 @@ Item {
 
                     RowLayout {
                         anchors.fill: parent
-                        spacing: 8
-                        Label {
-                            Layout.preferredWidth: 28
+                        spacing: 6
+                        Item {
+                            Layout.preferredWidth: 26
                             Layout.fillHeight: true
-                            text: "≡"
-                            color: Theme.faint
-                            font.pixelSize: 18
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
+                            Icon { anchors.centerIn: parent; name: "grip"; size: 16; color: Theme.faint }
                             MouseArea {
                                 id: grip
                                 anchors.fill: parent
@@ -92,30 +90,36 @@ Item {
                                 drag.axis: Drag.YAxis
                             }
                         }
+                        Cover {
+                            Layout.preferredWidth: 38
+                            Layout.preferredHeight: 38
+                            radius: 3
+                            thumb: row.thumb
+                        }
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 0
-                            Label {
+                            spacing: 1
+                            Marquee {
                                 Layout.fillWidth: true
+                                active: rowHover.hovered
+                                pause: 600
                                 text: row.title
                                 color: row.trackId === Playback.trackId ? Theme.accent : Theme.text
-                                elide: Text.ElideRight
+                                font.pixelSize: 14
                             }
                             Label {
                                 Layout.fillWidth: true
-                                text: row.artist
-                                color: Theme.faint
-                                font.pixelSize: 11
+                                text: row.artist + " · " + row.duration
+                                color: Theme.subtext
+                                font.pixelSize: 12
                                 elide: Text.ElideRight
                             }
                             TapHandler { onTapped: Library.playPlaylist(row.index, false) }
                         }
-                        Label {
-                            text: row.duration
-                            color: Theme.faint
-                        }
-                        ToolButton {
-                            text: "✕"
+                        IconButton {
+                            name: "close"
+                            size: 16
+                            color: Theme.subtext
                             onClicked: Library.removeFromPlaylist(row.index)
                         }
                     }

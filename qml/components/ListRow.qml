@@ -24,11 +24,11 @@ Item {
     }
     Cover {
         id: picture
-        anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
         visible: root.thumb.length > 0 || (!root.icon && root.round)
-        width: 44
-        height: 44
-        radius: root.round ? 22 : 4
+        width: 48
+        height: 48
+        radius: root.round ? 24 : 4
         thumb: root.thumb
     }
     Icon {
@@ -48,20 +48,23 @@ Item {
             verticalCenter: parent.verticalCenter
         }
         spacing: 1
-        Label {
+        // Lines that do not fit scroll while the pointer is on the row.
+        Marquee {
             width: parent.width
+            active: hover.hovered
+            pause: 600
             text: root.title
             color: root.highlighted ? Theme.accent : Theme.text
             font.pixelSize: 14
-            elide: Text.ElideRight
         }
-        Label {
+        Marquee {
             width: parent.width
             visible: text.length > 0
+            active: hover.hovered
+            pause: 600
             text: root.subtitle
             color: Theme.subtext
             font.pixelSize: 12
-            elide: Text.ElideRight
         }
     }
     HoverHandler { id: hover }

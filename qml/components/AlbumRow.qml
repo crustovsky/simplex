@@ -8,7 +8,7 @@ Column {
     property alias model: list.model
     property string heading
     signal albumPicked(int albumId, string title, string artist, int year, string thumb)
-    spacing: 10
+    spacing: 8
     visible: list.count > 0
 
     SectionHeader {
@@ -19,11 +19,11 @@ Column {
     ListView {
         id: list
         width: root.width
-        height: 164
+        height: 190
         orientation: ListView.Horizontal
-        spacing: 12
-        leftMargin: 12
-        rightMargin: 12
+        spacing: 8
+        leftMargin: 10
+        rightMargin: 10
         clip: true
 
         delegate: Item {
@@ -33,27 +33,30 @@ Column {
             required property string artist
             required property int year
             required property string thumb
-            width: 120
+            width: 148
             height: list.height
+            HoverHandler { id: cellHover }
 
             Cover {
                 id: cover
-                width: 120
-                height: 120
+                width: 148
+                height: 148
                 thumb: cell.thumb
             }
-            Label {
+            Marquee {
                 anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 6 }
+                active: cellHover.hovered
+                pause: 600
                 text: cell.title
                 color: Theme.text
-                elide: Text.ElideRight
                 font.pixelSize: 13
             }
-            Label {
+            Marquee {
                 anchors { top: cover.bottom; left: cover.left; right: cover.right; topMargin: 24 }
+                active: cellHover.hovered
+                pause: 600
                 text: cell.artist
                 color: Theme.subtext
-                elide: Text.ElideRight
                 font.pixelSize: 12
             }
             TapHandler {

@@ -8,7 +8,7 @@ Item {
     property string title
     property bool canGoBack: true
     signal back()
-    implicitHeight: 48
+    implicitHeight: 44
 
     IconButton {
         anchors { left: parent.left; leftMargin: 4; verticalCenter: parent.verticalCenter }
@@ -16,13 +16,12 @@ Item {
         name: "back"
         onClicked: root.back()
     }
-    Label {
+    Marquee {
         anchors { left: parent.left; right: parent.right; leftMargin: 48; rightMargin: 48; verticalCenter: parent.verticalCenter }
+        centered: true
         text: root.title
         color: Theme.text
         font.pixelSize: 17
         font.weight: Font.DemiBold
-        horizontalAlignment: Text.AlignHCenter
-        elide: Text.ElideRight
     }
 }

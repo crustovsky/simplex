@@ -22,14 +22,14 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 16
-        anchors.topMargin: 4
-        spacing: 6
+        anchors.margins: 10
+        anchors.topMargin: 2
+        spacing: 4
 
         // A handle to close it with.
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: 22
+            Layout.preferredHeight: 16
             Rectangle {
                 anchors.centerIn: parent
                 width: 34
@@ -71,9 +71,11 @@ Item {
                     required property string title
                     required property string artist
                     required property string duration
+                    required property string thumb
                     required property bool current
                     width: list.width
                     height: 46
+                    HoverHandler { id: rowHover }
 
                     // The row lifts out of the list while it is dragged by its grip.
                     Rectangle {
@@ -105,15 +107,22 @@ Item {
                                     drag.axis: Drag.YAxis
                                 }
                             }
+                            Cover {
+                                Layout.preferredWidth: 38
+                                Layout.preferredHeight: 38
+                                radius: 3
+                                thumb: row.thumb
+                            }
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 1
-                                Label {
+                                Marquee {
                                     Layout.fillWidth: true
+                                    active: rowHover.hovered
+                                    pause: 600
                                     text: row.title
                                     color: row.current ? Theme.accent : Theme.text
                                     font.pixelSize: 14
-                                    elide: Text.ElideRight
                                 }
                                 Label {
                                     Layout.fillWidth: true
@@ -173,12 +182,14 @@ Item {
         Marquee {
             Layout.fillWidth: true
             Layout.topMargin: 4
+            centered: true
             text: Playback.artist
             color: Theme.text
             font.pixelSize: 14
         }
         Marquee {
             Layout.fillWidth: true
+            centered: true
             text: Playback.failed ? qsTr("Could not play. Press play to try again.")
                                  : Playback.buffering ? qsTr("Buffering…") : Playback.title
             color: Theme.text
@@ -187,6 +198,7 @@ Item {
         }
         Marquee {
             Layout.fillWidth: true
+            centered: true
             text: Playback.album
             color: Theme.subtext
             font.pixelSize: 14
