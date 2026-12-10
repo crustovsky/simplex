@@ -70,6 +70,7 @@ Item {
                 onClicked: eqMenu.popup()
                 Menu {
                     id: eqMenu
+                    width: 250 // the standard 200 cuts "Import ParametricEQ.txt…" off
                     MenuItem {
                         text: Playback.eqEnabled ? qsTr("Switch off") : qsTr("Switch on")
                         enabled: Playback.hasEq
