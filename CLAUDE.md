@@ -38,14 +38,14 @@ Arch build deps: `qt6-base qt6-declarative qt6-svg mpv cmake ninja`.
 CMakeLists.txt
 src/
   main.cpp
-  api/        PlexSession (plex.tv sign-in, discovery, connection probing), PlexParse and DuplexParse (JSON into plain structs), Library (what the library views show), ArtNetwork (cover requests with the token header)
+  api/        PlexSession (plex.tv sign-in, discovery, connection probing), PlexParse and DuplexParse (JSON into plain structs), Library (what the library views show), ArtNetwork (cover requests with the token header), Headphones (corrections looked up in AutoEq's results)
   models/     QAbstractListModel subclasses: Artists, Albums, Tracks, Search, Queue, Playlists
   player/     Player (interface), MpvPlayer, Playback (queue, timeline reports, save and restore)
   platform/   Mpris (Linux), Tray (the platform theme's tray icon), NowPlayingMac.mm (macOS)
   util/       Settings (JSON file, user-only), ArtColors (dominant colours and the blurred backdrop from cover art), Theme (colours, dark or light, window size), small helpers
 qml/
   Main.qml
-  views/      Home, Library (its parts), Albums, Artists, Playlists, Search, Settings, Album, Artist, Playlist, NowPlaying (with the queue), SignIn
+  views/      Home, Library (its parts), Albums, Artists, Playlists, Search, Settings, Headphones, Album, Artist, Playlist, NowPlaying (with the queue), SignIn
   components/ reusable controls: Cover, Icon and IconButton, PageHeader, SectionHeader, ListRow, TrackRow (a reorderable track, for the queue and playlists), PlayerBar, NavBar, Marquee, Backdrop
   style/      the Basic style, customised: our own Button and TextField; everything else falls back to Basic
 tests/        Qt Test: API parsing, session flow and the library against fake servers (FakeHttp.h), queue logic, player state machine (fake backend)
@@ -150,7 +150,7 @@ Must have, nothing else:
 ## Later phases (do not build yet)
 
 - Phase 2, Shoulds: transcoded quality with a separate remote setting (once Duplex transcodes), artist page grouped by release type (once Duplex provides it), soft transitions, loudness leveling (ReplayGain tags computed on the server, e.g. rsgain), sample rate matching, collections, ratings, smart playlists, multiple libraries, font/grid size, Sweet Fades (needs the engine swap).
-- Phase 2, headphone correction with AutoEq profiles: **built.** Settings imports a `ParametricEQ.txt` from https://github.com/jaakkopasanen/AutoEq; `parseParametricEq` (`util/Eq`) turns it into a preamp and a list of filters (type, frequency, gain, Q); the file's text and an on/off flag are kept per output device in settings (`eq:<device>`, `eqOn:<device>`). `Player::setEq` takes the parsed list; `MpvPlayer` turns it into an mpv `af` chain (`volume`, `equalizer`, `lowshelf`, `highshelf`), so a later engine can apply the same data. Off by default; no bundled database, no EQ editor, no other equalizer. The file picker is `FileDialog` from QtQuick.Dialogs (the desktop's own dialog through the portal; no QtWidgets).
+- Phase 2, headphone correction with AutoEq profiles: **built.** Settings imports a `ParametricEQ.txt` from https://github.com/jaakkopasanen/AutoEq; `parseParametricEq` (`util/Eq`) turns it into a preamp and a list of filters (type, frequency, gain, Q); the file's text and an on/off flag are kept per output device in settings (`eq:<device>`, `eqOn:<device>`). `Player::setEq` takes the parsed list; `MpvPlayer` turns it into an mpv `af` chain (`volume`, `equalizer`, `lowshelf`, `highshelf`), so a later engine can apply the same data. Off by default; no bundled database, no EQ editor, no other equalizer. The Headphones page looks a model up online instead: `Headphones` (`src/api`) fetches AutoEq's `results/INDEX.md` from raw.githubusercontent.com (about 110 kB compressed, 8850 entries, kept in a disk cache), searches it locally, and downloads the picked model's `ParametricEQ.txt`. That is the one place the app talks to a host other than plex.tv and the server; the requests carry only the path. The file picker is `FileDialog` from QtQuick.Dialogs (the desktop's own dialog through the portal; no QtWidgets).
 - Phase 3, mobile: separate SwiftUI iOS app with offline mode, downloads, keep played music, CarPlay. Not part of this repo unless decided otherwise.
 - Phase 4, remote control: control a headless player (initially Plexamp headless on a Raspberry Pi via the Plex Companion protocol) from this app.
 
