@@ -75,6 +75,38 @@ private slots:
             QVERIFY2(!line.contains("server-token"), line.constData());
     }
 
+    // A server with two music libraries: the first is used, the other can be picked and is remembered.
+    void anotherLibraryCanBePicked()
+    {
+        const auto loaded = server.handler;
+        server.handler = [loaded](auto method, auto path, auto head) -> FakeHttp::Reply {
+            if (path == "/library/sections")
+                return {200, "{\"MediaContainer\":{\"Directory\":[{\"key\":\"1\",\"type\":\"artist\",\"title\":\"Music\"},"
+                             "{\"key\":\"4\",\"type\":\"movie\",\"title\":\"Films\"},{\"key\":\"7\",\"type\":\"artist\",\"title\":\"Live\"}]}}"};
+            if (path.startsWith("/library/sections/7/all?type=9"))
+                return {200, "{\"MediaContainer\":{\"Metadata\":[]}}"};
+            return loaded(method, path, head);
+        };
+        {
+            Signed s(dir.path(), server.url());
+            QTRY_VERIFY_WITH_TIMEOUT(rows(s.library.albums()) > 0, 5000);
+            QCOMPARE(s.session.libraries().size(), 2);
+            QCOMPARE(s.session.libraryTitle(), "Music");
+            s.session.pickLibrary("4"); // not a music library
+            QCOMPARE(s.session.libraryKey(), "1");
+            s.session.pickLibrary("7");
+            QCOMPARE(s.session.libraryTitle(), "Live");
+            QCOMPARE(rows(s.library.albums()), 0); // the other library's albums are gone at once
+            QTRY_VERIFY_WITH_TIMEOUT(server.seen.contains("GET /library/sections/7/all?type=9"), 5000);
+            QTRY_VERIFY_WITH_TIMEOUT(s.library.empty(), 5000);
+        }
+        Settings settings(dir.path() + "/settings.json");
+        PlexSession again(settings, "http://127.0.0.1:9");
+        again.start();
+        QTRY_COMPARE_WITH_TIMEOUT(again.state(), PlexSession::Connected, 5000);
+        QCOMPARE(again.libraryTitle(), "Live");
+    }
+
     void aLibraryWithoutAlbumsSaysSo()
     {
         const auto loaded = server.handler;

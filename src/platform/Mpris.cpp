@@ -113,8 +113,12 @@ void Mpris::updateArt()
                                    + QString::fromLatin1(QUrl::toPercentEncoding(thumb)));
     connect(reply, &QNetworkReply::finished, this, [this, reply, thumb] {
         reply->deleteLater();
-        if (reply->error() != QNetworkReply::NoError || thumb != m_thumb)
+        if (thumb != m_thumb)
             return;
+        if (reply->error() != QNetworkReply::NoError) {
+            m_thumb.clear(); // so that the next change of track asks again
+            return;
+        }
         // A new name per cover, so programs that cache by address notice the change.
         QDir dir(m_artDir);
         dir.mkpath(".");

@@ -25,6 +25,7 @@ Library::Library(PlexSession &session, const QString &cacheDir, QObject *parent)
 {
     s_instance = this;
     connect(&session, &PlexSession::stateChanged, this, &Library::connectionChanged);
+    connect(&session, &PlexSession::libraryChanged, this, &Library::clear);
     // Show the last known library at once, before any reply (and while still connecting).
     ArtNetworkFactory::setServer(session.serverUrl(), session.serverToken());
     QFile f(snapshotPath());
@@ -62,7 +63,19 @@ QString Library::snapshotPath() const
 void Library::connectionChanged()
 {
     if (m_session.state() == PlexSession::SignedOut) {
-        // Answers still on their way belong to the account that just left.
+        clear();
+        ArtNetworkFactory::setServer({}, {});
+        return;
+    }
+    if (m_session.state() != PlexSession::Connected)
+        return;
+    load();
+}
+
+void Library::clear()
+{
+    {
+        // Answers still on their way belong to the account, or the library, that just left.
         for (QNetworkReply *reply : m_net.findChildren<QNetworkReply *>())
             reply->abort();
         m_loaded = false;
@@ -75,13 +88,14 @@ void Library::connectionChanged()
         m_playlistTracks.setTracks({});
         m_tracks.setTracks({});
         m_visited.clear();
+        ++*m_cleared;
         QFile::remove(snapshotPath());
-        ArtNetworkFactory::setServer({}, {});
         emit tracksChanged();
-        return;
     }
-    if (m_session.state() != PlexSession::Connected)
-        return;
+}
+
+void Library::load()
+{
     ArtNetworkFactory::setServer(m_session.serverUrl(), m_session.serverToken());
     // The restored queue asked for its levels before there was a connection: ask now.
     if (m_levels.isEmpty())
@@ -101,10 +115,11 @@ void Library::connectionChanged()
         if (json == m_albumsJson)
             return;
         setAllAlbums(json);
-        QThreadPool::globalInstance()->start([path = snapshotPath(), json] {
+        QThreadPool::globalInstance()->start([path = snapshotPath(), json, was = m_cleared->load(), cleared = m_cleared] {
             QDir().mkpath(QFileInfo(path).absolutePath());
             QSaveFile f(path);
-            if (f.open(QIODevice::WriteOnly) && f.write(json) == json.size())
+            // Not after signing out or changing library meanwhile: the file was removed for a reason.
+            if (f.open(QIODevice::WriteOnly) && f.write(json) == json.size() && cleared->load() == was)
                 f.commit();
         });
     });

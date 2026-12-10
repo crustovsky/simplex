@@ -31,7 +31,9 @@ QList<PlexServer> parseServers(const QByteArray &json)
         for (const QJsonValue &c : o["connections"].toArray()) {
             const QJsonObject co = c.toObject();
             const QUrl uri(co["uri"].toString());
-            if (!co["relay"].toBool() && uri.isValid() && !uri.host().isEmpty())
+            // Not in the clear: the server's token goes with every request.
+            const bool safe = uri.scheme() == "https" || uri.host().startsWith("127.") || uri.host() == "localhost" || uri.host() == "::1";
+            if (!co["relay"].toBool() && uri.isValid() && !uri.host().isEmpty() && safe)
                 s.connections.append(uri);
         }
         servers.append(s);
@@ -39,18 +41,19 @@ QList<PlexServer> parseServers(const QByteArray &json)
     return servers;
 }
 
-static QJsonObject musicLibrary(const QByteArray &json)
+QList<MusicLibrary> musicLibraries(const QByteArray &json)
 {
+    QList<MusicLibrary> out;
     const QJsonObject container = QJsonDocument::fromJson(json).object()["MediaContainer"].toObject();
     for (const QJsonValue &v : container["Directory"].toArray()) {
-        if (v.toObject()["type"].toString() == "artist")
-            return v.toObject();
+        const QJsonObject o = v.toObject();
+        if (o["type"].toString() == "artist" && !o["key"].toString().isEmpty())
+            out.append({o["key"].toString(), o["title"].toString()});
     }
-    return {};
+    return out;
 }
 
-QString musicLibraryTitle(const QByteArray &json) { return musicLibrary(json)["title"].toString(); }
-QString musicLibraryKey(const QByteArray &json) { return musicLibrary(json)["key"].toString(); }
+
 
 QUrl authUrl(const QString &clientId, const QString &code, const QString &product)
 {

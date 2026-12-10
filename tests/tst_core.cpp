@@ -64,10 +64,10 @@ private slots:
 
     void musicLibrary()
     {
-        QCOMPARE(musicLibraryTitle(fixture("sections_duplex.json")), "Music");
-        QCOMPARE(musicLibraryKey(fixture("sections_duplex.json")), "1");
-        QVERIFY(musicLibraryTitle(fixture("sections_ghost.json")).isEmpty()); // the ghost PMS
-        QVERIFY(musicLibraryTitle("not json").isEmpty());
+        QCOMPARE(musicLibraries(fixture("sections_duplex.json")).value(0).title, "Music");
+        QCOMPARE(musicLibraries(fixture("sections_duplex.json")).value(0).key, "1");
+        QVERIFY(musicLibraries(fixture("sections_ghost.json")).isEmpty()); // the ghost PMS
+        QVERIFY(musicLibraries("not json").isEmpty());
     }
 
     void authLink()

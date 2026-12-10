@@ -50,6 +50,28 @@ QString PlexSession::serverToken() const { return m_settings.get("serverToken");
 QString PlexSession::serverId() const { return m_settings.get("serverId"); }
 QString PlexSession::libraryKey() const { return m_settings.get("libraryKey"); }
 
+QVariantList PlexSession::libraries() const
+{
+    QVariantList out;
+    for (const MusicLibrary &l : m_libraries)
+        out.append(QVariantMap{{"key", l.key}, {"title", l.title}});
+    return out;
+}
+
+void PlexSession::pickLibrary(const QString &key)
+{
+    for (const MusicLibrary &l : m_libraries) {
+        if (l.key != key || key == libraryKey())
+            continue;
+        m_settings.set("libraryKey", key);
+        m_settings.save();
+        m_libraryTitle = l.title;
+        emit libraryChanged();          // what is shown belongs to the other library
+        emit stateChanged();            // and the new one is loaded as after connecting
+        return;
+    }
+}
+
 QNetworkRequest PlexSession::request(const QUrl &url, const QString &token) const
 {
     QNetworkRequest r(url);
@@ -274,17 +296,25 @@ void PlexSession::probeFinished(QNetworkReply *reply, const PlexServer &server)
     const QUrl base = reply->property("base").toUrl();
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     const QByteArray body = reply->readAll();
-    const QString library = reply->error() == QNetworkReply::NoError ? musicLibraryTitle(body) : QString();
+    const QList<MusicLibrary> libraries = reply->error() == QNetworkReply::NoError ? musicLibraries(body) : QList<MusicLibrary>();
 
-    if (!library.isEmpty()) {
+    if (!libraries.isEmpty()) {
         abortAll(); // first good connection wins
         m_rediscover = false;
-        m_libraryTitle = library;
+        // The library chosen before, while the server still has it; else its first.
+        m_libraries = libraries;
+        MusicLibrary chosen = libraries.first();
+        if (m_settings.get("serverId") == server.id || server.id.isEmpty()) {
+            for (const MusicLibrary &l : libraries)
+                if (l.key == m_settings.get("libraryKey"))
+                    chosen = l;
+        }
+        m_libraryTitle = chosen.title;
         m_settings.set("serverUrl", base.toString());
         m_settings.set("serverToken", server.accessToken);
         m_settings.set("serverName", server.name);
         m_settings.set("serverId", server.id);
-        m_settings.set("libraryKey", musicLibraryKey(body));
+        m_settings.set("libraryKey", chosen.key);
         m_settings.save();
         setState(Connected);
         return;
@@ -320,6 +350,7 @@ void PlexSession::signOut(const QString &reason)
     m_settings.save();
     m_servers.clear();
     m_libraryTitle.clear();
+    m_libraries.clear();
     emit serversChanged();
     setState(SignedOut, reason);
 }

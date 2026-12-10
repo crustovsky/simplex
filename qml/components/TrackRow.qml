@@ -69,7 +69,7 @@ Item {
                     pause: 600
                     text: row.title
                     color: row.highlighted ? Theme.accent : Theme.text
-                    font.pixelSize: 14
+                    font.pixelSize: 14 * Theme.fontScale
                 }
                 Marquee {
                     Layout.fillWidth: true
@@ -77,7 +77,7 @@ Item {
                     pause: 600
                     text: row.artist + " · " + row.duration
                     color: Theme.subtext
-                    font.pixelSize: 12
+                    font.pixelSize: 12 * Theme.fontScale
                 }
                 TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: row.played() }
             }

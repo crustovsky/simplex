@@ -43,14 +43,14 @@ Rectangle {
                 text: Playback.artist
                 color: Theme.text
                 opacity: 0.8
-                font.pixelSize: 12
+                font.pixelSize: 12 * Theme.fontScale
             }
             Marquee {
                 Layout.fillWidth: true
                 text: Playback.failed ? qsTr("Could not play. Press play to try again.")
                                      : Playback.buffering ? qsTr("Buffering…") : Playback.title
                 color: Theme.text
-                font.pixelSize: 13
+                font.pixelSize: 13 * Theme.fontScale
                 font.weight: Font.DemiBold
             }
         }

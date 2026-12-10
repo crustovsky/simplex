@@ -6,6 +6,7 @@
 #endif
 #include "Headphones.h"
 #include "Playback.h"
+#include "RemotePlayer.h"
 #include "PlexSession.h"
 #include "Settings.h"
 #include "Theme.h"
@@ -51,7 +52,12 @@ static void captureScreens(const QString &folder, QQmlApplicationEngine &engine,
     const auto child = [window](const char *name) { return window->findChild<QObject *>(name); };
     const auto first = [](QAbstractItemModel *model, const char *role) {
         // The first row, or the one SIMPLEX_SCREENSHOT_ROW names (to look at a particular artist).
-        const int row = qMin(qEnvironmentVariableIntValue("SIMPLEX_SCREENSHOT_ROW"), qMax(0, model->rowCount() - 1));
+        int row = qMin(qEnvironmentVariableIntValue("SIMPLEX_SCREENSHOT_ROW"), qMax(0, model->rowCount() - 1));
+        // Or the album SIMPLEX_SCREENSHOT_ALBUM names by its id.
+        const int albumIdRole = model->roleNames().key("albumId", -1);
+        for (int i = 0; albumIdRole >= 0 && i < model->rowCount(); ++i)
+            if (model->index(i, 0).data(albumIdRole).toInt() == qEnvironmentVariableIntValue("SIMPLEX_SCREENSHOT_ALBUM"))
+                row = i;
         return model->index(row, 0).data(model->roleNames().key(role));
     };
     const auto go = [=](int place) { return [=] { QMetaObject::invokeMethod(window, "go", Q_ARG(QVariant, place)); }; };
@@ -73,8 +79,9 @@ static void captureScreens(const QString &folder, QQmlApplicationEngine &engine,
     auto *steps = new QList<Step>{
         {"home", [] {}},
         {"library", go(1)},
-        {"albums", section("albums")},
-        {"artists", section("artists")},
+        // SIMPLEX_SCREENSHOT_FILTER narrows the grid for its picture.
+        {"albums", [=, &library] { section("albums")(); library.setFilter(qEnvironmentVariable("SIMPLEX_SCREENSHOT_FILTER")); }},
+        {"artists", [=, &library] { library.setFilter({}); section("artists")(); }},
         {"playlists", section("playlists")},
         {"search", [=, &library] { go(2)(); library.setQuery("live"); }},
         {"settings", go(3)},
@@ -165,8 +172,13 @@ int main(int argc, char *argv[])
 
     // One instance per data folder (so a run with its own XDG_DATA_HOME stands apart).
     // A second launch tells the first to show its window, and leaves.
-    const QString instanceName = "simplex-" + QString::fromLatin1(QCryptographicHash::hash(
+    QString instanceName = "simplex-" + QString::fromLatin1(QCryptographicHash::hash(
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation).toUtf8(), QCryptographicHash::Sha1).toHex().left(12));
+#ifdef Q_OS_LINUX
+    // In the user's own runtime folder, where nobody else can listen under our name.
+    if (const QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation); !runtime.isEmpty())
+        instanceName = runtime + '/' + instanceName;
+#endif
     {
         QLocalSocket running;
         running.connectToServer(instanceName);
@@ -186,11 +198,35 @@ int main(int argc, char *argv[])
     Library library(session, cacheDir);
     ArtNetworkFactory artNetwork(cacheDir + "/art");
 
-    MpvPlayer player(cacheDir + "/stream");
+    // The sound comes from here, or from a headless player elsewhere ("remoteHost" and
+    // "remoteToken" in the settings file; Settings then offers to play on it).
+    MpvPlayer mpv(cacheDir + "/stream");
+    Playback *playing = nullptr;
+    RemotePlayer remotePlayer([&playing] { return playing->saved(); });
+    PlayerSwitch player(mpv, remotePlayer);
     Playback playback(player, [&library](const QString &path) {
         QNetworkReply *reply = library.get(path);
         QObject::connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
     });
+    playing = &playback;
+    playback.setRemoteHost(settings.get("remoteHost"));
+    QObject::connect(&playback, &Playback::remoteChanged, &app, [&] {
+        if (playback.remote() == player.remote())
+            return;
+        player.useRemote(playback.remote());
+        if (playback.remote()) {
+            remotePlayer.connectTo(settings.get("remoteHost"), settings.get("remoteToken"));
+        } else {
+            remotePlayer.disconnectFromPlayer();
+            playback.adopt(playback.saved(), false, true); // what was playing there waits here, paused
+        }
+        settings.set("playRemote", playback.remote() ? "1" : "");
+        settings.save();
+    });
+    QObject::connect(&remotePlayer, &RemotePlayer::connectedChanged, &app,
+                     [&] { playback.setRemoteConnected(remotePlayer.connected()); });
+    QObject::connect(&remotePlayer, &RemotePlayer::adopt, &app,
+                     [&](const QByteArray &saved, bool paused) { playback.adopt(saved, false, paused); });
     playback.setDevice(settings.get("audioDevice"));
     playback.setLeveling(settings.get("leveling") == "1");
     QObject::connect(&playback, &Playback::levelingChanged, &app, [&] {
@@ -260,6 +296,8 @@ int main(int argc, char *argv[])
     QDir().mkpath(dataDir);
     if (QFile f(queuePath); f.open(QIODevice::ReadOnly))
         playback.restore(f.readAll());
+    if (settings.get("playRemote") == "1")
+        playback.setRemote(true); // as it was left; the player there says what it holds now
     // The restored queue is as old as its file: once there is a connection, ask what the
     // server knows about its tracks now (loved, measured loudness, the stream for the waveform).
     QObject::connect(&library, &Library::tracksFetched, &playback, &Playback::refresh);
@@ -283,7 +321,7 @@ int main(int argc, char *argv[])
     QThreadPool saver; // one thread, so saves land in the order they were asked for
     saver.setMaxThreadCount(1);
     QObject::connect(&playback, &Playback::changed, &app, [&] {
-        saver.start([saveQueue, json = playback.saved()] { saveQueue(json); });
+        saver.start([saveQueue, json = playback.snapshot()] { saveQueue(json()); });
     });
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&] {
         saver.waitForDone();
@@ -336,8 +374,10 @@ int main(int argc, char *argv[])
         // Without this connection Qt ends the program with an error box.
         QObject::connect(window, &QQuickWindow::sceneGraphError, &app, [&](QQuickWindow::SceneGraphError, const QString &message) {
             qWarning("%s", qPrintable(message));
-            if (!tryVulkan)
+            if (!tryVulkan) { // OpenGL was the second try: give up
                 QCoreApplication::exit(1);
+                return;
+            }
             instance.close(); // or the new run would take this one for the running instance
             QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
             env.insert("QSG_RHI_BACKEND", "opengl");
@@ -367,8 +407,10 @@ int main(int argc, char *argv[])
     // With a tray icon, closing the window only hides it and the music goes on.
     // Without a tray host there is no way back to a hidden window, so closing quits.
     Tray tray(playback, app.windowIcon());
+    bool trayInUse = false;
     const auto useTray = [&] {
-        if (!tray.start())
+        // The bar may come and go; the tray registers again by itself, the rest is set up once.
+        if (!tray.start() || std::exchange(trayInUse, true))
             return;
         app.setQuitOnLastWindowClosed(false);
         QObject::connect(&tray, &Tray::quitRequested, &app, &QCoreApplication::quit);

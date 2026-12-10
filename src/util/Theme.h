@@ -29,6 +29,10 @@ class Theme : public QObject
     // The size the window opens at, from windowWidth and windowHeight in the settings file.
     Q_PROPERTY(int windowWidth READ windowWidth CONSTANT)
     Q_PROPERTY(int windowHeight READ windowHeight CONSTANT)
+    // From the settings file as well: coverSize is the width of a cover in the album grid
+    // and the Home rows, fontScale multiplies every text size (1 leaves them alone).
+    Q_PROPERTY(int coverSize READ coverSize CONSTANT)
+    Q_PROPERTY(qreal fontScale READ fontScale CONSTANT)
     // Device pixels per logical pixel of the window, fractions included (1.25, 1.5).
     Q_PROPERTY(qreal pixelRatio READ pixelRatio NOTIFY pixelRatioChanged)
     Q_PROPERTY(bool dark READ dark NOTIFY colorsChanged)
@@ -58,6 +62,8 @@ public:
     void setPixelRatio(qreal ratio);
     int windowWidth() const { return m_windowWidth; }
     int windowHeight() const { return m_windowHeight; }
+    int coverSize() const { return m_coverSize; }
+    qreal fontScale() const { return m_fontScale; }
     bool dark() const;
 
     QColor window() const { return m_window; }
@@ -95,6 +101,8 @@ private:
     int m_mode = 0;
     qreal m_pixelRatio = 1;
     int m_windowWidth = 340, m_windowHeight = 580;
+    int m_coverSize = 100;
+    qreal m_fontScale = 1;
     QString m_thumb;
     QPointer<QNetworkReply> m_reply;
     QImage m_cover; // the small copy the colours and the backdrop are made from

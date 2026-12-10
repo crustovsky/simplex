@@ -6,6 +6,7 @@
 #include <QObject>
 #include <QStringList>
 #include <QTimer>
+#include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
 class QJSEngine;
@@ -26,6 +27,9 @@ class PlexSession : public QObject
     Q_PROPERTY(QStringList serverNames READ serverNames NOTIFY serversChanged)
     Q_PROPERTY(QString serverName READ serverName NOTIFY stateChanged)
     Q_PROPERTY(QString libraryTitle READ libraryTitle NOTIFY stateChanged)
+    // The server's music libraries ({key, title}) and the one in use.
+    Q_PROPERTY(QVariantList libraries READ libraries NOTIFY stateChanged)
+    Q_PROPERTY(QString libraryKey READ libraryKey NOTIFY stateChanged)
     // True once a server is remembered: the library can show while connecting.
     Q_PROPERTY(bool hasServer READ hasServer NOTIFY stateChanged)
 
@@ -51,6 +55,8 @@ public:
     QStringList serverNames() const;
     QString serverName() const;
     QString libraryTitle() const { return m_libraryTitle; }
+    QVariantList libraries() const;
+    Q_INVOKABLE void pickLibrary(const QString &key);
     bool hasServer() const { return !libraryKey().isEmpty(); }
 
     // Address and token for server requests, valid while Connected.
@@ -69,6 +75,7 @@ public:
 
 signals:
     void stateChanged();
+    void libraryChanged(); // another of the server's libraries was picked
     void errorChanged();
     void authUrlChanged();
     void serversChanged();
@@ -100,4 +107,5 @@ private:
     QStringList m_probeErrors;
     bool m_rediscover = false; // the remembered connection is being tried first
     QString m_libraryTitle;
+    QList<MusicLibrary> m_libraries;
 };

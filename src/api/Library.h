@@ -7,6 +7,8 @@
 #include "TracksModel.h"
 
 #include <QCache>
+#include <atomic>
+#include <memory>
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QPointer>
@@ -73,7 +75,6 @@ public:
     bool empty() const { return m_loaded && m_albumCount == 0; }
     QString query() const { return m_query; }
     void setQuery(const QString &text); // searches after a short pause in typing
-    const TracksModel &trackList() const { return m_tracks; }
     int sort() const { return m_albums.sort(); }
     void setSort(int sort);
     bool descending() const { return m_albums.descending(); }
@@ -134,6 +135,8 @@ signals:
 
 private:
     void connectionChanged();
+    void clear(); // forget what is shown: signed out, or another library chosen
+    void load();
     QUrl artAt(const QString &thumb, int size) const;
     void setAllAlbums(const QByteArray &json);
     void search();
@@ -170,4 +173,5 @@ private:
     QCache<int, QList<Track>> m_visited{50};
     QPointer<QNetworkReply> m_albumReply;
     int m_openAlbum = 0;
+    std::shared_ptr<std::atomic<int>> m_cleared = std::make_shared<std::atomic<int>>(0); // counts clear()
 };
