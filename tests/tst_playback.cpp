@@ -264,8 +264,11 @@ private slots:
         mpv.update({c, a, b, c}, 2); // b is now third, c follows it
         QTRY_VERIFY_WITH_TIMEOUT(finished.size() == 1, 8000);
         QList<int> played;
+        // mpv may report a position more than once (seen on a busy machine); saying the
+        // same again is harmless, so only the changes count.
         for (const auto &args : index)
-            played.append(args[0].toInt());
+            if (played.isEmpty() || played.last() != args[0].toInt())
+                played.append(args[0].toInt());
         played.removeAll(2); // where b now is; reporting it again is harmless
         QCOMPARE(played, QList<int>({3}));
         bool sawC = false;

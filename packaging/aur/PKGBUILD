@@ -1,8 +1,9 @@
 # Maintainer: Michal Skorupka <michal@skorupka.me>
-pkgname=simplex
+pkgname=simplex-player
+_name=simplex
 pkgver=0.5.0
 pkgrel=1
-pkgdesc="Lean desktop music player for Duplex and other Plex-compatible servers: albums first, gapless, a fraction of Plexamp's memory"
+pkgdesc="Small desktop music player for Plex Media Server and compatible servers: albums first, gapless, light"
 arch=('x86_64' 'aarch64')
 url="https://github.com/crustovsky/simplex"
 license=('MIT')
@@ -11,12 +12,14 @@ makedepends=('cmake' 'ninja' 'pkgconf')
 optdepends=('qt6-wayland: run as a Wayland window'
             'vulkan-icd-loader: draw with Vulkan (less memory than OpenGL)'
             'xdg-desktop-portal: the desktop file chooser for importing a headphone correction')
+# SimpleX Chat's desktop package installs a simplex.desktop of its own.
+conflicts=('simplex-desktop')
 options=('!debug')
-source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+source=("$_name-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
 build() {
-  cmake -S "$pkgname-$pkgver" -B build -G Ninja \
+  cmake -S "$_name-$pkgver" -B build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build build
 }
@@ -29,5 +32,5 @@ check() {
 
 package() {
   DESTDIR="$pkgdir" cmake --install build
-  install -Dm644 "$pkgname-$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$_name-$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

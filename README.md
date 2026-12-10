@@ -46,7 +46,7 @@ Each [release](https://github.com/crustovsky/simplex/releases) carries
 a pacman package built on Arch:
 
 ```sh
-sudo pacman -U simplex-*.pkg.tar.zst
+sudo pacman -U simplex-player-*.pkg.tar.zst
 ```
 
 Anywhere else, [build it from source](#building-from-source).
