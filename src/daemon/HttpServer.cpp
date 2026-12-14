@@ -2,6 +2,7 @@
 
 #include "Control.h"
 
+#include <QFile>
 #include <QJsonDocument>
 #include <QTcpSocket>
 #include <QTimer>
@@ -17,15 +18,34 @@ static QByteArray json(const QJsonObject &o)
     return QJsonDocument(o).toJson(QJsonDocument::Compact);
 }
 
-static void respond(QTcpSocket *s, int status, const QJsonObject &body)
+// more: further header lines, each ending in \r\n.
+static void send(QTcpSocket *s, int status, const QByteArray &type, const QByteArray &body, const QByteArray &more = {})
 {
     static const QHash<int, QByteArray> words{{200, "OK"}, {400, "Bad Request"}, {401, "Unauthorized"},
                                               {404, "Not Found"}, {502, "Bad Gateway"}};
-    const QByteArray text = json(body) + '\n';
     s->write("HTTP/1.1 " + QByteArray::number(status) + ' ' + words.value(status, "Error")
-             + "\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: "
-             + QByteArray::number(text.size()) + "\r\n\r\n" + text);
+             + "\r\nContent-Type: " + type + "\r\n" + more + "Connection: close\r\nContent-Length: "
+             + QByteArray::number(body.size()) + "\r\n\r\n" + body);
     s->disconnectFromHost();
+}
+
+static void respond(QTcpSocket *s, int status, const QJsonObject &body)
+{
+    send(s, status, "application/json", json(body) + '\n');
+}
+
+// The page that controls the player from a browser (web/index.html). It holds no secret
+// and may do nothing but talk to the address it came from.
+static void sendPage(QTcpSocket *s)
+{
+    static const QByteArray page = [] {
+        QFile f(":/web/index.html");
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    }();
+    send(s, 200, "text/html; charset=utf-8", page,
+         "Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+         "img-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'\r\n"
+         "X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nCache-Control: no-cache\r\n");
 }
 
 HttpServer::HttpServer(Control &control, const QString &token, QObject *parent)
@@ -81,14 +101,19 @@ void HttpServer::read(QTcpSocket *s, QTimer *patience)
         else if (lower.startsWith("content-type:"))
             form = lower.contains("x-www-form-urlencoded");
     }
+    const QList<QByteArray> first = lines.value(0).trimmed().split(' ');
+    const QUrl url = QUrl::fromEncoded(first.value(1));
+    const bool page = first.value(0) == "GET" && url.path() == "/"; // anyone may have the page itself
     if (!s->property("allowed").toBool()) {
         // Whoever sits at this machine may, and anyone else shows the token. A page in a
         // browser here is not "whoever sits here": it says where it comes from (Origin),
         // or reaches us under a name of its own (Host), and then needs the token as well.
+        // Our own page, opened here under a name of this machine, is the one exception:
+        // its Origin is the very address it asks.
         const QByteArray name = host.left(host.lastIndexOf(':') < 0 ? host.size() : host.lastIndexOf(':'));
-        const bool local = s->peerAddress().isLoopback() && origin.isEmpty()
+        const bool local = s->peerAddress().isLoopback() && (origin.isEmpty() || origin.toLower() == "http://" + host)
                         && (name == "127.0.0.1" || name == "localhost" || name == "[::1]");
-        if (!local && (m_token.isEmpty() || bearer != m_token)) {
+        if (!page && !local && (m_token.isEmpty() || bearer != m_token)) {
             s->disconnect(s, &QTcpSocket::readyRead, nullptr, nullptr);
             return respond(s, 401, {{"error", "the token is missing or wrong"}});
         }
@@ -104,10 +129,10 @@ void HttpServer::read(QTcpSocket *s, QTimer *patience)
     s->disconnect(s, &QTcpSocket::readyRead, nullptr, nullptr);
     const QByteArray body = s->readAll().mid(end + 4);
 
-    const QList<QByteArray> first = lines.value(0).trimmed().split(' ');
     if (first.size() < 2)
         return respond(s, 400, {{"error", "not an HTTP request"}});
-    const QUrl url = QUrl::fromEncoded(first[1]);
+    if (page)
+        return sendPage(s);
     QUrlQuery query(url);
     if (form) { // a form body says the same things as the address does
         for (const auto &[key, value] : QUrlQuery(QString::fromLatin1(body.trimmed())).queryItems())
@@ -122,6 +147,16 @@ void HttpServer::read(QTcpSocket *s, QTimer *patience)
         return;
     }
     const QPointer<QTcpSocket> socket(s);
+    if (first[0] == "GET" && url.path() == "/cover") {
+        return m_control.cover(query, [socket](int status, const QByteArray &data) {
+            if (!socket)
+                return;
+            if (status == 200)
+                send(socket, 200, "image/jpeg", data, "Cache-Control: private, max-age=86400\r\n");
+            else
+                respond(socket, status, {{"error", QString::fromUtf8(data)}});
+        });
+    }
     m_control.handle(first[0], url.path(), query, body, [socket](int status, const QJsonObject &answer) {
         if (socket) // the answer may come after the asker has gone
             respond(socket, status, answer);

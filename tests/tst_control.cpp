@@ -138,6 +138,21 @@ private slots:
         const int hits = found["artists"].toArray().size() + found["albums"].toArray().size() + found["tracks"].toArray().size();
         QVERIFY(hits > 0);
         QVERIFY(music.seen.last().contains("query=some%20thing"));
+
+        // An artist's albums, newest first.
+        music.handler = [](auto, auto path, auto) -> FakeHttp::Reply {
+            if (path == "/library/metadata/5/children")
+                return {200, R"({"MediaContainer":{"Metadata":[
+                    {"ratingKey":"1","title":"First","parentTitle":"Them","year":1994},
+                    {"ratingKey":"2","title":"Second","parentTitle":"Them","year":1997}]}})"};
+            return {404, "{}"};
+        };
+        const QJsonArray albums = r.ask("GET", "/albums?artist=5").second["albums"].toArray();
+        QCOMPARE(albums.size(), 2);
+        QCOMPARE(albums[0].toObject()["title"].toString(), "Second");
+        QCOMPARE(albums[0].toObject()["id"].toInt(), 2);
+        QCOMPARE(r.ask("GET", "/albums?artist=6").first, 404);
+        QCOMPARE(r.ask("GET", "/albums?artist=../5").first, 400);
     }
 
     // Over HTTP, with what to do in a form body as Qt and curl -d send it.
@@ -163,6 +178,66 @@ private slots:
         QCOMPARE(send("POST", "/seek", "position=12").second["position"].toDouble(), 12.0);
         QCOMPARE(send("GET", "/status").first, 200);
         QCOMPARE(send("POST", "/nothing").first, 404);
+    }
+
+    // What a browser needs: the page for anyone, everything else for those with the token,
+    // the cover through the player, and the queue in parts.
+    void servesABrowser()
+    {
+        Rig r(dir.path(), url());
+        QTRY_COMPARE(r.session.state(), PlexSession::Connected);
+        const auto handler = music.handler;
+        music.handler = [handler](auto method, auto path, auto head) -> FakeHttp::Reply {
+            if (path.startsWith("/photo/:/transcode"))
+                return {200, "a picture"};
+            return handler(method, path, head);
+        };
+        HttpServer http(r.control, "secret");
+        QVERIFY(http.listen(QHostAddress::LocalHost));
+        const QByteArray here = "127.0.0.1:" + QByteArray::number(http.serverPort());
+        QNetworkAccessManager net;
+        struct Got { int status; QByteArray type, body; };
+        const auto send = [&](const QByteArray &verb, const QString &path, const QList<QPair<QByteArray, QByteArray>> &headers = {}) {
+            QNetworkRequest request{QUrl("http://" + here + path)};
+            for (const auto &[name, value] : headers)
+                request.setRawHeader(name, value);
+            QNetworkReply *reply = net.sendCustomRequest(request, verb);
+            (void)QTest::qWaitFor([reply] { return reply->isFinished(); }, 3000);
+            reply->deleteLater();
+            return Got{reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(),
+                       reply->header(QNetworkRequest::ContentTypeHeader).toByteArray(), reply->readAll()};
+        };
+        const QPair<QByteArray, QByteArray> elsewhere{"Host", "player.lan:32600"}, token{"Authorization", "Bearer secret"};
+
+        // The page goes to anyone; what it then asks needs the token.
+        const Got page = send("GET", "/", {elsewhere});
+        QCOMPARE(page.status, 200);
+        QVERIFY(page.type.startsWith("text/html"));
+        QVERIFY(page.body.contains("<title>Simplex</title>"));
+        QCOMPARE(send("GET", "/status", {elsewhere}).status, 401);
+        QCOMPARE(send("GET", "/status", {elsewhere, token}).status, 200);
+        QCOMPARE(send("GET", "/cover", {elsewhere}).status, 401);
+
+        // Opened on this machine, our own page needs none; a page from elsewhere does.
+        QCOMPARE(send("POST", "/pause", {{"Origin", "http://" + here}}).status, 200);
+        QCOMPARE(send("POST", "/pause", {{"Origin", "http://example.com"}}).status, 401);
+        QCOMPARE(send("POST", "/pause", {elsewhere, {"Origin", "http://player.lan:32600"}}).status, 401);
+
+        QCOMPARE(send("GET", "/cover").status, 404); // nothing playing
+        QCOMPARE(send("POST", "/play?album=42").status, 200);
+        const int album = r.playback.tracks()[0].albumId;
+        QCOMPARE(send("GET", QString("/cover?album=%1").arg(album + 1)).status, 404); // not the one playing
+        const Got cover = send("GET", QString("/cover?album=%1&size=300").arg(album));
+        QCOMPARE(cover.status, 200);
+        QCOMPARE(cover.type, "image/jpeg");
+        QCOMPARE(cover.body, "a picture");
+        QVERIFY(music.seen.last().contains("width=300&height=300"));
+        QVERIFY(music.seen.last().contains("%2Flibrary%2Fmetadata%2F"));
+
+        const QJsonObject part = QJsonDocument::fromJson(send("GET", "/queue?from=1&count=2").body).object();
+        QCOMPARE(part["from"].toInt(), 1);
+        QCOMPARE(part["tracks"].toArray().size(), 2);
+        QCOMPARE(part["tracks"].toArray()[0].toObject()["id"], r.playback.tracks()[1].id);
     }
 
     // The app as a remote control: its own Playback over a RemotePlayer, against the daemon.

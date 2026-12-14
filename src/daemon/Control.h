@@ -18,8 +18,12 @@ std::function<QNetworkReply *(const QString &)> serverGet(QNetworkAccessManager 
 // desktop app and anything else are remote controls that all see the same state.
 //
 //   GET  /status                 what is playing, where, and how
-//   GET  /queue                  the tracks of the queue
+//   GET  /queue                  the tracks of the queue; from=N&count=M for a part of it
+//   GET  /cover?album=ID&size=N  the playing track's cover as a JPEG, N pixels wide (HttpServer asks cover());
+//                                album says whose is expected (404 when another plays) and keeps a browser's
+//                                cache from showing the last album's
 //   GET  /search?q=text          artists, albums and tracks on the server, with their ids
+//   GET  /albums?artist=ID       that artist's albums, newest first
 //   POST /play?album=ID          replace the queue and play; also playlist=ID or track=ID,ID..
 //                                with index=N to start at another track and shuffle=1
 //   POST /add?album=ID           append to the queue (same sources); next=1 puts it after the current track
@@ -48,12 +52,18 @@ public:
     void handle(const QByteArray &method, const QString &path, const QUrlQuery &query, const QByteArray &body, const Answer &answer);
     QJsonObject status() const;
 
+    // The playing track's cover from the music server, so that a page in a browser needs
+    // no token of the server's: 200 with the JPEG, or another status with what went wrong.
+    using Picture = std::function<void(int status, const QByteArray &data)>;
+    void cover(const QUrlQuery &query, const Picture &answer);
+
 signals:
     void changed(); // the status is no longer what it was (not for the position ticking on)
 
 private:
-    QJsonObject queue() const;
+    QJsonObject queue(int from, int count) const;
     void search(const QString &text, const Answer &answer);
+    void albums(const QString &artist, const Answer &answer);
     // Fetches the tracks a request names (album, playlist or track ids), then calls use.
     void withTracks(const QUrlQuery &query, const Answer &answer, const std::function<void(const QList<struct Track> &)> &use);
 
