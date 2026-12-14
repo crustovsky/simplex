@@ -8,11 +8,17 @@
 #include <QJsonDocument>
 #include <QNetworkReply>
 #include <QTimer>
+#include <climits>
 
 static QJsonObject trackJson(const Track &t)
 {
     return {{"id", t.id}, {"title", t.title}, {"artist", t.artist}, {"album", t.album}, {"albumId", t.albumId},
             {"duration", t.durationMs / 1000.0}, {"format", t.format}, {"loved", t.loved}};
+}
+
+static QJsonObject albumJson(const Album &a)
+{
+    return {{"id", a.id}, {"title", a.title}, {"artist", a.artist}, {"year", a.year}};
 }
 
 static QJsonObject error(const QString &text)
@@ -71,12 +77,35 @@ QJsonObject Control::status() const
     return out;
 }
 
-QJsonObject Control::queue() const
+QJsonObject Control::queue(int from, int count) const
 {
+    const QList<Track> &all = m_playback.tracks();
+    from = qBound(0, from, int(all.size()));
     QJsonArray tracks;
-    for (const Track &t : m_playback.tracks())
-        tracks.append(trackJson(t));
-    return {{"index", m_playback.index()}, {"tracks", tracks}};
+    for (int i = from; i < all.size() && i - from < count; ++i)
+        tracks.append(trackJson(all[i]));
+    return {{"index", m_playback.index()}, {"from", from}, {"tracks", tracks}};
+}
+
+void Control::cover(const QUrlQuery &query, const Picture &answer)
+{
+    const QString thumb = m_playback.thumb();
+    if (thumb.isEmpty())
+        return answer(404, "nothing is playing, or it has no cover");
+    if (query.hasQueryItem("album") && query.queryItemValue("album").toInt() != m_playback.tracks()[m_playback.index()].albumId)
+        return answer(404, "another album is playing");
+    const int size = query.queryItemValue("size").toInt();
+    if (m_session.state() != PlexSession::Connected)
+        return answer(502, "not connected to the music server");
+    const QString side = QString::number(qBound(64, size ? size : 600, 1024));
+    QNetworkReply *reply = m_get("/photo/:/transcode?width=" + side + "&height=" + side + "&format=jpeg&url="
+                                 + QString::fromLatin1(QUrl::toPercentEncoding(thumb)));
+    connect(reply, &QNetworkReply::finished, this, [reply, answer] {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError)
+            return answer(502, reply->errorString().toUtf8());
+        answer(200, reply->readAll());
+    });
 }
 
 void Control::search(const QString &text, const Answer &answer)
@@ -96,12 +125,35 @@ void Control::search(const QString &text, const Answer &answer)
             if (hit.kind == SearchHit::ArtistHit)
                 artists.append(QJsonObject{{"id", hit.artist.id}, {"name", hit.artist.title}});
             else if (hit.kind == SearchHit::AlbumHit)
-                albums.append(QJsonObject{{"id", hit.album.id}, {"title", hit.album.title}, {"artist", hit.album.artist},
-                                          {"year", hit.album.year}});
+                albums.append(albumJson(hit.album));
             else
                 tracks.append(trackJson(hit.track));
         }
         answer(200, {{"artists", artists}, {"albums", albums}, {"tracks", tracks}});
+    });
+}
+
+void Control::albums(const QString &artist, const Answer &answer)
+{
+    bool number = false;
+    artist.toInt(&number);
+    if (!number)
+        return answer(400, error("artist takes an id"));
+    if (m_session.state() != PlexSession::Connected)
+        return answer(502, error("not connected to the music server"));
+    QNetworkReply *reply = m_get("/library/metadata/" + artist + "/children");
+    connect(reply, &QNetworkReply::finished, this, [reply, answer] {
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::ContentNotFoundError)
+            return answer(404, error("the music server knows no such artist"));
+        if (reply->error() != QNetworkReply::NoError)
+            return answer(502, error(reply->errorString()));
+        QList<Album> found = parseAlbums(reply->readAll());
+        std::stable_sort(found.begin(), found.end(), [](const Album &a, const Album &b) { return a.year > b.year; });
+        QJsonArray albums;
+        for (const Album &a : found)
+            albums.append(albumJson(a));
+        answer(200, {{"albums", albums}});
     });
 }
 
@@ -183,13 +235,15 @@ void Control::handle(const QByteArray &method, const QString &path, const QUrlQu
         if (path == "/status")
             return answer(200, status());
         if (path == "/queue")
-            return answer(200, queue());
+            return answer(200, queue(whole("from").value_or(0), whole("count").value_or(INT_MAX)));
         if (path == "/state")
             return answer(200, {{"state", QJsonDocument::fromJson(p.saved()).object()}, {"paused", p.paused()},
                                 {"revision", m_revision}});
         if (path == "/search")
             return search(query.queryItemValue("q", QUrl::FullyDecoded), answer);
-        return answer(404, error("no such thing to read; see /status, /queue, /search"));
+        if (path == "/albums")
+            return albums(query.queryItemValue("artist"), answer);
+        return answer(404, error("no such thing to read; see /status, /queue, /search, /albums"));
     }
     if (method != "POST")
         return answer(400, error("GET reads, POST acts"));

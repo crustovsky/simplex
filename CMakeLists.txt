@@ -147,6 +147,10 @@ target_compile_definitions(tst_control PRIVATE FIXTURES="${CMAKE_SOURCE_DIR}/tes
 target_include_directories(tst_control PRIVATE src/player src/daemon)
 target_link_libraries(tst_control PRIVATE simplexbase Qt6::Network Qt6::Qml Qt6::Test)
 add_test(NAME tst_control COMMAND tst_control)
+# The page the headless player serves to browsers.
+foreach(target simplexd tst_control)
+    qt_add_resources(${target} "web" PREFIX "/" FILES web/index.html)
+endforeach()
 
 include(GNUInstallDirs)
 # Installed, and built, as simplex-player: "simplex" alone is also SimpleX Chat's name.

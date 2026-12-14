@@ -157,11 +157,17 @@ It signs in with the app's `settings.json`: sign in on the desktop and
 copy the file over. A systemd user unit is installed as
 `simplexd.service`.
 
-Three ways to control it:
+Four ways to control it:
 
 - **The app.** Put `remoteHost` (and `remoteToken`) in the desktop's
   settings file and Settings offers "Play on". The queue, seeking and
   track changes then drive the other machine.
+- **A browser.** The player serves a page at its own address,
+  `http://pi.lan:32600/`: what is playing with its cover, play, pause,
+  seek, next and previous, the queue, and search for artists, albums and tracks to play.
+  From another machine it asks once for the token; opening
+  `http://pi.lan:32600/#token=...` hands it over, and the browser
+  keeps it.
 - **`simplexctl`**, made for scripts and agents: JSON on standard
   output and exit code 0, or a JSON error on standard error and exit
   code 1.
@@ -175,7 +181,7 @@ Three ways to control it:
   simplexctl events        # one line of JSON per change
   ```
 
-- **HTTP**, which is all the two above use: `GET /status`, `POST
+- **HTTP**, which is all the three above use: `GET /status`, `POST
   /play?album=ID`, `GET /events` and the rest, listed in
   [`src/daemon/Control.h`](src/daemon/Control.h).
 

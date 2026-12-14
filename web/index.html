@@ -1,0 +1,374 @@
+<!doctype html>
+<!-- The page simplexd serves at / : a remote control for it in a browser. One file, no
+     build step. It talks only to the address it came from (see Control.h), follows
+     /events, and keeps the token in the browser's storage for this address. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101012">
+<title>Simplex</title>
+<style>
+:root { --accent: #e8e8ea; --text: #f2f2f4; --dim: rgba(242, 242, 244, .6); --rule: rgba(255, 255, 255, .14); }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html { background: #101012; color: var(--text); font: 15px/1.35 Iosevka, system-ui, sans-serif; }
+body { min-height: 100vh; }
+#backdrop { position: fixed; inset: -80px; z-index: -1; background: #101012 center / cover no-repeat;
+            filter: blur(60px) brightness(.4) saturate(1.2); transition: background-image .3s; }
+main { max-width: 460px; margin: 0 auto; padding: 14px 18px calc(24px + env(safe-area-inset-bottom)); }
+[hidden] { display: none !important; }
+svg { width: 24px; height: 24px; display: block; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 8px; border-radius: 50%; cursor: pointer; }
+button:active { opacity: .6; }
+button.lit { color: var(--accent); }
+input[type=search], input[type=password] { width: 100%; font: inherit; color: inherit; padding: 10px 14px; border: 0; border-radius: 10px;
+    background: rgba(255, 255, 255, .1); outline: none; }
+input::placeholder { color: var(--dim); }
+#note { color: var(--dim); text-align: center; padding: 10px 0 0; min-height: 1.35em; }
+
+#cover { width: 100%; aspect-ratio: 1; margin: 18px 0 16px; border-radius: 10px; background: rgba(255, 255, 255, .06) center / cover no-repeat; }
+#artist { color: var(--dim); }
+#title { font-size: 20px; font-weight: 700; }
+#artist, #title, #album, .row b, .row span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#album { color: var(--dim); }
+#seek { width: 100%; margin: 16px 0 2px; height: 20px; accent-color: var(--accent); }
+#times { display: flex; justify-content: space-between; color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+#keys { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 20px; }
+#toggle { background: var(--accent); color: #101012; padding: 16px; }
+#toggle svg { width: 30px; height: 30px; }
+
+h2 { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--dim);
+     padding: 14px 0 6px; border-bottom: 1px solid var(--rule); }
+.row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.row > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row b { font-weight: 400; }
+.row span, .row time { color: var(--dim); font-size: 13px; }
+.row time { font-variant-numeric: tabular-nums; }
+.row:active { opacity: .6; }
+.none { color: var(--dim); padding: 10px 0; }
+</style>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.200v15.600a.6.6 0 0 0 .9.500l12.300-7.800a.6.6 0 0 0 0-1L7.900 3.700a.6.6 0 0 0-.9.500z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect fill="currentColor" x="6" y="4.500" width="4" height="15" rx="1"/><rect fill="currentColor" x="14" y="4.500" width="4" height="15" rx="1"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" d="M5 5.200v13.600a.6.6 0 0 0 .9.500l10-6.800a.6.6 0 0 0 0-1l-10-6.800a.6.6 0 0 0-.9.500z"/><rect fill="currentColor" x="17" y="4.500" width="2.600" height="15" rx="1"/></symbol>
+  <symbol id="i-previous" viewBox="0 0 24 24"><path fill="currentColor" d="M19 5.200v13.600a.6.6 0 0 1-.9.500l-10-6.800a.6.6 0 0 1 0-1l10-6.800a.6.6 0 0 1 .9.500z"/><rect fill="currentColor" x="4.400" y="4.500" width="2.600" height="15" rx="1"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c5.500 0 6.500 10 12 10h3M3 17h3c1.700 0 3-1 4.200-2.500M13.800 9.500C15 8 16.300 7 18 7h3M18.500 4.500L21 7l-2.500 2.500M18.500 14.500L21 17l-2.500 2.500"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></symbol>
+  <symbol id="i-repeat-one" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4M11 10.500l1.500-1v5"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+<div id="backdrop"></div>
+<main>
+  <form id="gate" hidden>
+    <h2>Token</h2>
+    <p class="none">This player wants its token: run <code>simplexd --print-token</code> on it.</p>
+    <input id="token" type="password" autocomplete="off" placeholder="Token">
+  </form>
+  <div id="remote" hidden>
+    <input id="q" type="search" placeholder="Search artists, albums and tracks" autocomplete="off">
+    <div id="note"></div>
+    <div id="found" hidden></div>
+    <div id="playing">
+      <div id="cover"></div>
+      <div id="artist"></div>
+      <div id="title"></div>
+      <div id="album"></div>
+      <input id="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Position">
+      <div id="times"><span id="at"></span><span id="of"></span></div>
+      <div id="keys">
+        <button id="shuffle" aria-label="Shuffle"><svg><use href="#i-shuffle"/></svg></button>
+        <button id="previous" aria-label="Previous"><svg><use href="#i-previous"/></svg></button>
+        <button id="toggle" aria-label="Play or pause"><svg><use href="#i-play"/></svg></button>
+        <button id="next" aria-label="Next"><svg><use href="#i-next"/></svg></button>
+        <button id="repeat" aria-label="Repeat"><svg><use href="#i-repeat"/></svg></button>
+      </div>
+      <h2>Up next</h2>
+      <div id="queue"></div>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const UpNext = 100; // rows of the queue shown: it can be the whole library
+
+// The token: handed over once in the address (#token=..) or typed, then kept here.
+let token = localStorage.getItem('token') || '';
+if (location.hash.startsWith('#token=')) {
+    token = decodeURIComponent(location.hash.slice(7));
+    localStorage.setItem('token', token);
+    history.replaceState(null, '', location.pathname);
+}
+
+class NoToken extends Error {}
+
+async function ask(method, path) {
+    const r = await fetch(path, {method, headers: token ? {Authorization: 'Bearer ' + token} : {}});
+    if (r.status === 401) {
+        $('remote').hidden = true;
+        $('gate').hidden = false;
+        throw new NoToken();
+    }
+    return r;
+}
+
+// An action: the answer is the status after it, or says what went wrong.
+async function act(path) {
+    try {
+        const r = await ask('POST', path);
+        const answer = await r.json();
+        if (r.ok)
+            show(answer);
+        else
+            note(answer.error);
+    } catch (e) {
+        if (!(e instanceof NoToken))
+            note('The player is not answering.');
+    }
+}
+
+let noteTimer = 0;
+function note(text, stay) {
+    $('note').textContent = text || '';
+    clearTimeout(noteTimer);
+    if (text && !stay)
+        noteTimer = setTimeout(() => note(standing, true), 4000);
+}
+let standing = ''; // what the note says when nothing else is being said
+
+const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const icon = (button, name) => button.firstElementChild.firstElementChild.setAttribute('href', '#i-' + name);
+
+// The status, as /events sends it whenever it changes and once a second while playing.
+let now = {}, seeking = false, shownAlbum = null, shownQueue = '';
+function show(status) {
+    now = status;
+    const t = status.track;
+    document.title = t ? t.title + ' · ' + t.artist : 'Simplex';
+    $('artist').textContent = t ? t.artist : '';
+    $('title').textContent = t ? t.title : 'Nothing playing';
+    $('album').textContent = t ? t.album : '';
+    if (!seeking) {
+        $('seek').max = Math.max(1, Math.floor(status.duration));
+        $('seek').value = status.position;
+        $('at').textContent = t ? clock(status.position) : '';
+    }
+    $('of').textContent = t ? clock(status.duration) : '';
+    icon($('toggle'), status.state === 'paused' || !t ? 'play' : 'pause');
+    $('shuffle').classList.toggle('lit', status.shuffle);
+    $('repeat').classList.toggle('lit', status.repeat !== 'off');
+    icon($('repeat'), status.repeat === 'one' ? 'repeat-one' : 'repeat');
+    standing = !status.connected ? 'The player has no connection to the music server.'
+             : status.state === 'failed' ? 'This track cannot be played.'
+             : status.state === 'buffering' ? 'Buffering…' : '';
+    if (!noteTimer || !$('note').textContent)
+        note(standing, true);
+
+    const album = t ? t.albumId : null;
+    if (album !== shownAlbum) {
+        shownAlbum = album;
+        showCover(album);
+    }
+    const queue = status.revision + '/' + status.index;
+    if (queue !== shownQueue) {
+        shownQueue = queue;
+        showQueue();
+    }
+}
+
+// The cover comes through the player (the browser has no token of the music server's),
+// and the accent colour from the cover: its most vivid part, lightened.
+let coverUrl = '';
+async function showCover(album) {
+    let url = '', accent = '';
+    if (album !== null) {
+        try {
+            const r = await ask('GET', '/cover?album=' + album + '&size=' + Math.min(1024, Math.round(Math.min(innerWidth, 460) * devicePixelRatio)));
+            if (r.ok) {
+                const blob = await r.blob();
+                url = URL.createObjectURL(blob);
+                accent = vivid(await createImageBitmap(blob, {resizeWidth: 16, resizeHeight: 16}));
+            }
+        } catch (e) {}
+    }
+    if (album !== shownAlbum) { // another track since
+        if (url)
+            URL.revokeObjectURL(url);
+        return;
+    }
+    $('cover').style.backgroundImage = $('backdrop').style.backgroundImage = url ? `url(${url})` : '';
+    document.documentElement.style.setProperty('--accent', accent || '#e8e8ea');
+    if (coverUrl)
+        URL.revokeObjectURL(coverUrl);
+    coverUrl = url;
+}
+
+function vivid(bitmap) {
+    const c = document.createElement('canvas').getContext('2d');
+    c.drawImage(bitmap, 0, 0);
+    const d = c.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    let best = -1, rgb = [232, 232, 234];
+    for (let i = 0; i < d.length; i += 4) {
+        const hi = Math.max(d[i], d[i + 1], d[i + 2]), lo = Math.min(d[i], d[i + 1], d[i + 2]);
+        const score = (hi - lo) * Math.min(hi, 160); // colourful, and not too dark
+        if (score > best) {
+            best = score;
+            rgb = [d[i], d[i + 1], d[i + 2]];
+        }
+    }
+    const lift = Math.max(1, 220 / Math.max(...rgb, 1)); // bright enough on the dark backdrop
+    return 'rgb(' + rgb.map(v => Math.round(v * lift)).join(',') + ')';
+}
+
+// One row of a list: two lines of text, perhaps a length and a button, and what a tap does.
+function row(title, under, onTap, length, onAdd) {
+    const r = document.createElement('div'), text = document.createElement('div');
+    r.className = 'row';
+    text.append(Object.assign(document.createElement('b'), {textContent: title}),
+                Object.assign(document.createElement('span'), {textContent: under}));
+    r.append(text);
+    if (length)
+        r.append(Object.assign(document.createElement('time'), {textContent: clock(length)}));
+    if (onAdd) {
+        const add = document.createElement('button');
+        add.setAttribute('aria-label', 'Add to the queue');
+        add.innerHTML = '<svg><use href="#i-add"/></svg>';
+        add.onclick = e => { e.stopPropagation(); onAdd(); };
+        r.append(add);
+    }
+    r.onclick = onTap;
+    return r;
+}
+
+const none = text => Object.assign(document.createElement('div'), {className: 'none', textContent: text});
+
+async function showQueue() {
+    const asked = shownQueue;
+    let rows = [];
+    try {
+        const from = now.index + 1;
+        const q = await (await ask('GET', `/queue?from=${from}&count=${UpNext}`)).json();
+        rows = (q.tracks || []).map((t, i) => row(t.title, t.artist, () => act('/jump?index=' + (q.from + i)), t.duration));
+        if (now.length - from > rows.length)
+            rows.push(none(`and ${now.length - from - rows.length} more`));
+    } catch (e) {
+        if (asked === shownQueue)
+            shownQueue = ''; // ask again with the next status
+        return;
+    }
+    if (asked === shownQueue)
+        $('queue').replaceChildren(...(rows.length ? rows : [none('Nothing')]));
+}
+
+// Search: albums and tracks to play (a tap) or to add to the queue (the plus), and
+// artists, whose albums a tap lists.
+let searchTimer = 0, searched = 0;
+$('q').oninput = () => {
+    clearTimeout(searchTimer);
+    const text = $('q').value.trim(), mine = ++searched;
+    $('found').hidden = !text;
+    $('playing').hidden = !!text;
+    if (!text)
+        return;
+    searchTimer = setTimeout(async () => {
+        try {
+            const r = await ask('GET', '/search?q=' + encodeURIComponent(text));
+            const found = await r.json();
+            if (mine !== searched)
+                return;
+            if (!r.ok)
+                return $('found').replaceChildren(none(found.error));
+            const play = path => { $('q').value = ''; $('q').oninput(); act(path); };
+            const heading = text => Object.assign(document.createElement('h2'), {textContent: text});
+            const albumRow = (a, under) => row(a.title, under, () => play('/play?album=' + a.id), 0,
+                () => act('/add?album=' + a.id).then(() => note('Added to the queue.')));
+            const parts = [];
+            const part = (title, rows) => {
+                if (rows.length)
+                    parts.push(heading(title), ...rows);
+            };
+            const results = () => $('found').replaceChildren(...(parts.length ? parts : [none('Nothing found.')]));
+            // An artist's albums in place of the results, with a way back to them.
+            const artist = async a => {
+                try {
+                    const r = await ask('GET', '/albums?artist=' + a.id);
+                    const answer = await r.json();
+                    if (mine !== searched)
+                        return;
+                    const rows = r.ok ? answer.albums.map(b => albumRow(b, b.year ? String(b.year) : '')) : [none(answer.error)];
+                    $('found').replaceChildren(row('‹ ' + a.name, 'Back to the results', results), heading('Albums'),
+                                               ...(rows.length ? rows : [none('Nothing')]));
+                    scrollTo(0, 0);
+                } catch (e) {
+                    if (!(e instanceof NoToken))
+                        note('The player is not answering.');
+                }
+            };
+            part('Artists', found.artists.map(a => row(a.name, '', () => artist(a))));
+            part('Albums', found.albums.map(a => albumRow(a, a.artist + (a.year ? ' · ' + a.year : ''))));
+            part('Tracks', found.tracks.map(t => row(t.title, t.artist, () => play('/play?track=' + t.id), t.duration,
+                () => act('/add?track=' + t.id).then(() => note('Added to the queue.')))));
+            results();
+        } catch (e) {
+            if (!(e instanceof NoToken) && mine === searched)
+                $('found').replaceChildren(none('The player is not answering.'));
+        }
+    }, 250);
+};
+
+$('toggle').onclick = () => act('/toggle');
+$('next').onclick = () => act('/next');
+$('previous').onclick = () => act('/previous');
+$('shuffle').onclick = () => act('/shuffle?on=' + (now.shuffle ? 0 : 1));
+$('repeat').onclick = () => act('/repeat?mode=' + {off: 'all', all: 'one', one: 'off'}[now.repeat || 'off']);
+$('seek').oninput = () => { seeking = true; $('at').textContent = clock($('seek').value); };
+$('seek').onchange = () => { seeking = false; act('/seek?position=' + $('seek').value); };
+
+$('gate').onsubmit = e => {
+    e.preventDefault();
+    token = $('token').value.trim();
+    localStorage.setItem('token', token);
+    $('token').value = '';
+    follow();
+};
+
+// Follows /events for as long as the page is open, and comes back when the line drops
+// (a phone asleep, the player restarted). Read with fetch: an EventSource cannot send
+// the token.
+let following = false;
+async function follow() {
+    if (following)
+        return;
+    following = true;
+    $('gate').hidden = true;
+    $('remote').hidden = false;
+    let again = true;
+    try {
+        const r = await ask('GET', '/events');
+        const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+        note(standing, true);
+        for (let text = '';;) {
+            const {value, done} = await reader.read();
+            if (done)
+                break;
+            text += value;
+            for (let end; (end = text.indexOf('\n\n')) >= 0; text = text.slice(end + 2)) {
+                if (text.startsWith('data: '))
+                    show(JSON.parse(text.slice(6, end)));
+            }
+        }
+    } catch (e) {
+        again = !(e instanceof NoToken);
+    }
+    following = false;
+    if (again) {
+        note('The player is not answering.', true);
+        setTimeout(follow, 2000);
+    }
+}
+follow();
+</script>
+</body>
+</html>

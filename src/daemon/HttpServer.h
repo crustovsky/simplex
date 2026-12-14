@@ -12,6 +12,8 @@ class QTcpSocket;
 // GET /events as a stream of status lines (server-sent events) for remote controls
 // that follow along. Requests from this machine need nothing; from elsewhere, or from
 // a page in a browser, they carry the token ("Authorization: Bearer <token>").
+// GET / is the page that controls the player from a browser, and GET /cover the
+// playing track's cover for it.
 class HttpServer : public QTcpServer
 {
     Q_OBJECT
