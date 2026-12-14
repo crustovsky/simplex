@@ -19,7 +19,7 @@ struct Album {
     // and Subformat (Live, Compilation ..) tags. Without any it counts as an album.
     enum Kind { Albums, Eps, Singles, Live, Compilations };
     Kind kind = Albums;
-    bool tidal = false; // Duplex's own "source": from Tidal, not a local file
+    bool tidal = false; // Duplex's own "duplexSource": from Tidal, not a local file
 };
 
 struct Track {
@@ -43,7 +43,7 @@ struct Track {
     bool hasGain = false;
     double gain = 0; // dB
     double peak = 0;
-    bool tidal = false; // from Tidal (Duplex's "source"); not kept with the queue
+    bool tidal = false; // from Tidal (Duplex's "duplexSource"); not kept with the queue
 };
 
 struct Playlist {

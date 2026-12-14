@@ -27,7 +27,7 @@ static Album album(const QJsonObject &o)
     a.year = o["year"].toInt();
     a.addedAt = o["addedAt"].toInteger();
     a.thumb = o["thumb"].toString();
-    a.tidal = o["source"].toString() == "tidal";
+    a.tidal = o["duplexSource"].toString() == "tidal";
     // Live and compilation say more than the format does: a live EP goes with the live ones.
     const auto tagged = [&o](const char *key, const char *tag) {
         for (const QJsonValue &v : o[key].toArray()) {
@@ -55,7 +55,7 @@ static Track track(const QJsonObject &o)
     t.thumb = o["thumb"].toString();
     t.itemId = o["playlistItemID"].toInt();
     t.loved = o["userRating"].toDouble() >= 10;
-    t.tidal = o["source"].toString() == "tidal";
+    t.tidal = o["duplexSource"].toString() == "tidal";
     const QJsonObject media = o["Media"].toArray().first().toObject();
     const QJsonObject part = media["Part"].toArray().first().toObject();
     t.partKey = part["key"].toString();
