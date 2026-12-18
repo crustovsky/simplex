@@ -56,6 +56,10 @@ carries the package built on Arch:
 sudo pacman -U simplex-player-*.pkg.tar.zst
 ```
 
+`SHA256SUMS` on the release lists it: with it beside what you
+downloaded, `sha256sum -c --ignore-missing SHA256SUMS` says whether the
+file arrived whole.
+
 The tray icon uses a part of Qt that is free to change between Qt's
 minor versions (6.12 to 6.13). When Qt moves to a new one, build the
 package again (`yay -S --rebuild simplex-player`) or take the next
