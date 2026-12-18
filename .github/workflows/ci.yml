@@ -35,12 +35,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       # makepkg refuses to run as root; the package is built from this
       # checkout, not from a release tarball, so it works without a tag.
-      - name: Build package
+      # SHA256SUMS is made here as for a release, so the step cannot rot
+      # between releases.
+      - name: Build the package and its checksum
         run: |
           useradd -m builder
           chown -R builder .
-          su builder -c "git config --global safe.directory '*' && scripts/mkpkg.sh"
+          su builder -c "git config --global safe.directory '*' && scripts/mkpkg.sh && scripts/checksums.sh"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: simplex-package
-          path: packaging/aur/simplex-player-*.pkg.tar.zst
+          path: |
+            packaging/aur/simplex-player-*.pkg.tar.zst
+            dist/SHA256SUMS
