@@ -17,7 +17,7 @@ jobs:
     steps:
       - name: Install toolchain and dependencies
         run: pacman -Syu --noconfirm gcc cmake ninja pkgconf qt6-base qt6-declarative qt6-svg mpv
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
       - name: Build
@@ -32,7 +32,7 @@ jobs:
     steps:
       - name: Install build dependencies
         run: pacman -Syu --noconfirm base-devel git cmake ninja pkgconf qt6-base qt6-declarative qt6-svg mpv hicolor-icon-theme
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       # makepkg refuses to run as root; the package is built from this
       # checkout, not from a release tarball, so it works without a tag.
       # SHA256SUMS is made here as for a release, so the step cannot rot
@@ -42,7 +42,7 @@ jobs:
           useradd -m builder
           chown -R builder .
           su builder -c "git config --global safe.directory '*' && scripts/mkpkg.sh && scripts/checksums.sh"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: simplex-package
           path: |
