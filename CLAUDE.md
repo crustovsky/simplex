@@ -48,7 +48,7 @@ qml/
   Main.qml
   views/      Home, Library (its parts), Albums, Artists, Playlists, Search, Settings, Headphones, Album, Artist, Playlist, NowPlaying (with the queue), SignIn
   components/ reusable controls: Cover, Icon and IconButton, PageHeader, SectionHeader, ListRow, TrackRow (a reorderable track, for the queue and playlists), PlayerBar, NavBar, Marquee, Backdrop
-  style/      the Basic style, customised: our own Button and TextField; everything else falls back to Basic
+  style/      the Basic style, customised: our own Button, ScrollBar and TextField; everything else falls back to Basic
 tests/        Qt Test: API parsing, session flow and the library against fake servers (FakeHttp.h), queue logic, player state machine (fake backend)
 tests/fixtures/  recorded JSON responses from the server, scrubbed
 web/             index.html, the page simplexd serves to control it from a browser
